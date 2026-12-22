@@ -1,43 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Transmute
 
-## Getting Started
+Convert, compress and edit files in your browser. 190 tools for images, PDFs, audio, video and developer data, with no uploads and no accounts.
 
-First, run the development server:
+**[transmute.tools](https://transmute.tools)**
+
+![Transmute home page](assets/screenshot.png)
+
+## Why
+
+Most online converters send your file to a server first. Transmute has no server to send it to: the site is a static export, and every conversion runs on your own device.
+
+## What it does
+
+| Category | Tools | Examples |
+| :-- | --: | :-- |
+| [Image](https://transmute.tools/image-tools) | 56 | Convert, HEIC to JPG, crop, compress |
+| [Developer](https://transmute.tools/developer-tools) | 56 | Format, diff, hash and convert data |
+| [PDF](https://transmute.tools/pdf-tools) | 37 | Merge, split, rotate, reorder, compress |
+| [Video](https://transmute.tools/video-tools) | 23 | Compress, convert, make GIFs |
+| [Audio](https://transmute.tools/audio-tools) | 18 | Convert, merge, encode MP3 |
+
+You can also save the engines to your device and [use them offline](https://transmute.tools/offline-access).
+
+## How it works
+
+- **Video and audio:** FFmpeg compiled to WebAssembly, WebCodecs for H.264 compression, and LAME for MP3
+- **PDF:** pdf-lib for editing, PDF.js for rendering, qpdf for password protection
+- **Images:** Canvas, libheif for HEIC, and OxiPNG for PNG compression
+- **App:** Next.js static export, React, TypeScript and Tailwind CSS, hosted on GitHub Pages
+
+Every engine is served from the site itself, never from a CDN. Transmute is tested in Chromium-based browsers.
+
+## Development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-
-# to run e2e tests:
-npm run test:e2e
-npm run test:e2e -- --headed
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Command | What it does |
+| :-- | :-- |
+| `npm run build` | Static export to `out/` |
+| `npm test` | Unit and integration tests |
+| `npm run test:e2e` | Browser tests (needs the dev server running) |
+| `npm run test:e2e:conversion` | Real conversions, checked for correct output |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## License
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
-
-
+The source is public to read, but no open-source license is granted. Third-party engines keep their own licenses, listed at [transmute.tools/licenses](https://transmute.tools/licenses).

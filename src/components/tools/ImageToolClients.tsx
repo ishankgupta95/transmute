@@ -56,6 +56,7 @@ const CompressPngUI = dynamic(() => import("./CompressPngUI").then((m) => ({ def
 const IcoToPngUI = dynamic(() => import("./IcoToPngUI").then((m) => ({ default: clientOnly(m.IcoToPngUI) })), { loading: () => null });
 const Base64ToImageUI = dynamic(() => import("./Base64ToImageUI").then((m) => ({ default: clientOnly(m.Base64ToImageUI) })), { loading: () => null });
 const ChangeImageDpiUI = dynamic(() => import("./ChangeImageDpiUI").then((m) => ({ default: clientOnly(m.ChangeImageDpiUI) })), { loading: () => null });
+const CombineImagesUI = dynamic(() => import("./CombineImagesUI").then((m) => ({ default: clientOnly(m.CombineImagesUI) })), { loading: () => null });
 
 export function GifMakerClient({ tool }: { tool: Tool }) {
   return <GifMakerUI acceptFormats={tool.acceptFormats} />;
@@ -184,4 +185,8 @@ export function Base64ToImageClient() {
 
 export function ChangeImageDpiClient({ tool }: { tool: Tool }) {
   return <ChangeImageDpiUI acceptFormats={tool.acceptFormats} />;
+}
+
+export function CombineImagesClient() {
+  return <CombineImagesUI />;
 }

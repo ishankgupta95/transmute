@@ -19,8 +19,8 @@ import { assertMp3 } from "./validators";
 test.setTimeout(900_000);
 
 /** Build a real, valid, large recording in the page and drop it on the tool. */
-async function buildAndDrop(page: import("@playwright/test").Page, secs: number, mbps: number) {
-  return page.evaluate(async ([s, m]) => {
+async function buildAndDrop(page: import("@playwright/test").Page, secs: number, mbps: number, atLeast = 0) {
+  return page.evaluate(async ([s, m, bytes]) => {
     const c = document.createElement("canvas");
     c.width = 1280; c.height = 720;
     const ctx = c.getContext("2d")!;
@@ -48,6 +48,9 @@ async function buildAndDrop(page: import("@playwright/test").Page, secs: number,
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     rec.start(1000);
     await new Promise((r) => setTimeout(r, s * 1000));
+    // It records live, so a busy machine writes fewer bytes a second.
+    const written = () => chunks.reduce((n, b) => n + b.size, 0);
+    for (let extra = 0; extra < 30 && written() < bytes; extra++) await new Promise((r) => setTimeout(r, 1000));
     await new Promise<void>((r) => { rec.onstop = () => r(); rec.stop(); });
     cancelAnimationFrame(raf); osc.stop(); await ac.close();
     const blob = new Blob(chunks, { type: "video/webm" });
@@ -57,14 +60,14 @@ async function buildAndDrop(page: import("@playwright/test").Page, secs: number,
     input.files = dt.files;
     input.dispatchEvent(new Event("change", { bubbles: true }));
     return blob.size;
-  }, [secs, mbps] as const);
+  }, [secs, mbps, atLeast] as const);
 }
 
 test("a real ~125 MB recording extracts to MP3 with no size cap", async ({ page }) => {
   await page.goto("/mp4-to-mp3");
   expect(await page.locator("label").first().innerText()).toContain("No size limit");
 
-  const size = await buildAndDrop(page, 30, 45);
+  const size = await buildAndDrop(page, 30, 45, 105 * 1024 * 1024);
   console.log(`INPUT ${(size / 1024 / 1024).toFixed(1)} MB`);
   expect(size).toBeGreaterThan(100 * 1024 * 1024);
 

@@ -159,8 +159,8 @@ describe("mergeAudio", () => {
       .mockResolvedValueOnce(buf2);
 
     let capturedBuffer: AudioBuffer | null = null;
-    vi.mocked(encodeWav).mockImplementation(async (buf: AudioBuffer) => {
-      capturedBuffer = buf;
+    vi.mocked(encodeWav).mockImplementation(async (buf) => {
+      capturedBuffer = buf as AudioBuffer;
       return new Blob(["wav-data"], { type: "audio/wav" });
     });
 
@@ -190,8 +190,8 @@ describe("mergeAudio", () => {
       .mockResolvedValueOnce(buf3);
 
     let capturedBuffer: AudioBuffer | null = null;
-    vi.mocked(encodeWav).mockImplementation(async (buf: AudioBuffer) => {
-      capturedBuffer = buf;
+    vi.mocked(encodeWav).mockImplementation(async (buf) => {
+      capturedBuffer = buf as AudioBuffer;
       return new Blob(["wav-data"], { type: "audio/wav" });
     });
 

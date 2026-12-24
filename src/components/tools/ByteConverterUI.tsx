@@ -86,7 +86,7 @@ function ReferenceNotes({
         )}
       >
         <span className={cn(MONO_LABEL, "text-text-muted")}>HOW THESE NUMBERS WORK</span>
-        <span className="font-mono text-[11px] leading-none text-text-muted opacity-60">
+        <span className="font-mono text-[11px] leading-none text-text-muted">
           {notes.length} NOTES
         </span>
         <span

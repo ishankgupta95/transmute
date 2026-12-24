@@ -21,6 +21,7 @@ import {
   CanvasHeader,
   lineCount,
   StatStrip,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
@@ -56,16 +57,6 @@ import {
   type SvgOptimizeResult,
   type SvgOptimizeSettings,
 } from "@/lib/tools/svg-optimize";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 /**
  * How much of either pane is drawn. An icon is a few hundred bytes and a map
@@ -326,7 +317,7 @@ export function SvgOptimizerUI() {
                             part.added
                               ? "bg-success/20 text-success"
                               : part.removed
-                                ? "bg-error/20 text-error line-through"
+                                ? "bg-error/10 text-error line-through"
                                 : "text-neutral-400"
                           }
                         >
@@ -373,7 +364,7 @@ export function SvgOptimizerUI() {
                       <button
                         onClick={handleCopy}
                         aria-label={copied ? "Copied optimised SVG" : "Copy optimised SVG"}
-                        className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                        className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                       >
                         {copied ? "Copied!" : "Copy"}
                       </button>
@@ -526,7 +517,7 @@ export function SvgOptimizerUI() {
                 )}
               >
                 <span className={cn(MONO_LABEL, "text-text-muted")}>RISKY DEFAULTS</span>
-                <span className="font-mono text-[11px] leading-none text-text-muted opacity-60">
+                <span className="font-mono text-[11px] leading-none text-text-muted">
                   {`${RISKY_DEFAULT_PLUGINS.length - disabled.length} OF ${RISKY_DEFAULT_PLUGINS.length} ON`}
                 </span>
                 <span

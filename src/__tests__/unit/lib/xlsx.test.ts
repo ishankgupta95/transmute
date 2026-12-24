@@ -15,7 +15,6 @@ import {
   excelSerialToText,
   readDateStyles,
   readXlsx,
-  rowIndexFromRef,
   rowsToCsv,
   sniffContainer,
   XlsxReadError,
@@ -156,12 +155,6 @@ describe("cell references", () => {
   it("reports -1 when a reference carries no column letters", () => {
     expect(columnIndexFromRef("12")).toBe(-1);
     expect(columnIndexFromRef("")).toBe(-1);
-  });
-
-  it("decodes the row number", () => {
-    expect(rowIndexFromRef("A1")).toBe(1);
-    expect(rowIndexFromRef("AB1048576")).toBe(1048576);
-    expect(rowIndexFromRef("AB")).toBe(0);
   });
 });
 

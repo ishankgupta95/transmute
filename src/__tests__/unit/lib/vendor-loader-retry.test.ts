@@ -184,7 +184,7 @@ describe("vendored library loaders recover from a failed fetch", () => {
   it("libheif: a second conversion after a failed load actually re-fetches and succeeds", async () => {
     delete (globalThis as { libheif?: Mock }).libheif;
     installHeicScriptLoader();
-    const { toDecodableSource } = await import("@/lib/tools/image-convert");
+    const { toDecodableSource } = await import("@/lib/tools/image-source");
     const file = new File([new Uint8Array([0, 1, 2])], "photo.heic", { type: "image/heic" });
 
     await expect(toDecodableSource(file)).rejects.toThrow("Could not load the HEIC decoder");

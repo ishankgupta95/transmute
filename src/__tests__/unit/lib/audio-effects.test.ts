@@ -119,6 +119,7 @@ vi.mock("@/lib/workers/audio-client", () => ({
 }));
 
 vi.mock("@/lib/tools/audio-encode-mp3", () => ({
+  MAX_MP3_SAMPLE_RATE: 48000,
   /*
     Faithful to `resampleForMp3` (audio-encode-mp3.ts:23-33) rather than a
     pass-through: it returns the buffer untouched at or below the ceiling and
@@ -208,10 +209,12 @@ function encoded(mock: typeof encodeMp3 | typeof encodeWav): {
   channels: number;
   data: Float32Array[];
 } {
-  const buffer = vi.mocked(mock).mock.calls[0][0];
-  const data: Float32Array[] = [];
-  for (let ch = 0; ch < buffer.numberOfChannels; ch++) data.push(buffer.getChannelData(ch));
-  return { sampleRate: buffer.sampleRate, channels: buffer.numberOfChannels, data };
+  const audio = vi.mocked(mock).mock.calls[0][0];
+  const data =
+    "channels" in audio
+      ? audio.channels
+      : Array.from({ length: audio.numberOfChannels }, (_, ch) => audio.getChannelData(ch));
+  return { sampleRate: audio.sampleRate, channels: data.length, data };
 }
 
 /** Every argv this run handed to FFmpeg. */

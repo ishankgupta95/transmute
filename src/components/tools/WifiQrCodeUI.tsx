@@ -347,7 +347,7 @@ export function WifiQrCodeUI() {
         <details className="group border-b border-border px-4">
           <summary className="flex cursor-pointer list-none items-center gap-2 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <span className={cn(MONO_LABEL, "text-text-muted")}>CODE</span>
-            <span className="font-mono text-[11px] leading-none text-text-muted opacity-60">
+            <span className="font-mono text-[11px] leading-none text-text-muted">
               {ecLevel} · {size} PX · 4 SETTINGS
             </span>
             <span

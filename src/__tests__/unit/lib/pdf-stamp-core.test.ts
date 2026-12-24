@@ -622,7 +622,6 @@ describe("the leaf contract", () => {
     const neighbour = read("src/lib/tools/image-edit-core.ts");
     expect(neighbour).toMatch(/^\s*import\s/m);
     expect(neighbour).toMatch(/\bfrom\s+["']/);
-    expect(read("src/lib/tools/image-edit.ts")).toMatch(/\bfrom\s+["']/);
   });
 
   it("touches no DOM API", () => {

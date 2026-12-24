@@ -187,12 +187,6 @@ export function columnIndexFromRef(ref: string): number {
   return seen === 0 ? -1 : n - 1;
 }
 
-/** `"C12"` → 12 (1-based, as the file writes it). 0 when there are no digits. */
-export function rowIndexFromRef(ref: string): number {
-  const m = /(\d+)\s*$/.exec(ref);
-  return m ? Number(m[1]) : 0;
-}
-
 /* ── Number formats: is this cell a date? ─────────────────────────────────── */
 
 /**

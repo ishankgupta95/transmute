@@ -284,7 +284,7 @@ describe("format facts the copy layer reads", () => {
   });
 });
 
-describe("the wrappers the MP3/WAV pages still import", () => {
+describe("the wrapper the MP3 page still imports", () => {
   it("convertToMp3 delegates to convertAudio with its bitrate intact", async () => {
     const { convertToMp3 } = await import("@/lib/tools/audio-encode-mp3");
     const file = new File(["x"], "song.wav", { type: "audio/wav" });
@@ -294,15 +294,5 @@ describe("the wrappers the MP3/WAV pages still import", () => {
     expect(mockEncodeMp3.mock.calls[0][1]).toBe(320);
     expect(result.fileName).toBe("song.mp3");
     expect(result.originalSize).toBe(file.size);
-  });
-
-  it("convertToWav delegates to convertAudio", async () => {
-    const { convertToWav } = await import("@/lib/tools/audio-encode-wav");
-    const file = new File(["x"], "song.mp3", { type: "audio/mpeg" });
-
-    const result = await convertToWav(file);
-
-    expect(mockEncodeWav).toHaveBeenCalledTimes(1);
-    expect(result.fileName).toBe("song.wav");
   });
 });

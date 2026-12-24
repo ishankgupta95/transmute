@@ -19,7 +19,6 @@ import {
   zoneAbbreviation,
   zoneCity,
   zoneOffsetMinutes,
-  zoneRegion,
 } from "@/lib/tools/timezones";
 
 /**
@@ -347,12 +346,10 @@ describe("localZone", () => {
   });
 });
 
-describe("zoneCity / zoneRegion", () => {
+describe("zoneCity", () => {
   it("splits a multi-part identifier", () => {
     expect(zoneCity("America/Argentina/Buenos_Aires")).toBe("Buenos Aires");
-    expect(zoneRegion("America/Argentina/Buenos_Aires")).toBe("America/Argentina");
     expect(zoneCity("UTC")).toBe("UTC");
-    expect(zoneRegion("UTC")).toBe("");
   });
 });
 

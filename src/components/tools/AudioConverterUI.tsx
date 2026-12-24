@@ -10,7 +10,7 @@ import {
   type ProcessedResult,
 } from "@/hooks/useFileProcessor";
 import { audioMeta } from "@/lib/utils/canvas-meta";
-import { formatDelta, formatFileSize } from "@/lib/utils/file-helpers";
+import { formatClock, formatDelta, formatFileSize } from "@/lib/utils/file-helpers";
 import {
   ToolActions,
   ToolAside,
@@ -471,13 +471,6 @@ export function AudioConverterUI({
       </ToolAside>
     </>
   );
-}
-
-/** `m:ss`, matching the doc's waveform end-caps. */
-function formatClock(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins}:${String(secs).padStart(2, "0")}`;
 }
 
 /** The same quantity as a sentence, for the aside — where prose belongs. */

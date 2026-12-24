@@ -231,6 +231,7 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   { slug: "svg-to-webp", name: "SVG to WebP", cat: "IMAGE", route: "SVG → WEBP", kind: "image", engine: "CANVAS 2D", accept: "SVG" },
   { slug: "heic-to-webp", name: "HEIC to WebP", cat: "IMAGE", route: "HEIC → WEBP", kind: "batch", engine: "LIBHEIF", accept: "HEIC" },
   { slug: "heic-to-png", name: "HEIC to PNG", cat: "IMAGE", route: "HEIC → PNG", kind: "batch", engine: "LIBHEIF", accept: "HEIC" },
+  { slug: "combine-images", name: "Combine Images", cat: "IMAGE", route: "IMG → JPG · PNG · WEBP", kind: "image", engine: "CANVAS 2D", accept: "JPG PNG WEBP AVIF GIF BMP HEIC TIFF SVG" },
   { slug: "merge-pdf", name: "Merge PDF", cat: "PDF", route: "PDF → PDF", kind: "pdfdocs", engine: "PDF-LIB", accept: "PDF" },
   { slug: "split-pdf", name: "Split PDF", cat: "PDF", route: "PDF → PDF", kind: "pdfpages", engine: "PDF-LIB", accept: "PDF" },
   { slug: "compress-pdf", name: "Compress PDF", cat: "PDF", route: "PDF → PDF", kind: "pdfdocs", engine: "PDF-LIB", accept: "PDF" },
@@ -282,6 +283,9 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   { slug: "pdf-permissions", name: "PDF Permissions", cat: "PDF", route: "PDF → PDF", kind: "pdfdocs", engine: "QPDF", accept: "PDF" },
   { slug: "repair-pdf", name: "Repair PDF", cat: "PDF", route: "PDF → PDF", kind: "pdfdocs", engine: "QPDF", accept: "PDF" },
   { slug: "markdown-to-pdf", name: "Markdown to PDF", cat: "PDF", route: "MD → PDF", kind: "text", engine: "MARKED · PRINT", accept: "MD TXT" },
+  { slug: "pdf-pages-per-sheet", name: "PDF Pages per Sheet", cat: "PDF", route: "PDF → PDF", kind: "pdfpages", engine: "PDFJS · PDF-LIB", accept: "PDF" },
+  { slug: "grayscale-pdf", name: "Grayscale PDF", cat: "PDF", route: "PDF → PDF", kind: "pdfpages", engine: "PDFJS · PDF-LIB", accept: "PDF" },
+  { slug: "compare-pdf", name: "Compare PDFs", cat: "PDF", route: "PDF + PDF → DIFF", kind: "pdfdocs", engine: "PDFJS · DIFF", accept: "PDF" },
   // All five audio tools decode through `decodeAudioFile`
   // (`lib/tools/audio-decode.ts`), which dynamically imports `ffmpeg-loader`
   // and transcodes to WAV whenever `decodeAudioData` rejects the container —
@@ -337,6 +341,9 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   { slug: "wav-to-flac", name: "WAV to FLAC", cat: "AUDIO", route: "WAV → FLAC", kind: "audio", engine: "FFMPEG · WEB AUDIO", accept: "WAV" },
   { slug: "mp3-converter", name: "MP3 Converter", cat: "AUDIO", route: "AUDIO → MP3", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "MP3 WAV M4A AAC FLAC OGG OPUS WMA" },
   { slug: "wma-to-mp3", name: "WMA to MP3", cat: "AUDIO", route: "WMA → MP3", kind: "audio", engine: "FFMPEG · LAME", accept: "WMA" },
+  { slug: "audio-speed-changer", name: "Audio Speed & Pitch Changer", cat: "AUDIO", route: "AUDIO → MP3 · WAV · FLAC", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC OPUS WMA" },
+  { slug: "fade-audio", name: "Fade Audio", cat: "AUDIO", route: "AUDIO → MP3 · WAV · FLAC", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC OPUS WMA" },
+  { slug: "mp3-tag-editor", name: "MP3 Tag Editor", cat: "AUDIO", route: "MP3 → MP3", kind: "audio", engine: "ID3V2", accept: "MP3" },
   { slug: "video-to-gif", name: "Video to GIF", cat: "VIDEO", route: "MP4 → GIF", kind: "gif", engine: "GIFENC", accept: "MP4 WEBM MOV M4V MKV" },
   { slug: "gif-to-mp4", name: "GIF to MP4", cat: "VIDEO", route: "GIF → MP4", kind: "transcode", engine: "WEBCODECS", accept: "GIF" },
   { slug: "video-trimmer", name: "Video Trimmer", cat: "VIDEO", route: "MP4 → MP4", kind: "video", engine: "FFMPEG WASM", accept: "MP4 WEBM MOV AVI MKV" },
@@ -373,6 +380,10 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   { slug: "extract-audio", name: "Extract Audio", cat: "VIDEO", route: "VIDEO → AUDIO", kind: "extract", engine: "FFMPEG WASM", accept: "MP4 WEBM MOV AVI MKV" },
   { slug: "video-to-wav", name: "Video to WAV", cat: "VIDEO", route: "VIDEO → WAV", kind: "extract", engine: "FFMPEG WASM", accept: "MP4 WEBM MOV AVI MKV" },
   { slug: "mp4-to-wav", name: "MP4 to WAV", cat: "VIDEO", route: "MP4 → WAV", kind: "extract", engine: "FFMPEG WASM", accept: "MP4 M4V MOV" },
+  { slug: "crop-video", name: "Crop Video", cat: "VIDEO", route: "MP4 → MP4", kind: "video", engine: "WEBCODECS", accept: "MP4 WEBM MOV M4V MKV" },
+  { slug: "resize-video", name: "Resize Video", cat: "VIDEO", route: "MP4 → MP4", kind: "video", engine: "WEBCODECS", accept: "MP4 WEBM MOV M4V MKV" },
+  { slug: "video-speed-changer", name: "Video Speed Changer", cat: "VIDEO", route: "MP4 → MP4", kind: "video", engine: "WEBCODECS", accept: "MP4 WEBM MOV M4V MKV" },
+  { slug: "add-subtitles-to-video", name: "Add Subtitles to Video", cat: "VIDEO", route: "MP4 + SRT → MP4", kind: "video", engine: "WEBCODECS", accept: "MP4 WEBM MOV M4V MKV" },
   { slug: "json-formatter", name: "JSON Formatter", cat: "DEV", route: "TXT → JSON", kind: "text", engine: "NATIVE", accept: "JSON TEXT" },
   { slug: "json-to-csv", name: "JSON to CSV", cat: "DEV", route: "JSON → CSV", kind: "text", engine: "NATIVE", accept: "JSON" },
   { slug: "csv-to-json", name: "CSV to JSON", cat: "DEV", route: "CSV → JSON", kind: "text", engine: "NATIVE", accept: "CSV" },
@@ -484,6 +495,11 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   { slug: "qr-code-reader", name: "QR Code Reader", cat: "DEV", route: "IMG → TEXT", kind: "text", engine: "ZXING-WASM", accept: "PNG JPG WEBP GIF BMP" },
   { slug: "svg-optimizer", name: "SVG Optimizer", cat: "DEV", route: "SVG → SVG", kind: "text", engine: "SVGO", accept: "SVG" },
   { slug: "docx-to-markdown", name: "DOCX to Markdown", cat: "DEV", route: "DOCX → MD", kind: "text", engine: "MAMMOTH · TURNDOWN", accept: "DOCX" },
+  { slug: "encrypt-file", name: "Encrypt File", cat: "DEV", route: "FILE → LOCKED FILE", kind: "gen", engine: "WEBCRYPTO", accept: "ANY FILE" },
+  { slug: "csv-to-excel", name: "CSV to Excel", cat: "DEV", route: "CSV → XLSX", kind: "text", engine: "JSZIP", accept: "CSV TEXT" },
+  { slug: "json-to-excel", name: "JSON to Excel", cat: "DEV", route: "JSON → XLSX", kind: "text", engine: "JSZIP", accept: "JSON TEXT" },
+  { slug: "json-compare", name: "JSON Compare", cat: "DEV", route: "JSON + JSON → DIFF", kind: "text", engine: "NATIVE", accept: "JSON TEXT" },
+  { slug: "xml-to-json", name: "XML to JSON", cat: "DEV", route: "XML → JSON", kind: "text", engine: "NATIVE", accept: "XML TEXT" },
 ];
 
 /**

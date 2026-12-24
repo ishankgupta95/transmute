@@ -74,7 +74,6 @@ import {
   pdfToImages,
   loadPdfjsDocument,
   renderPageFromDoc,
-  renderPageToCanvas,
   PDF_PAGE_SIZES,
 } from "@/lib/tools/pdf-engine";
 
@@ -2863,32 +2862,6 @@ describe("pdf-engine", () => {
       await renderPageFromDoc(mockPdfjsDoc as never, 1, 0.5);
       expect(mockCanvas.width).toBe(800);
       expect(mockCanvas.height).toBe(600);
-    });
-  });
-
-  // ── renderPageToCanvas ────────────────────────────────────────
-
-  describe("renderPageToCanvas", () => {
-    it("renders a single page from raw data", async () => {
-      const canvas = await renderPageToCanvas(fakePdfData, 1, 0.5);
-      expect(canvas).toBeDefined();
-      expect(mockPdfjsDoc.getPage).toHaveBeenCalledWith(1);
-    });
-
-    it("defaults to 0.5 scale", async () => {
-      await renderPageToCanvas(fakePdfData, 1);
-      expect(mockPdfjsPage.getViewport).toHaveBeenCalledWith({ scale: 0.5 });
-    });
-
-    it("destroys the document it opened", async () => {
-      await renderPageToCanvas(fakePdfData, 1);
-      expect(mockPdfjsDoc.loadingTask.destroy).toHaveBeenCalledTimes(1);
-    });
-
-    it("creates a new document internally", async () => {
-      const pdfjs = await import("pdfjs-dist");
-      await renderPageToCanvas(fakePdfData, 1);
-      expect(pdfjs.getDocument).toHaveBeenCalled();
     });
   });
 });

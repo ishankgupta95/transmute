@@ -8,14 +8,8 @@ import type {
  * The geometry of every image EDIT verb — rotate, flip, watermark, pixelate,
  * circular crop, border, split and preset resizing — in one place.
  *
- * ONE implementation, two pipelines. `src/lib/workers/image.worker.ts` draws
- * on an OffscreenCanvas and `src/lib/tools/image-edit.ts` draws on an
- * HTMLCanvasElement, and BOTH call the functions below. That is deliberate:
- * convert/compress/resize each exist twice (see the note at the top of
- * image.worker.ts) and the two copies have to be kept in step by hand. Eight
- * more verbs done that way would be sixteen more places to drift, so the verbs
- * own no pixel maths of their own — the pipelines own the canvas, this file
- * owns the arithmetic.
+ * `image.worker.ts` draws the result with it and the pages draw their previews
+ * with it, so what is shown is what is saved.
  *
  * LEAF MODULE — no runtime imports. The image worker bundles this file, and a
  * worker entrypoint whose import chain reaches back to a module that names the
@@ -69,6 +63,16 @@ export const MAX_BORDER_PX = 2000;
  * pattern still reads as a repeat, and the draw stays bounded.
  */
 export const MAX_TILE_STAMPS = 2000;
+
+/** Chromium draws nothing, and says nothing, on a canvas of more pixels than this. */
+export const MAX_CANVAS_PIXELS = 16384 * 16384;
+
+export function assertDrawable(width: number, height: number): void {
+  if (width <= 65535 && height <= 65535 && width * height <= MAX_CANVAS_PIXELS) return;
+  throw new Error(
+    `This picture is ${width.toLocaleString("en-US")} × ${height.toLocaleString("en-US")} pixels, more than a browser can save at once (268 megapixels). Pick a smaller size in Resize Image.`,
+  );
+}
 
 /** Every number that reaches a canvas dimension goes through here. */
 export function clampDimension(value: number): number {
@@ -182,8 +186,6 @@ export function needsOpaqueFill(format: EditOutputFormat): boolean {
 
 /**
  * The filename stem a single-output verb earns, e.g. `photo-rotated.png`.
- * image-client.ts and image-edit.ts both name files from this, so the worker
- * path and the fallback path cannot produce differently-named downloads.
  */
 export function editVerbSuffix(edit: ImageEditOptions): string {
   switch (edit.kind) {
@@ -702,9 +704,7 @@ function labelToStem(label: string): string {
  * Pixelation is a downscale followed by an upscale, and the intermediate
  * cannot live on the destination canvas: the second draw's source rectangle
  * would overlap its own destination rectangle. Cloning the destination's kind —
- * rather than reaching for a global — is what keeps this module usable on the
- * main thread of a browser that has no OffscreenCanvas, which is the only
- * reason lib/tools/image-edit.ts exists at all.
+ * rather than reaching for a global — lets a page's preview canvas use it too.
  */
 function scratchContext(ctx: AnyCtx, width: number, height: number): AnyCtx {
   const target = ctx.canvas;

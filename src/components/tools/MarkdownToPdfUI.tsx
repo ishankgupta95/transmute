@@ -213,7 +213,7 @@ export function MarkdownToPdfUI() {
               dangerouslySetInnerHTML={{
                 __html:
                   previewHtml ||
-                  '<p class="text-text-muted italic">Your rendered Markdown will appear here. Type or paste on the left to start.</p>',
+                  `<p class="${theme === "dark" ? "text-text-muted" : "text-neutral-700"} italic">Your rendered Markdown will appear here. Type or paste on the left to start.</p>`,
               }}
             />
           </TextPane>

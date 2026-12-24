@@ -25,6 +25,10 @@ const VideoThumbnailUI = dynamic(() => import("./VideoThumbnailUI").then((m) => 
 const SplitVideoUI = dynamic(() => import("./SplitVideoUI").then((m) => ({ default: clientOnly(m.SplitVideoUI) })), { loading: () => null });
 const MergeVideoUI = dynamic(() => import("./MergeVideoUI").then((m) => ({ default: clientOnly(m.MergeVideoUI) })), { loading: () => null });
 const WebcamRecorderUI = dynamic(() => import("./WebcamRecorderUI").then((m) => ({ default: clientOnly(m.WebcamRecorderUI) })), { loading: () => null });
+const CropVideoUI = dynamic(() => import("./CropVideoUI").then((m) => ({ default: clientOnly(m.CropVideoUI) })), { loading: () => null });
+const ResizeVideoUI = dynamic(() => import("./ResizeVideoUI").then((m) => ({ default: clientOnly(m.ResizeVideoUI) })), { loading: () => null });
+const VideoSpeedUI = dynamic(() => import("./VideoSpeedUI").then((m) => ({ default: clientOnly(m.VideoSpeedUI) })), { loading: () => null });
+const VideoSubtitlesUI = dynamic(() => import("./VideoSubtitlesUI").then((m) => ({ default: clientOnly(m.VideoSubtitlesUI) })), { loading: () => null });
 
 const VIDEO_CONTAINERS = ["mp4", "mov", "mkv"] as const;
 
@@ -136,4 +140,20 @@ export function MergeVideoClient() {
 
 export function WebcamRecorderClient() {
   return <WebcamRecorderUI />;
+}
+
+export function CropVideoClient() {
+  return <CropVideoUI />;
+}
+
+export function ResizeVideoClient() {
+  return <ResizeVideoUI />;
+}
+
+export function VideoSpeedClient() {
+  return <VideoSpeedUI />;
+}
+
+export function VideoSubtitlesClient() {
+  return <VideoSubtitlesUI />;
 }

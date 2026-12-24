@@ -17,6 +17,7 @@ import {
   CanvasFootnote,
   CanvasHeader,
   lineCount,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
@@ -28,10 +29,6 @@ import { triggerDownload } from "@/lib/utils/download";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import type { OcrResult } from "@/lib/tools/ocr";
 import { cn } from "@/lib/utils/cn";
-
-/** Matches PdfToTextUI's pane ring; see the note there for why it needs `outline-solid`. */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 /** As in PdfToTextUI: a `<pre>` lays out every character it is handed. */
 const PREVIEW_LIMIT = 20_000;
@@ -177,13 +174,13 @@ export function ImageToTextUI({ acceptFormats }: { acceptFormats: string }) {
                 <>
                   <button
                     onClick={handleCopy}
-                    className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                    className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                   >
                     {copied ? "Copied!" : "Copy"}
                   </button>
                   <button
                     onClick={handleDownload}
-                    className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                    className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                   >
                     Download
                   </button>

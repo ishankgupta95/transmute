@@ -267,7 +267,7 @@ export function ToolResetLink({
     <button
       type="button"
       onClick={onClick}
-      className="self-end cursor-pointer rounded-sm py-1 font-body text-[13px] leading-none text-text-muted underline-offset-4 transition-colors duration-200 hover:text-accent-200 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="min-h-6 self-end cursor-pointer rounded-sm py-1 font-body text-[13px] leading-none text-text-muted underline-offset-4 transition-colors duration-200 hover:text-accent-200 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       {label}
     </button>

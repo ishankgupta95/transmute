@@ -9,6 +9,7 @@ import {
   ToolAsideSection,
 } from "@/components/tools/ToolAside";
 import {
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
@@ -18,16 +19,6 @@ import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { useCopied } from "@/hooks/useCopied";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { nextCronRuns, parseCron, type CronFieldKind } from "@/lib/tools/cron";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 /**
  * The doc's one field box, from the RANGE strip:

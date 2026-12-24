@@ -6,7 +6,7 @@ import { getToolCopy } from "@/data/tool-copy";
 import { categories } from "@/data/categories";
 import { faqs, PRIVACY_FAQ } from "@/data/faqs";
 import { workspaceTools } from "@/data/workspace";
-import { svgFallbackSize } from "@/lib/tools/image-convert";
+import { svgFallbackSize } from "@/lib/tools/image-source";
 
 /**
  * The server-only copy for a tool. `aboutText`, `relatedTools` and `titleTag`

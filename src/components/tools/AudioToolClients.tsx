@@ -22,6 +22,9 @@ const ChangeAudioVolumeUI = dynamic(() => import("./ChangeAudioVolumeUI").then((
 const ReverseAudioUI = dynamic(() => import("./ReverseAudioUI").then((m) => ({ default: clientOnly(m.ReverseAudioUI) })), { loading: () => null });
 const RemoveSilenceUI = dynamic(() => import("./RemoveSilenceUI").then((m) => ({ default: clientOnly(m.RemoveSilenceUI) })), { loading: () => null });
 const AudioRecorderUI = dynamic(() => import("./AudioRecorderUI").then((m) => ({ default: clientOnly(m.AudioRecorderUI) })), { loading: () => null });
+const AudioSpeedUI = dynamic(() => import("./AudioSpeedUI").then((m) => ({ default: clientOnly(m.AudioSpeedUI) })), { loading: () => null });
+const FadeAudioUI = dynamic(() => import("./FadeAudioUI").then((m) => ({ default: clientOnly(m.FadeAudioUI) })), { loading: () => null });
+const Mp3TagEditorUI = dynamic(() => import("./Mp3TagEditorUI").then((m) => ({ default: clientOnly(m.Mp3TagEditorUI) })), { loading: () => null });
 
 const AUDIO_OUTPUT_FORMATS = ["mp3", "wav", "flac"] as const;
 const EXTRACT_AUDIO_FORMATS = ["original", "mp3", "wav"] as const;
@@ -126,4 +129,16 @@ export function RemoveSilenceClient() {
 
 export function AudioRecorderClient() {
   return <AudioRecorderUI />;
+}
+
+export function AudioSpeedClient() {
+  return <AudioSpeedUI />;
+}
+
+export function FadeAudioClient() {
+  return <FadeAudioUI />;
+}
+
+export function Mp3TagEditorClient() {
+  return <Mp3TagEditorUI />;
 }

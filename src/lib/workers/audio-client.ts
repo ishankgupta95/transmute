@@ -1,6 +1,7 @@
 import type { ProcessingContext } from "@/hooks/useFileProcessor";
 import { throwIfAborted } from "@/lib/utils/abort";
 import { WorkerPool } from "./pool";
+import type { SpeedChange } from "@/lib/tools/time-stretch";
 import type { AudioEncodeJob, AudioEncodeResult } from "./audio-protocol";
 
 /**
@@ -9,9 +10,9 @@ import type { AudioEncodeJob, AudioEncodeResult } from "./audio-protocol";
  * Split of labour (Web Audio leaves no choice): decode and resample happen on
  * the main thread — AudioContext/OfflineAudioContext don't exist in workers —
  * then the raw channel data crosses into a pool worker for the CPU-heavy
- * encode (lamejs MP3, WAV interleave/quantise). Channel data is copied once
- * (`slice`) so the caller's AudioBuffer stays usable, and the copies are
- * transferred, not cloned.
+ * encode (LAME MP3, WAV interleave/quantise). Channel data is MOVED, not
+ * copied: an hour of stereo is 1.3 GB, and nothing reads a buffer again after
+ * encoding it.
  *
  * Audio tools are single-file, so the pool stays small: two workers cover an
  * encode overlapping a follow-up without hoarding memory.
@@ -43,24 +44,32 @@ function estimateEncodeBytes(channels: ArrayBuffer[]): number {
   return channels.reduce((sum, c) => sum + c.byteLength, 0) * 1.5;
 }
 
-/** AudioBuffer → per-channel copies. slice() so transferring the copies
- * can't detach the caller's buffer (getChannelData's backing store belongs
- * to the AudioBuffer). */
-function copyChannels(buffer: AudioBuffer): ArrayBuffer[] {
-  const channels: ArrayBuffer[] = [];
-  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
-    channels.push(buffer.getChannelData(ch).slice().buffer);
-  }
-  return channels;
+/** Raw samples, for a caller that already holds just the part it wants. */
+export interface PcmAudio {
+  channels: Float32Array[];
+  sampleRate: number;
+}
+
+function channelsOf(audio: AudioBuffer | PcmAudio): Float32Array[] {
+  if ("channels" in audio) return audio.channels;
+  return Array.from({ length: audio.numberOfChannels }, (_, ch) => audio.getChannelData(ch));
+}
+
+/** The samples as buffers the worker can take over. A view of part of a larger
+ * buffer is copied, so the rest of it is not dragged along. */
+function takeChannels(audio: AudioBuffer | PcmAudio): ArrayBuffer[] {
+  return channelsOf(audio).map((c) =>
+    c.byteLength === c.buffer.byteLength ? (c.buffer as ArrayBuffer) : (c.slice().buffer as ArrayBuffer),
+  );
 }
 
 async function runEncode(
-  buffer: AudioBuffer,
+  buffer: AudioBuffer | PcmAudio,
   job: (channels: ArrayBuffer[]) => AudioEncodeJob,
   ctx: ProcessingContext,
 ): Promise<Blob> {
   throwIfAborted(ctx.signal);
-  const channels = copyChannels(buffer);
+  const channels = takeChannels(buffer);
   const result = await getAudioPool().run<AudioEncodeResult>(job(channels), {
     transfer: channels,
     memoryBytes: estimateEncodeBytes(channels),
@@ -70,49 +79,45 @@ async function runEncode(
   return new Blob([result.bytes], { type: result.mime });
 }
 
-/** MP3-encode an AudioBuffer off the main thread (falls back inline). */
+/** MP3-encode off the main thread (falls back inline). The samples are used up. */
 export async function encodeMp3(
-  buffer: AudioBuffer,
+  buffer: AudioBuffer | PcmAudio,
   bitrate: number,
   ctx: ProcessingContext = {},
+  shape?: SpeedChange,
 ): Promise<Blob> {
-  if (!supportsAudioWorker()) {
+  if (!supportsAudioWorker() && !shape) {
     // Fallback imports the pure leaf module, never the wrappers — the
     // wrappers import this file, and a two-way edge here would recreate the
     // worker-bundle cycle audio-pcm.ts exists to prevent.
     const { encodePcmToMp3 } = await import("@/lib/tools/audio-pcm");
-    const channels: Float32Array[] = [];
-    for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
-      channels.push(buffer.getChannelData(ch));
-    }
     // Awaited, not just returned: the encode is asynchronous now because
     // lamejs is fetched from /vendor/ rather than bundled, and a rejection
     // from that fetch should surface with this frame on the stack.
-    return await encodePcmToMp3(channels, buffer.sampleRate, bitrate);
+    return await encodePcmToMp3(channelsOf(buffer), buffer.sampleRate, bitrate);
   }
   return runEncode(buffer, (channels) => ({
     op: "mp3",
+    shape,
     channels,
     sampleRate: buffer.sampleRate,
     bitrate,
   }), ctx);
 }
 
-/** WAV-encode an AudioBuffer off the main thread (falls back inline). */
+/** WAV-encode off the main thread (falls back inline). The samples are used up. */
 export async function encodeWav(
-  buffer: AudioBuffer,
+  buffer: AudioBuffer | PcmAudio,
   ctx: ProcessingContext = {},
+  shape?: SpeedChange,
 ): Promise<Blob> {
-  if (!supportsAudioWorker()) {
+  if (!supportsAudioWorker() && !shape) {
     const { encodePcmToWav } = await import("@/lib/tools/audio-pcm");
-    const channels: Float32Array[] = [];
-    for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
-      channels.push(buffer.getChannelData(ch));
-    }
-    return encodePcmToWav(channels, buffer.sampleRate);
+    return encodePcmToWav(channelsOf(buffer), buffer.sampleRate);
   }
   return runEncode(buffer, (channels) => ({
     op: "wav",
+    shape,
     channels,
     sampleRate: buffer.sampleRate,
   }), ctx);

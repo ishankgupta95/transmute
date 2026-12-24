@@ -129,6 +129,16 @@ describe("computeWaveform", () => {
     await expect(computeWaveform(file, 2)).resolves.toMatchObject({ sampleRate: 96000 });
   });
 
+  it("draws a 16-bit WAV from its own samples, without the decoder", async () => {
+    const file = new File([fixture("sample-audio-96k-mono.wav")], "master96.wav", {
+      type: "audio/wav",
+    });
+    const { peaks } = await computeWaveform(file, 4);
+    expect(peaks).toHaveLength(4);
+    expect(Math.max(...peaks)).toBe(1);
+    expect(mockDecodeAudioData).not.toHaveBeenCalled();
+  });
+
   it("reads the rate through a container the browser would have resampled away", async () => {
     // Same shape for the compressed containers the audio pages accept: the
     // rate comes off the header, so it cannot drift with the device.
@@ -151,9 +161,7 @@ describe("computeWaveform", () => {
     // Resampling changes neither, so these stay buffer facts — the fix must
     // not quietly turn them into header guesses.
     mockDecodeAudioData.mockResolvedValue(bufferOf([0, 1], 12.75, 48000));
-    const file = new File([fixture("sample-audio-96k-mono.wav")], "master96.wav", {
-      type: "audio/wav",
-    });
+    const file = new File([fixture("sample-audio.mp3")], "clip.mp3", { type: "audio/mpeg" });
 
     await expect(computeWaveform(file, 2)).resolves.toMatchObject({
       duration: 12.75,

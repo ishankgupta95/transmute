@@ -58,6 +58,7 @@ describe("toolsForFile", () => {
       "EXIF Data Viewer & Remover",
       "Images to PDF",
       "Remove Metadata",
+      "Combine Images",
     ]);
   });
 

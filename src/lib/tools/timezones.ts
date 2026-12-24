@@ -305,12 +305,6 @@ export function zoneCity(zone: string): string {
   return last.replace(/_/g, " ");
 }
 
-/** "America/Argentina/Buenos_Aires" → "America/Argentina". Empty for "UTC". */
-export function zoneRegion(zone: string): string {
-  const parts = zone.split("/");
-  return parts.length > 1 ? parts.slice(0, -1).join("/") : "";
-}
-
 /** Case- and separator-insensitive substring match over the whole identifier. */
 export function filterZones(zones: readonly string[], query: string): string[] {
   const q = query.trim().toLowerCase().replace(/[\s_/]+/g, "");

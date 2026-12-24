@@ -94,6 +94,10 @@ const QrCodeReaderUI = dynamic(() => import("./QrCodeReaderUI").then((m) => ({ d
 // of pasted text.
 const SvgOptimizerUI = dynamic(() => import("./SvgOptimizerUI").then((m) => ({ default: clientOnly(m.SvgOptimizerUI) })), { loading: () => null });
 const DocxToMarkdownUI = dynamic(() => import("./DocxToMarkdownUI").then((m) => ({ default: clientOnly(m.DocxToMarkdownUI) })), { loading: () => null });
+const EncryptFileUI = dynamic(() => import("./EncryptFileUI").then((m) => ({ default: clientOnly(m.EncryptFileUI) })), { loading: () => null });
+const ToExcelUI = dynamic(() => import("./ToExcelUI").then((m) => ({ default: clientOnly(m.ToExcelUI) })), { loading: () => null });
+const JsonCompareUI = dynamic(() => import("./JsonCompareUI").then((m) => ({ default: clientOnly(m.JsonCompareUI) })), { loading: () => null });
+const XmlToJsonUI = dynamic(() => import("./XmlToJsonUI").then((m) => ({ default: clientOnly(m.XmlToJsonUI) })), { loading: () => null });
 
 export function BcryptGeneratorClient() {
   return <BcryptGeneratorUI />;
@@ -162,3 +166,23 @@ export function BarcodeGeneratorClient() { return <BarcodeGeneratorUI />; }
 export function QrCodeReaderClient() { return <QrCodeReaderUI />; }
 export function SvgOptimizerClient() { return <SvgOptimizerUI />; }
 export function DocxToMarkdownClient() { return <DocxToMarkdownUI />; }
+
+export function EncryptFileClient() {
+  return <EncryptFileUI />;
+}
+
+export function CsvToExcelClient() {
+  return <ToExcelUI from="csv" />;
+}
+
+export function JsonToExcelClient() {
+  return <ToExcelUI from="json" />;
+}
+
+export function JsonCompareClient() {
+  return <JsonCompareUI />;
+}
+
+export function XmlToJsonClient() {
+  return <XmlToJsonUI />;
+}

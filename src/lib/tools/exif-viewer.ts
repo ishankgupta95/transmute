@@ -1,7 +1,7 @@
 import ExifReader from "exifreader";
 import type { ProcessedResult } from "@/hooks/useFileProcessor";
 import { canvasToBlob, fillBackground, loadImage, mimeSupportsAlpha } from "./canvas-utils";
-import { toDecodableBlob } from "./image-convert";
+import { toDecodableBlob } from "./image-source";
 
 export interface ExifEntry {
   tag: string;

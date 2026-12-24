@@ -133,7 +133,7 @@ function RailNote({
         )}
       >
         <span className={cn(MONO_LABEL, "text-text-muted")}>{label}</span>
-        <span className="font-mono text-[11px] leading-none text-text-muted opacity-60">
+        <span className="font-mono text-[11px] leading-none text-text-muted">
           {gist}
         </span>
         <span
@@ -248,7 +248,13 @@ export function HttpStatusCodesUI() {
                 is 600px of blank space the reader scrolls past, while on
                 desktop it is the table doing its job.
               */}
-              <div className="max-h-[28rem] overflow-y-auto md:max-h-[32rem] xl:max-h-[38rem]">
+              <div
+                role="region"
+                aria-label="Status codes"
+                // A scroller with nothing focusable inside is unreachable by keyboard.
+                tabIndex={0}
+                className="max-h-[28rem] overflow-y-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent md:max-h-[32rem] xl:max-h-[38rem]"
+              >
                 {total === 0 && (
                   <p className="px-3.5 py-6 font-body text-[13px] leading-[1.6] text-text-muted">
                     Nothing matches{" "}

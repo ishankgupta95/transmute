@@ -7,6 +7,7 @@ import { ToolAside, ToolAsideSection, ToolOutput } from "@/components/tools/Tool
 import {
   CanvasFootnote,
   lineCount,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
@@ -22,8 +23,6 @@ import { ToolProgress } from "@/components/tools/ToolControls";
 import { useTextJob } from "@/hooks/useTextJob";
 
 /** Matches the other text panes; see the note in PdfToTextUI for `outline-solid`. */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 const SAMPLE = "name,role,joined\nAda Lovelace,Analyst,1843\nGrace Hopper,Engineer,1944";
 
@@ -83,7 +82,7 @@ export function CsvMarkdownTableUI() {
               output ? (
                 <button
                   onClick={() => void copy(output)}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                  className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                 >
                   {copied ? "Copied!" : "Copy"}
                 </button>

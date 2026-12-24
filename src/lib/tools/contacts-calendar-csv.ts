@@ -4,7 +4,6 @@ import {
   splitStructured,
   toCsv,
   unescapeValue,
-  type Block,
   type ContentLine,
 } from "./rfc-content-lines";
 
@@ -350,11 +349,4 @@ export function icsToCsv(text: string): TabularResult {
     droppedProperties: [...dropped].sort(),
     emptyRecords,
   };
-}
-
-/** How many recurring events are in the file — the UI says so, because one row is not one occurrence. */
-export function countRecurring(text: string): number {
-  return findBlocks(parseBlocks(text), "VEVENT").filter((e: Block) =>
-    e.lines.some((l) => l.name === "RRULE"),
-  ).length;
 }

@@ -238,6 +238,22 @@ const EXPECTED_CLIENT: Record<string, string> = {
   "qr-code-reader": "QrCodeReaderClient",
   "svg-optimizer": "SvgOptimizerClient",
   "docx-to-markdown": "DocxToMarkdownClient",
+  "crop-video": "CropVideoClient",
+  "resize-video": "ResizeVideoClient",
+  "video-speed-changer": "VideoSpeedClient",
+  "add-subtitles-to-video": "VideoSubtitlesClient",
+  "audio-speed-changer": "AudioSpeedClient",
+  "fade-audio": "FadeAudioClient",
+  "mp3-tag-editor": "Mp3TagEditorClient",
+  "combine-images": "CombineImagesClient",
+  "pdf-pages-per-sheet": "NupPdfClient",
+  "grayscale-pdf": "GrayscalePdfClient",
+  "compare-pdf": "ComparePdfClient",
+  "encrypt-file": "EncryptFileClient",
+  "csv-to-excel": "CsvToExcelClient",
+  "json-to-excel": "JsonToExcelClient",
+  "json-compare": "JsonCompareClient",
+  "xml-to-json": "XmlToJsonClient",
 };
 
 /**
@@ -415,6 +431,9 @@ const UI_FOR_CLIENT: Record<string, string> = {
   SplitGifClient: "GifEditUI",
   VcfToCsvClient: "ContactsCalendarCsvUI",
   IcsToCsvClient: "ContactsCalendarCsvUI",
+  // One screen for both sources; which one is a prop.
+  CsvToExcelClient: "ToExcelUI",
+  JsonToExcelClient: "ToExcelUI",
 };
 
 describe("ToolClient — every client wrapper mounts the UI its name promises", () => {

@@ -8,10 +8,6 @@
  * steps the dimensions down using this module's policy and searches again —
  * the mechanism the Wave 1 resize-image-to-20kb/50kb pages are built on.
  *
- * BOTH image pipelines (image.worker.ts and the lib/tools/image-compress.ts
- * fallback) consume these same functions, so the stepping behaviour — and the
- * exact user-facing "Scaled to …" notice — cannot drift between them.
- *
  * LEAF MODULE — no runtime imports. The image worker bundles this file, and a
  * worker entrypoint whose import chain reaches back to a module that names the
  * worker's own URL hangs the production build.
@@ -104,12 +100,6 @@ export const QUALITY_CLOSE_ENOUGH = 0.95;
  * quality reaches the target at these dimensions) plus the smallest blob seen,
  * which is what `nextScale` steers the dimension step with and the honest
  * fallback when nothing fits.
- *
- * ONE implementation, called by BOTH pipelines. It used to be copy-pasted into
- * `workers/image.worker.ts` and `tools/image-compress.ts`, each with its own
- * "Mirrored in …" comment pointing at the other — the drift hazard the rest of
- * this module exists to remove, so it lives here with the stepping policy it is
- * interleaved with.
  *
  * ── THE FLOOR PROBE, AND WHY IT IS WORTH AN EXTRA ENCODE ──────────────
  * The search is a bisection on quality, and bisection is the right tool: it is

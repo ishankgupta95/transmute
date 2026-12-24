@@ -19,8 +19,9 @@ npm run test:e2e:real # Opt-in: your own files from ./real-files (gitignored) or
 npm run test:all     # Unit + E2E sequentially
 ```
 
-Gates: pre-commit runs lint + tsc + unit coverage; pre-push runs the conversion suite. CI runs NO tests
-(build + deploy only), so `git push --no-verify` ships unchecked.
+Gates: pre-commit runs lint + tsc + unit coverage; pre-push runs the conversion suite. CI
+(`.github/workflows/ci.yml`) repeats the pre-commit checks and will not deploy unless they pass. It also runs the
+conversion suite, which does not block a deploy yet: it had never run on Linux when it was added (2026-12-24).
 
 Conversion tests must check that the output is the RIGHT content, not merely a valid file: use the
 helpers in `src/__tests__/e2e/conversion/fidelity.ts` (pixels, video frames, audio tones/levels, PDF
@@ -40,7 +41,7 @@ is no WebKit/Safari run. Comments in specs describing WebKit measurements are hi
 - Heavy WASM usage: FFmpeg.wasm (video/audio), WebCodecs (H.264 encoding). PDF is pure JS — there is no PDF WASM engine any more.
 
 ### Key directories
-- `src/data/tools.ts` — Central registry of 193 tool definitions (slug, metadata, category).
+- `src/data/tools.ts` — Central registry of 209 tool definitions (slug, metadata, category).
   **Client-reachable**: `CommandPalette` is in the global layout and imports it, so this
   module ships on every route. Keep it to fields the client actually reads.
 - `src/data/tool-copy.ts` — The server-only half of each entry: `aboutText`, `relatedTools`,
@@ -57,11 +58,20 @@ is no WebKit/Safari run. Comments in specs describing WebKit measurements are hi
 
 ### Component pattern for tools
 
-Each tool follows a three-layer pattern to handle the Server/Client Component boundary:
+Adding one touches about ten files, in order: **read `docs/adding-a-tool.md` first**.
 
-1. **`[slug]/page.tsx`** — Server Component. Resolves tool from slug, renders `ToolPageLayout` + `*Client`.
-2. **`*Client.tsx`** — Thin `"use client"` wrapper. Required because Server Component pages cannot use `"use client"` directly.
-3. **`*UI.tsx`** — `"use client"` component with actual state, event handlers, and processing logic. Dynamically imports processing functions from `lib/tools/`.
+1. **`[slug]/page.tsx`** — Server Component. Resolves the tool from its slug and renders `ToolPageLayout` + `ToolClient`.
+2. **`ToolClient.tsx`** picks the tool's client from its category barrel (`ImageToolClients.tsx`, `PdfToolClients.tsx`
+   and friends), where each one is a `next/dynamic` import wrapped by `client-only.tsx`, so a page loads only its own tool.
+3. **`*UI.tsx`** — `"use client"` component with the state and event handlers. It imports the processing code from
+   `lib/tools/` or a worker client on first use. A large one is split into a folder: see `pdf-editor/` (`model.ts`
+   for the pure rules, a hook for the state, and one component each for the page and the controls).
+
+### Workers
+Every worker runs through `WorkerPool` (`lib/workers/pool.ts`), one pool per kind. A worker left idle for ten
+seconds is ended, because WebAssembly and canvas memory never shrinks while it lives.
+- **Images** — `workers/image-client.ts` → `workers/image.worker.ts` is the ONLY image pipeline. What a worker cannot
+  open is turned into pixels first (`lib/tools/image-source.ts`): HEIC and TIFF in the raster worker, SVG on the page.
 
 ### Media processing
 - **FFmpeg.wasm** — Singleton loaded via `lib/tools/ffmpeg-loader.ts`. The core is **self-hosted, never a CDN**: `npm run copy:wasm` copies `ffmpeg-core.js`/`ffmpeg-core.wasm` (~31 MB, from the `@ffmpeg/core` devDependency) into `public/` on dev and build; the copies are gitignored, and the conversion suite's `forbidCdnCore` check fails the run on any CDN regression. Single-threaded build only (multi-threaded causes pthread deadlocks).
@@ -82,5 +92,5 @@ Each tool follows a three-layer pattern to handle the Server/Client Component bo
 
 ### Testing
 - **Unit tests** in `src/__tests__/unit/` — jsdom environment, globals enabled.
-- **E2E tests** in `src/__tests__/e2e/` — Playwright across 5 browser configs (desktop + mobile).
+- **E2E tests** in `src/__tests__/e2e/` — Playwright, Chromium only.
 - Path alias `@/*` resolves to `src/*` in both test configs.

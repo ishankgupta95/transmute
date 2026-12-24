@@ -11,6 +11,7 @@ import {
 import {
   CanvasFootnote,
   lineCount,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
@@ -23,16 +24,6 @@ import { useOpenTextFile, TextInput } from "@/components/tools/OpenTextFile";
 import { ToolProgress } from "@/components/tools/ToolControls";
 import { useTextJob } from "@/hooks/useTextJob";
 import { diffTexts, type DiffMode, type DiffPart } from "@/lib/tools/text-diff";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 const TEXT_ACCEPT = ".txt,.md,.csv,.json,.yaml,.yml,.log,text/*";
 const DIFF_INLINE_LIMIT = 10_000;
@@ -130,7 +121,7 @@ export function TextDiffUI() {
                       part.added
                         ? "bg-success/20 text-success"
                         : part.removed
-                          ? "bg-error/20 text-error line-through"
+                          ? "bg-error/10 text-error line-through"
                           : "text-neutral-300"
                     }
                   >

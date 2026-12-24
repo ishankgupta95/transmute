@@ -12,6 +12,7 @@
 // `computeWaveform`. `sniffSampleRate` is a pure byte-walk over bytes this
 // module has already read, so it costs nothing and pulls no engine.
 import { sniffSampleRate } from "@/lib/tools/audio-decode";
+import { pcm16Peaks, readPcm16Header } from "@/lib/tools/wav-pcm16";
 
 /** Resolve on `event`, reject on `error`, and never hang forever. */
 function once(el: HTMLMediaElement, event: string, timeoutMs = 10_000): Promise<void> {
@@ -61,6 +62,13 @@ export interface Waveform {
   channels: number;
 }
 
+/** Against the loudest bar, so a quiet recording still reads as a waveform
+ * rather than a flat line. */
+function normalisePeaks(peaks: number[]): number[] {
+  const ceiling = Math.max(...peaks, 1e-4);
+  return peaks.map((p) => p / ceiling);
+}
+
 /**
  * Decode the file and reduce channel 0 to `bars` peak amplitudes.
  *
@@ -98,6 +106,17 @@ export interface Waveform {
  * did. Callers already degrade to a flat/absent waveform and say so.
  */
 export async function computeWaveform(file: File, bars: number): Promise<Waveform> {
+  // Not a second engine: the samples of a 16-bit WAV, read where they lie.
+  const wav = await readPcm16Header(file);
+  if (wav) {
+    return {
+      peaks: normalisePeaks(await pcm16Peaks(file, wav, bars)),
+      duration: wav.frames / wav.sampleRate,
+      sampleRate: wav.sampleRate,
+      channels: wav.channels,
+    };
+  }
+
   const Ctor =
     window.AudioContext ??
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -126,11 +145,8 @@ export async function computeWaveform(file: File, bars: number): Promise<Wavefor
       peaks.push(max);
     }
 
-    // Normalise against the loudest bar so quiet recordings still read as a
-    // waveform rather than a flat line.
-    const ceiling = Math.max(...peaks, 1e-4);
     return {
-      peaks: peaks.map((p) => p / ceiling),
+      peaks: normalisePeaks(peaks),
       duration: buffer.duration,
       sampleRate: containerRate ?? buffer.sampleRate,
       channels: buffer.numberOfChannels,

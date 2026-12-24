@@ -1,3 +1,5 @@
+import type { PcmAudio } from "@/lib/workers/audio-client";
+import type { SpeedChange } from "./time-stretch";
 import type { ProcessedResult, ProcessingContext } from "@/hooks/useFileProcessor";
 import { throwIfAborted } from "@/lib/utils/abort";
 import {
@@ -420,7 +422,7 @@ export function silenceRemoveFilter(
 // ── Shared FFmpeg plumbing ────────────────────────────────────────
 
 /** `"song.flac"` -> `"song"`. */
-function baseNameOf(file: File): string {
+export function baseNameOf(file: File): string {
   return file.name.replace(/\.[^.]+$/, "");
 }
 
@@ -830,21 +832,27 @@ export function peakOfChannels(channels: readonly Float32Array[]): number {
  * The cost is real and worth stating: the intermediate WAV exists in memory
  * beside the decoded buffer for the length of the encode.
  */
-async function encodeBuffer(
-  buffer: AudioBuffer,
+export async function encodeBuffer(
+  audio: PcmAudio,
   format: AudioOutputFormat,
   bitrate: number,
   outputBaseName: string,
   ctx: ProcessingContext,
+  shape?: SpeedChange,
 ): Promise<Blob> {
   if (format === "mp3") {
-    const { resampleForMp3 } = await import("./audio-encode-mp3");
+    const { MAX_MP3_SAMPLE_RATE, resampleForMp3 } = await import("./audio-encode-mp3");
     const { encodeMp3 } = await import("@/lib/workers/audio-client");
-    return encodeMp3(await resampleForMp3(buffer), bitrate, ctx);
+    // An AudioBuffer is a second copy of the recording: only when it is needed.
+    const source =
+      audio.sampleRate > MAX_MP3_SAMPLE_RATE
+        ? await resampleForMp3(bufferFromChannels(audio.channels, audio.sampleRate))
+        : audio;
+    return encodeMp3(source, bitrate, ctx, shape);
   }
 
   const { encodeWav } = await import("@/lib/workers/audio-client");
-  const wav = await encodeWav(buffer, ctx);
+  const wav = await encodeWav(audio, ctx, shape);
   if (format === "wav") return wav;
 
   const { convertAudio } = await import("./audio-convert");
@@ -953,7 +961,7 @@ export interface EncodePlan {
  * this, and a resample can move a peak by a fraction of a decibel. `peakDelivered`
  * is measured before it, and no caller may present it as more exact than that.
  */
-function planEncode(
+export function planEncode(
   channels: Float32Array[],
   sourceRate: number,
   format: AudioOutputFormat,
@@ -991,7 +999,7 @@ function planEncode(
  * true on WAV and FLAC and false on the default arm for a hi-res or surround
  * source. A derived warning is what makes the page's claim follow the run.
  */
-function shapeWarnings(plan: EncodePlan, sourceRate: number, sourceChannels: number): string[] {
+export function shapeWarnings(plan: EncodePlan, sourceRate: number, sourceChannels: number): string[] {
   const out: string[] = [];
   if (plan.folded) {
     out.push(
@@ -1124,7 +1132,7 @@ export async function changeAudioVolume(
 
   const baseName = baseNameOf(file);
   const blob = await encodeBuffer(
-    bufferFromChannels(plan.channels, sourceRate),
+    { channels: plan.channels, sampleRate: sourceRate },
     options.format,
     options.bitrate ?? DEFAULT_MP3_BITRATE,
     `${baseName}-volume`,
@@ -1207,10 +1215,8 @@ export async function reverseAudio(
 
   const channels: Float32Array[] = [];
   for (let ch = 0; ch < decoded.numberOfChannels; ch++) {
-    const source = decoded.getChannelData(ch);
-    const out = new Float32Array(source.length);
-    for (let i = 0; i < source.length; i++) out[i] = source[source.length - 1 - i];
-    channels.push(out);
+    // In place: a second copy of an hour of stereo is 1.3 GB.
+    channels.push(decoded.getChannelData(ch).reverse());
   }
 
   const sourceRate = decoded.sampleRate;
@@ -1219,7 +1225,7 @@ export async function reverseAudio(
 
   const baseName = baseNameOf(file);
   const blob = await encodeBuffer(
-    bufferFromChannels(plan.channels, sourceRate),
+    { channels: plan.channels, sampleRate: sourceRate },
     options.format,
     options.bitrate ?? DEFAULT_MP3_BITRATE,
     `${baseName}-reversed`,

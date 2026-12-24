@@ -105,7 +105,29 @@
   over eight sizes); without it greens came out ~20 levels off.
 - [x] **`mp4-muxer` (deprecated upstream) no longer ships.** `gif-to-mp4` writes through Mediabunny too,
   which keeps the last frame's own length, so the two-half-frames workaround below is gone.
-- [ ] The engine also reads MKV. The video tools still accept `.mp4,.webm,.mov`; widening is a product call.
+- [x] The engine also reads MKV, and the video tools that use it now accept `.mkv` and `.m4v`.
+
+---
+
+## Landed 2026-12-24 — 193 → 209 tools
+
+- [x] **Video, through the one engine** — `crop-video`, `resize-video`, `video-speed-changer`,
+  `add-subtitles-to-video`. Plans in `video-edit.ts`; the caption preview and the file are drawn by
+  the same code (`caption-draw.ts`).
+- [x] **Audio** — `audio-speed-changer` (WSOLA in `time-stretch.ts`; over 98% of a chord's energy stays
+  within 10 Hz of its notes), `fade-audio`, `mp3-tag-editor` (sound copied byte for byte).
+- [x] **Images and PDF** — `combine-images`, `pdf-pages-per-sheet`, `grayscale-pdf`, `compare-pdf`.
+  Grayscale lays a "Saturation" blend over the page; checked in pdf.js, Poppler and macOS.
+- [x] **Files and data** — `encrypt-file` (format documented in `file-lock.ts`), `csv-to-excel`,
+  `json-to-excel`, `json-compare`, `xml-to-json`.
+- [x] **One image pipeline** — the page-side copy of convert, compress and resize is gone; SVG, HEIC and
+  TIFF are turned into pixels first (`image-source.ts`) and the worker does the rest.
+- [x] **Memory** — idle workers end after ten seconds; WAV files are read directly. An hour-long 635 MB
+  WAV to MP3: 7.8 GB → 1.7 GB peak.
+- [x] **CI** — checks gate the deploy; the conversion suite runs beside them and does not block yet.
+- [x] **Test runs no longer count as visits** — every Playwright run had been sending page views to the live
+  analytics property. `playwright.config.ts` now blocks it. Figures from before this include test traffic.
+- [ ] **Not built:** booklet order for sheets, converting JSON to XML.
 
 ---
 
@@ -140,9 +162,8 @@
 - **The test blind spot:** jsdom has no canvas/WASM — green unit tests say nothing about
   conversion correctness. `npm run test:e2e:conversion` (real fixtures, byte-level + decoded
   assertions) is the gate that matters after any `lib/tools/` or tool-UI change.
-- **Dual image pipeline:** `src/lib/workers/image.worker.ts` re-implements
-  `lib/tools/image-{convert,compress,resize}.ts` and is what actually ships for those tools.
-  New image ops must land in the **worker** (and its protocol), not just `lib/tools/`.
+- **One image pipeline:** `src/lib/workers/image.worker.ts` does convert, compress and resize. New image
+  ops go in the worker and its protocol.
 - **Turbopack worker trap:** `next build` does NOT bundle `new Worker(new URL(...))` — workers
   are esbuild-prebundled to `public/workers/` via `npm run copy:wasm`
   (`scripts/build-workers.mjs`). Worker entrypoints import **leaf modules only**; a chain that

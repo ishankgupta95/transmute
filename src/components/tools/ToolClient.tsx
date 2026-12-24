@@ -28,6 +28,7 @@ import {
   ReverseGifClient,
   SplitGifClient,
   GifMakerClient,
+  CombineImagesClient,
 } from "@/components/tools/ImageToolClients";
 import {
   MergePdfClient,
@@ -60,6 +61,9 @@ import {
   RemoveMetadataClient,
   PdfEditorClient,
   OcrPdfClient,
+  NupPdfClient,
+  GrayscalePdfClient,
+  ComparePdfClient,
 } from "@/components/tools/PdfToolClients";
 import { MarkdownToPdfClient } from "@/components/tools/MarkdownToPdfClient";
 import {
@@ -72,6 +76,9 @@ import {
   ReverseAudioClient,
   RemoveSilenceClient,
   AudioRecorderClient,
+  AudioSpeedClient,
+  FadeAudioClient,
+  Mp3TagEditorClient,
 } from "@/components/tools/AudioToolClients";
 import {
   VideoToGifClient,
@@ -90,6 +97,10 @@ import {
   SplitVideoClient,
   MergeVideoClient,
   WebcamRecorderClient,
+  CropVideoClient,
+  ResizeVideoClient,
+  VideoSpeedClient,
+  VideoSubtitlesClient,
 } from "@/components/tools/VideoToolClients";
 import {
   JsonFormatterClient,
@@ -147,6 +158,11 @@ import {
   IcsToCsvClient,
   CsvMarkdownTableClient,
   BcryptGeneratorClient,
+  EncryptFileClient,
+  CsvToExcelClient,
+  JsonToExcelClient,
+  JsonCompareClient,
+  XmlToJsonClient,
 } from "@/components/tools/DevToolClients";
 
 /**
@@ -512,6 +528,38 @@ export function ToolClient({ tool }: { tool: Tool }) {
       return <SvgOptimizerClient />;
     case "docx-to-markdown":
       return <DocxToMarkdownClient />;
+    case "crop-video":
+      return <CropVideoClient />;
+    case "resize-video":
+      return <ResizeVideoClient />;
+    case "video-speed-changer":
+      return <VideoSpeedClient />;
+    case "add-subtitles-to-video":
+      return <VideoSubtitlesClient />;
+    case "audio-speed-changer":
+      return <AudioSpeedClient />;
+    case "fade-audio":
+      return <FadeAudioClient />;
+    case "mp3-tag-editor":
+      return <Mp3TagEditorClient />;
+    case "combine-images":
+      return <CombineImagesClient />;
+    case "pdf-pages-per-sheet":
+      return <NupPdfClient />;
+    case "grayscale-pdf":
+      return <GrayscalePdfClient />;
+    case "compare-pdf":
+      return <ComparePdfClient />;
+    case "encrypt-file":
+      return <EncryptFileClient />;
+    case "csv-to-excel":
+      return <CsvToExcelClient />;
+    case "json-to-excel":
+      return <JsonToExcelClient />;
+    case "json-compare":
+      return <JsonCompareClient />;
+    case "xml-to-json":
+      return <XmlToJsonClient />;
     default:
       return null;
   }

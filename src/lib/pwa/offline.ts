@@ -85,7 +85,7 @@ export const ENGINE_BUNDLES: readonly EngineBundle[] = [
     // The glue and the binary are one download or neither: ffmpeg-loader.ts
     // :356-357 fetches both through toBlobURL in the same load() call.
     urls: ["/ffmpeg-core.js", "/ffmpeg-core.wasm"],
-    toolCount: 32,
+    toolCount: 34,
   },
   {
     id: "heic",
@@ -102,7 +102,8 @@ export const ENGINE_BUNDLES: readonly EngineBundle[] = [
     // raster-client.ts -> raster.worker.ts), exactly like the five before it. The six
     // new PDF tools beside it need no origin-root binary at all.
     // 7 since heic-to-png landed (2026-12-23).
-    toolCount: 7,
+    // 8 since combine-images landed (2026-12-24).
+    toolCount: 8,
   },
   {
     id: "qpdf",
@@ -123,7 +124,7 @@ export const ENGINE_BUNDLES: readonly EngineBundle[] = [
     // holding only the glue would fail at the first encode.
     bytes: 231_475,
     urls: ["/vendor/libmp3lame.js", "/vendor/libmp3lame.wasm"],
-    toolCount: 17,
+    toolCount: 19,
   },
   {
     id: "zxing",
@@ -203,20 +204,20 @@ export const ENGINE_BUNDLES: readonly EngineBundle[] = [
  * THE SHAPE OF THE CHOICE, and the reason this page leads with it rather than
  * with a list of toggles.
  *
- * 144 of the 193 registered tools reach no origin-root engine binary at all —
+ * 157 of the 209 registered tools reach no origin-root engine binary at all —
  * they are Canvas, Web Audio, WebCodecs, pdf-lib and ordinary bundled
  * JavaScript, and the app shell alone is enough for every one of them. Of the
- * 49 that do need something, 17 are covered by everything-except-FFmpeg
- * together, and the remaining 32 need the 32 MB core.
+ * 52 that do need something, 18 are covered by everything-except-FFmpeg
+ * together, and the remaining 34 need the 32 MB core.
  *
  * A visitor deciding what to store is entitled to see that shape before they
  * see a download button. `offline.test.ts` pins the two constants to the registry's own
  * length, so a new tool cannot quietly make this paragraph wrong.
  */
-export const TOOLS_WITHOUT_ENGINES = 144;
-export const TOOLS_WITH_ENGINES = 49;
-export const TOOLS_NEEDING_FFMPEG = 32;
-export const TOOLS_NEEDING_ONLY_SMALL_ENGINES = 17;
+export const TOOLS_WITHOUT_ENGINES = 157;
+export const TOOLS_WITH_ENGINES = 52;
+export const TOOLS_NEEDING_FFMPEG = 34;
+export const TOOLS_NEEDING_ONLY_SMALL_ENGINES = 18;
 
 /**
  * THE TWO SHARES THE PAGE LEADS WITH — COMPUTED, NEVER WRITTEN DOWN.
@@ -258,16 +259,16 @@ export const SMALL_TOOL_SHARE_PCT = Math.round(
  * ⚠ THE ONE CLAIM THAT CANNOT BE MADE EITHER WAY.
  *
  * `audio-decode.ts:411-419` reaches FFmpeg only AFTER the browser's own
- * `decodeAudioData` has REJECTED the file. So for these 12 audio tools the
+ * `decodeAudioData` has REJECTED the file. So for these 14 audio tools the
  * 32 MB is not a property of the tool at all — it is decided per file, per
  * browser, at the moment one is dropped. Safari decodes formats Chromium
  * refuses and the reverse is also true, and an m4a that one engine opens is an
  * m4a the other hands to the fallback.
  *
  * A green "works offline" badge on those tools would be a guess, and a red one
- * would be a different guess. The UI gets a third value and says which twelve.
+ * would be a different guess. The UI gets a third value and says which fourteen.
  */
-export const TOOLS_WHERE_FFMPEG_IS_A_FALLBACK = 12;
+export const TOOLS_WHERE_FFMPEG_IS_A_FALLBACK = 14;
 
 /**
  * Is the Cache API usable here at all?

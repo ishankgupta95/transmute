@@ -14,7 +14,7 @@ import { OG_LOCALE } from "@/lib/seo/locale";
 export const metadata: Metadata = {
   title: "Developer Tools — JSON, YAML, ZIP, Base64 & More",
   description:
-    "Free browser-based developer tools. Convert YAML and JSON, zip and unzip files, open a TAR or 7z archive, optimise SVGs, read a QR code, sign JWTs and checksum files. Nothing uploaded.",
+    "Free browser-based developer tools. Convert YAML, JSON, XML and CSV, make Excel files, encrypt and zip files, open a TAR or 7z archive, optimise SVGs, read a QR code, sign JWTs and checksum files. Nothing uploaded.",
   keywords: [
     "developer tools",
     "json formatter",
@@ -74,12 +74,12 @@ export const metadata: Metadata = {
   the decoders rather than the generators, because it runs the other way.
 */
 const SECTIONS = [
-  { title: "Text & Data Formatters", caption: "PASTE IT IN, GET IT READABLE", types: ["json-formatter", "json-minify", "json-to-csv", "csv-to-json", "yaml-json-converter", "yaml-formatter", "sql-formatter", "markdown-to-html", "html-to-markdown", "docx-to-markdown", "xml-formatter", "svg-optimizer", "xlsx-to-csv", "har-viewer", "sort-dedupe-lines"] },
-  { title: "Files & Archives", caption: "OPEN IT, PACK IT, READ IT", types: ["create-zip", "unzip-files", "extract-archive"] },
+  { title: "Text & Data Formatters", caption: "PASTE IT IN, GET IT READABLE", types: ["json-formatter", "json-minify", "json-to-csv", "csv-to-json", "csv-to-excel", "json-to-excel", "yaml-json-converter", "yaml-formatter", "sql-formatter", "markdown-to-html", "html-to-markdown", "docx-to-markdown", "xml-formatter", "xml-to-json", "svg-optimizer", "xlsx-to-csv", "har-viewer", "sort-dedupe-lines"] },
+  { title: "Files & Archives", caption: "OPEN IT, PACK IT, READ IT", types: ["create-zip", "unzip-files", "extract-archive", "encrypt-file"] },
   { title: "Encoders & Decoders", caption: "ONE ENCODING TO ANOTHER", types: ["base64-encode-decode", "url-encode-decode", "jwt-decoder", "jwt-encoder", "html-entity-encode-decode", "charset-converter", "line-endings", "qr-code-reader"] },
   { title: "Generators", caption: "NOTHING IN, SOMETHING OUT", types: ["uuid-generator", "password-generator", "hash-generator", "hmac-generator", "file-checksum", "lorem-ipsum-generator", "qr-code-generator", "wifi-qr-code", "barcode-generator"] },
   { title: "CSS Tools", caption: "TUNE IT, COPY THE RULE", types: ["color-picker", "css-gradient-generator", "box-shadow-generator"] },
-  { title: "Utilities", caption: "INSPECT, COMPARE, CONVERT", types: ["regex-tester", "cron-expression-generator", "timestamp-converter", "timezone-converter", "text-diff", "text-case-converter", "word-counter", "subtitle-converter", "chmod-calculator", "http-status-codes", "byte-converter", "aspect-ratio-calculator", "url-parser"] },
+  { title: "Utilities", caption: "INSPECT, COMPARE, CONVERT", types: ["regex-tester", "cron-expression-generator", "timestamp-converter", "timezone-converter", "text-diff", "json-compare", "text-case-converter", "word-counter", "subtitle-converter", "chmod-calculator", "http-status-codes", "byte-converter", "aspect-ratio-calculator", "url-parser"] },
 ];
 
 export default function DeveloperToolsPage() {
@@ -107,7 +107,7 @@ export default function DeveloperToolsPage() {
       breadcrumbName="Developer Tools"
       breadcrumbHref="/developer-tools"
       title="Developer tools"
-      intro="Format JSON, encode Base64, zip and unpack archives, optimise SVGs, read a QR code, generate UUIDs, test regex, and more — all free, all running locally in your browser."
+      intro="Format and compare JSON, turn CSV into Excel, encrypt a file, encode Base64, zip and unpack archives, optimise SVGs, read a QR code, generate UUIDs, test regex, and more — all free, all running locally in your browser."
       sections={sections}
     />
   );

@@ -29,7 +29,6 @@ export function SearchTrigger({
     <button
       type="button"
       onClick={openSearch}
-      aria-label="Search tools"
       aria-keyshortcuts="Meta+K Control+K"
       className={cn(
         "flex cursor-pointer items-center rounded-md border border-border text-text-muted transition-colors duration-200",
@@ -56,9 +55,13 @@ export function SearchTrigger({
         <path d="m20 20-3.5-3.5" />
       </svg>
 
+      <span className="sr-only">Search tools</span>
+
       {size !== "icon" && (
         <>
+          {/* Decoration for the name below: the hero types different words here. */}
           <span
+            aria-hidden="true"
             className={cn(
               "min-w-0 truncate text-left",
               size === "field" && "text-neutral-300",
@@ -68,6 +71,7 @@ export function SearchTrigger({
           </span>
 
           <kbd
+            aria-hidden="true"
             className={cn(
               "ml-auto flex-none rounded-sm font-mono leading-none font-medium pointer-coarse:hidden",
               size === "bar"

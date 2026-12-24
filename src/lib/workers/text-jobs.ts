@@ -1,9 +1,11 @@
 import { tryCsvToJson } from "@/lib/tools/csv-to-json";
+import { compareJson } from "@/lib/tools/json-compare";
 import { jsonToCsv } from "@/lib/tools/json-to-csv";
 import { diffTexts } from "@/lib/tools/text-diff";
 import { rewriteJson } from "@/lib/tools/json-format";
 import { convertLineEndings, sortDedupeLines } from "@/lib/tools/line-tools";
 import { convertTable } from "@/lib/tools/markdown-table";
+import { toSheets } from "@/lib/tools/xlsx-write";
 import { convertYamlJson, tryFormatYaml } from "@/lib/tools/yaml-tools";
 
 /**
@@ -16,6 +18,7 @@ import { convertYamlJson, tryFormatYaml } from "@/lib/tools/yaml-tools";
  * own converter.
  */
 export const TEXT_JOBS = {
+  compareJson,
   convertLineEndings,
   convertTable,
   convertYamlJson,
@@ -23,6 +26,7 @@ export const TEXT_JOBS = {
   jsonToCsv,
   rewriteJson,
   sortDedupeLines,
+  toSheets,
   tryCsvToJson,
   tryFormatYaml,
 };

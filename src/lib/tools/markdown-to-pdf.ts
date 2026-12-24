@@ -9,29 +9,6 @@ interface RenderOpts {
   font?: MarkdownPdfFont;
 }
 
-export const SHIKI_LANGS = [
-  "js",
-  "ts",
-  "tsx",
-  "jsx",
-  "py",
-  "go",
-  "rust",
-  "java",
-  "c",
-  "cpp",
-  "json",
-  "yaml",
-  "toml",
-  "bash",
-  "sh",
-  "sql",
-  "html",
-  "css",
-  "md",
-  "diff",
-] as const;
-
 type ShikiHighlighter = {
   codeToHtml(code: string, opts: { lang: string; theme: string }): string;
   getLoadedLanguages(): string[];

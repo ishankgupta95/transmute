@@ -442,7 +442,7 @@ function EngineRow({
           <p className="m-0 font-body text-[12.5px] leading-[1.55] text-text-muted">
             {bundle.handles}
           </p>
-          <p className="m-0 font-mono text-[11px] leading-[1.5] break-all text-neutral-700">
+          <p className="m-0 font-mono text-[11px] leading-[1.5] break-all text-text-muted">
             {bundle.urls.join("  ")}
           </p>
         </div>

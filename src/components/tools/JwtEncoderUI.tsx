@@ -14,6 +14,7 @@ import {
   CanvasFootnote,
   lineCount,
   StatStrip,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
@@ -47,16 +48,6 @@ import {
   type JwtSignResult,
   type KeyEncoding,
 } from "@/lib/tools/hmac";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 /** The one field box the redesign doc specifies — same as SubtitleConverterUI. */
 const FIELD_CLASS =
@@ -140,7 +131,7 @@ function RailDrawer({
         )}
       >
         <span className={cn(MONO_LABEL, "flex-none text-text-muted")}>{label}</span>
-        <span className="truncate font-mono text-[11px] leading-[1.4] text-text-muted opacity-60">
+        <span className="truncate font-mono text-[11px] leading-[1.4] text-text-muted">
           {hint}
         </span>
         <span
@@ -434,7 +425,7 @@ export function JwtEncoderUI() {
                   <button
                     onClick={() => handleCopy(token, "token")}
                     aria-label={copied === "token" ? "Copied token" : "Copy token"}
-                    className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                    className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                   >
                     {copied === "token" ? "Copied!" : "Copy"}
                   </button>

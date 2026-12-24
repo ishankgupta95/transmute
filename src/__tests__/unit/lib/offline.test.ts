@@ -171,7 +171,7 @@ describe("the shape of the choice", () => {
   */
   it("accounts for every registered tool exactly once", () => {
     expect(TOOLS_WITHOUT_ENGINES + TOOLS_WITH_ENGINES).toBe(tools.length);
-    expect(tools.length).toBe(193);
+    expect(tools.length).toBe(209);
   });
 
   it("splits the engine-needing tools into FFmpeg and everything else", () => {
@@ -182,7 +182,7 @@ describe("the shape of the choice", () => {
 
   it("keeps the runtime-decided audio tools a subset of the FFmpeg tools", () => {
     // audio-decode.ts:411 reaches FFmpeg only after decodeAudioData rejects,
-    // so these twelve are inside the 32, not beside them.
+    // so these fourteen are inside the 34, not beside them.
     expect(TOOLS_WHERE_FFMPEG_IS_A_FALLBACK).toBeLessThan(TOOLS_NEEDING_FFMPEG);
     expect(TOOLS_WHERE_FFMPEG_IS_A_FALLBACK).toBeGreaterThan(0);
   });

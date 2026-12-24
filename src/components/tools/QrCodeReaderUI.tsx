@@ -96,7 +96,7 @@ function SymbolCard({
             type="button"
             onClick={() => onCopy(symbol.text, symbol.index)}
             aria-label={`Copy payload ${symbol.index}`}
-            className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+            className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
           >
             {copied === symbol.index ? "Copied!" : "Copy"}
           </button>

@@ -7,7 +7,7 @@ import { triggerDownload } from "@/lib/utils/download";
 import { readUtf8Text, TEXT_READ_MESSAGE } from "@/lib/tools/line-tools";
 
 const PANE_ACTION =
-  "cursor-pointer text-accent transition-colors hover:text-accent-hover";
+  "min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover";
 
 /** Drawn in a pane; copy and download always carry the whole text. */
 export const PANE_PREVIEW_LIMIT = 40_000;

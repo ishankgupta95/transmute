@@ -1,18 +1,18 @@
 import type { ProcessedResult, ProcessingContext } from "@/hooks/useFileProcessor";
-import type { ImageCompressOptions } from "@/lib/tools/image-compress";
-import type { ImageConvertOptions } from "@/lib/tools/image-convert";
 // Leaf module, no runtime imports of its own — safe to pull onto the main
 // thread so both pipelines name their outputs from the same function.
 import { editVerbSuffix, isMultiOutputEdit } from "@/lib/tools/image-edit-core";
-import type { ImageResizeOptions } from "@/lib/tools/image-resize";
 import { throwIfAborted } from "@/lib/utils/abort";
 import { limitConcurrency } from "@/lib/utils/concurrency";
 import { DEFAULT_MAX_WORKERS, memoryBudgetBytes, WorkerPool } from "./pool";
-import { decodeRaster, rasterKind } from "./raster-client";
+import { decodeRaster, isSvg, rasterKind } from "./raster-client";
 import type {
+  ImageCompressOptions,
+  ImageConvertOptions,
   ImageEditJobOptions,
   ImageJob,
   ImageJobResult,
+  ImageResizeOptions,
   PngOptimiseOptions,
 } from "./image-protocol";
 /*
@@ -27,11 +27,9 @@ import type { PNG_RASTER_BYTE_LIMIT } from "@/lib/tools/png-optimise";
 /**
  * Main-thread client for the image worker pool.
  *
- * Exports the same three operations as lib/tools/image-{convert,compress,
- * resize}.ts, with the pixel work running in pool workers (decode → draw →
- * encode via OffscreenCanvas). The lib/tools implementations remain the
- * fallback for browsers without worker-side canvas, and the only path for
- * SVG, which needs the DOM's <img> to rasterise.
+ * The pixel work (decode, draw, encode) runs in pool workers, and this is the
+ * only path. What a worker cannot open is turned into pixels first: HEIC and
+ * TIFF in the raster worker, SVG on the page.
  *
  * Parallelism model: one file per worker. A batch UI just fires N calls; the
  * pool schedules them across `pool.size` workers under the memory budget.
@@ -100,21 +98,6 @@ export function getImagePool(): WorkerPool {
 }
 
 /**
- * True when this browser can run the image PIXEL pipeline inside a worker:
- * convert, compress, resize and edit all decode with createImageBitmap and
- * draw on an OffscreenCanvas, so all three are genuinely required.
- *
- * NOT the right question for compress-png — see `supportsPngOptimiser`.
- */
-export function supportsImageWorker(): boolean {
-  return (
-    typeof Worker !== "undefined" &&
-    typeof OffscreenCanvas !== "undefined" &&
-    typeof createImageBitmap !== "undefined"
-  );
-}
-
-/**
  * True when this browser can run the oxipng job, which is a different and
  * smaller question.
  *
@@ -171,21 +154,16 @@ const PNG_OPTIMISE_RASTER_CEILING: typeof PNG_RASTER_BYTE_LIMIT = 48_000_000;
  */
 const PNG_OPTIMISE_PEAK_BYTES = PNG_OPTIMISE_RASTER_CEILING * 8;
 
-function isSvg(file: File): boolean {
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  return ext === "svg" || file.type === "image/svg+xml";
-}
-
 /**
  * Build the worker payload: raw bytes for anything the worker can decode
- * itself. HEIC and TIFF are decoded in their own worker first and cross as
- * pixels, with any notice from that decode (a multi-page TIFF cut to page 1).
+ * itself. An SVG is drawn here first. HEIC and TIFF are decoded in their own
+ * worker and cross as pixels, with any notice from that decode (a multi-page TIFF cut to page 1).
  */
 async function prepareSource(
   file: File,
   signal?: AbortSignal,
 ): Promise<{
-  source: Pick<ImageJob, "bytes" | "pixels">;
+  source: Pick<ImageJob, "bytes" | "bitmap" | "pixels">;
   transfer: Transferable[];
   warnings: string[];
 }> {
@@ -193,6 +171,11 @@ async function prepareSource(
   if (raster) {
     const { pixels, warnings } = raster;
     return { source: { pixels }, transfer: [pixels.data.buffer], warnings };
+  }
+  if (isSvg(file)) {
+    const { rasteriseSvg } = await import("@/lib/tools/image-source");
+    const bitmap = await rasteriseSvg(file);
+    return { source: { bitmap }, transfer: [bitmap], warnings: [] };
   }
   const bytes = await file.arrayBuffer();
   return { source: { bytes }, transfer: [bytes], warnings: [] };
@@ -304,16 +287,12 @@ export async function convertImage(
   options: ImageConvertOptions,
   ctx: ProcessingContext = {},
 ): Promise<ProcessedResult> {
-  if (!supportsImageWorker() || isSvg(file)) {
-    const { convertImage: fallback } = await import("@/lib/tools/image-convert");
-    return fallback(file, options);
-  }
   const result = await runImageJob(file, { op: "convert", options }, ctx);
   // The worker names its output from what the encoder ACTUALLY wrote, because
   // a canvas asked for a type it cannot produce silently writes PNG instead
-  // (image-convert.ts:5-9). On THIS op the format is the user's choice — the
+  // instead of failing. On THIS op the format is the user's choice — the
   // whole page is called svg-to-webp — so a substitution is a refusal, not a
-  // rename. Same sentence as image-edit.ts:112 and the worker's edit op.
+  // rename. Same sentence as the worker's edit op.
   if (result.kind === "blob" && result.mime !== `image/${options.targetFormat}`) {
     throw new Error(`This browser cannot write ${options.targetFormat.toUpperCase()} images.`);
   }
@@ -326,10 +305,6 @@ export async function compressImage(
   options: ImageCompressOptions,
   ctx: ProcessingContext = {},
 ): Promise<ProcessedResult> {
-  if (!supportsImageWorker() || isSvg(file)) {
-    const { compressImage: fallback } = await import("@/lib/tools/image-compress");
-    return fallback(file, options);
-  }
   const result = await runImageJob(file, { op: "compress", options }, ctx);
   const ext = result.kind === "blob" ? result.ext : "";
   return toResult(file, `${baseName(file)}-compressed.${ext}`, result);
@@ -340,10 +315,6 @@ export async function resizeImage(
   options: ImageResizeOptions,
   ctx: ProcessingContext = {},
 ): Promise<ProcessedResult> {
-  if (!supportsImageWorker() || isSvg(file)) {
-    const { resizeImage: fallback } = await import("@/lib/tools/image-resize");
-    return fallback(file, options);
-  }
   const result = await runImageJob(file, { op: "resize", options }, ctx);
   if (result.kind !== "blob") throw new Error("Unexpected resize result");
   return toResult(
@@ -379,10 +350,6 @@ export async function editImage(
     // returning only the first of it would silently drop the rest.
     throw new Error(`The ${options.edit.kind} edit produces several files — use editImageToMany.`);
   }
-  if (!supportsImageWorker() || isSvg(file)) {
-    const { editImage: fallback } = await import("@/lib/tools/image-edit");
-    return fallback(file, options);
-  }
   const result = await runImageJob(
     file,
     { op: "edit", options },
@@ -403,10 +370,6 @@ export async function editImageToMany(
   options: ImageEditJobOptions,
   ctx: ProcessingContext = {},
 ): Promise<ProcessedResult[]> {
-  if (!supportsImageWorker() || isSvg(file)) {
-    const { editImageToMany: fallback } = await import("@/lib/tools/image-edit");
-    return fallback(file, options);
-  }
   const result = await runImageJob(
     file,
     { op: "edit", options },

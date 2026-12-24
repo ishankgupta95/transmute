@@ -51,6 +51,8 @@ import type {
   VideoProbe,
 } from "@/lib/workers/video-protocol";
 import { toStereoFloats } from "./audio-pcm";
+import { captionsAt, drawCaption } from "./caption-draw";
+import { Resampler, TimeStretcher } from "./time-stretch";
 import { pickH264Config } from "./video-utils";
 
 type OnProgress = (percent: number) => void;
@@ -183,7 +185,7 @@ export function transcodeClip(
       // Together, so the two tracks are written interleaved.
       await Promise.all([
         encodePictures(video, pictures, settings, onProgress),
-        soundtrack && encodeSound(soundtrack.track, soundtrack.source, from, to),
+        soundtrack && encodeSound(soundtrack.track, soundtrack.source, settings),
       ]);
       await output.finalize();
     } catch (err) {
@@ -200,10 +202,11 @@ export function transcodeClip(
 async function encodePictures(
   track: InputVideoTrack,
   destination: EncodedVideoPacketSource,
-  { from, to, width, height, videoBitrate, fps, maxFps }: TranscodeSettings,
+  settings: TranscodeSettings,
   onProgress: OnProgress,
 ): Promise<void> {
-  const outputFps = Math.min(fps > 0 ? fps : 30, maxFps ?? Infinity);
+  const { from, to, width, height, videoBitrate, fps, maxFps, speed = 1 } = settings;
+  const outputFps = Math.min((fps > 0 ? fps : 30) * speed, maxFps ?? Infinity);
   const config = await pickH264Config({
     width,
     height,
@@ -212,7 +215,7 @@ async function encodePictures(
   });
   // An HDR clip is drawn to a canvas too: that converts it to the 8-bit colour
   // H.264 High can hold.
-  const render = frameRenderer(width, height, await track.hasHighDynamicRange());
+  const render = frameRenderer(settings, await track.hasHighDynamicRange());
 
   let failure: unknown = null;
   let wake: (() => void) | null = null;
@@ -242,20 +245,20 @@ async function encodePictures(
         if (failure) throw failure;
         // The first picture always opens the file. A clip whose picture starts
         // a moment after its sound would otherwise open on black.
-        const at = count === 0 ? 0 : Math.max(0, sample.timestamp - from);
+        const at = count === 0 ? 0 : Math.max(0, sample.timestamp - from) / speed;
         if (maxFps !== null) {
           if (at + EPSILON < due) continue;
           due = Math.max(due + 1 / maxFps, at + 0.5 / maxFps);
         }
 
-        const end = Math.min(to, sample.timestamp + sample.duration) - from;
+        const end = (Math.min(to, sample.timestamp + sample.duration) - from) / speed;
         const frame = render(sample, at, Math.max(0, end - at));
         const keyFrame = at + EPSILON >= nextKeyframe;
         if (keyFrame) nextKeyframe = at + KEYFRAME_SECONDS;
         encoder.encode(frame, { keyFrame });
         frame.close();
         count++;
-        onProgress(Math.min(99, (at / (to - from)) * 100));
+        onProgress(Math.min(99, ((at * speed) / (to - from)) * 100));
       } finally {
         sample.close();
       }
@@ -288,7 +291,10 @@ async function encodePictures(
  * stored as landscape pixels plus a "turn this" note, and the encoder ignores
  * the note.
  */
-function frameRenderer(width: number, height: number, alwaysDraw: boolean) {
+function frameRenderer(
+  { width, height, crop, captions }: TranscodeSettings,
+  alwaysDraw: boolean,
+) {
   let ctx: OffscreenCanvasRenderingContext2D | null = null;
   return (sample: VideoSample, atSeconds: number, durationSeconds: number): VideoFrame => {
     const timing = {
@@ -298,6 +304,8 @@ function frameRenderer(width: number, height: number, alwaysDraw: boolean) {
     const { visibleRect } = sample;
     if (
       !alwaysDraw &&
+      !crop &&
+      !captions &&
       sample.rotation === 0 &&
       !sample.flip &&
       visibleRect.width === width &&
@@ -312,7 +320,15 @@ function frameRenderer(width: number, height: number, alwaysDraw: boolean) {
       }
     }
     ctx ??= canvasContext(width, height, { alpha: false });
-    sample.draw(ctx, 0, 0, width, height);
+    if (crop) {
+      sample.draw(ctx, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height);
+    } else {
+      sample.draw(ctx, 0, 0, width, height);
+    }
+    if (captions) {
+      const text = captionsAt(captions.cues, Math.max(0, sample.timestamp));
+      drawCaption(ctx, width, height, text, captions.style);
+    }
     return new VideoFrame(ctx.canvas, timing);
   };
 }
@@ -362,9 +378,9 @@ async function openAacTrack(track: InputAudioTrack, bitrate: number) {
 async function encodeSound(
   track: InputAudioTrack,
   destination: AudioSampleSource,
-  from: number,
-  to: number,
+  { from, to, speed = 1, pitchFollows = false }: TranscodeSettings,
 ): Promise<void> {
+  const pace = speed === 1 ? null : new PaceChanger(destination, speed, pitchFollows);
   for await (const decoded of new AudioSampleSink(track).samples(from, to)) {
     const rate = decoded.sampleRate;
     const first = Math.max(0, Math.round((from - decoded.timestamp) * rate));
@@ -376,11 +392,115 @@ async function encodeSound(
     const kept = decoded.trim(first, last);
     decoded.close();
     const sample = kept.numberOfChannels > 2 ? foldToStereo(kept) : kept;
+    if (pace) {
+      await pace.add(sample, Math.max(0, sample.timestamp - from));
+      sample.close();
+      continue;
+    }
     sample.setTimestamp(Math.max(0, sample.timestamp - from));
     await destination.add(sample);
     sample.close();
   }
+  await pace?.finish();
   destination.close();
+}
+
+function planesOf(sample: AudioSample): Float32Array[] {
+  return Array.from({ length: sample.numberOfChannels }, (_, planeIndex) => {
+    const plane = new Float32Array(sample.numberOfFrames);
+    sample.copyTo(plane, { planeIndex, format: "f32-planar" });
+    return plane;
+  });
+}
+
+/**
+ * Writes a soundtrack at another speed, a few seconds at a time.
+ *
+ * A gap in the source (a soundtrack that starts late) is filled with silence,
+ * so everything after it still lands with its picture.
+ */
+class PaceChanger {
+  /** Keeps the pitch, or lets it move, one of them per soundtrack. */
+  private shape: { push(p: Float32Array[]): Float32Array[]; flush(): Float32Array[] } | null = null;
+  private waiting: Float32Array[][] = [];
+  private waitingFrames = 0;
+  private rate = 0;
+  private channels = 0;
+  private read = 0;
+  private written = 0;
+
+  constructor(
+    private readonly destination: AudioSampleSource,
+    private readonly speed: number,
+    private readonly pitchFollows: boolean,
+  ) {}
+
+  async add(sample: AudioSample, atSeconds: number): Promise<void> {
+    if (!this.rate) {
+      this.rate = sample.sampleRate;
+      this.channels = sample.numberOfChannels;
+      if (this.pitchFollows) {
+        const each = Array.from({ length: this.channels }, () => new Resampler(this.speed));
+        this.shape = {
+          push: (planes) => planes.map((plane, c) => each[c].push(plane)),
+          flush: () => each.map((r) => r.flush()),
+        };
+      } else {
+        this.shape = new TimeStretcher(this.channels, this.rate, this.speed);
+      }
+    }
+    const gap = Math.round(atSeconds * this.rate) - this.read;
+    // Under a hundredth of a second is rounding, not silence.
+    if (gap > this.rate / 100) {
+      this.hold(Array.from({ length: this.channels }, () => new Float32Array(gap)));
+    }
+    this.hold(planesOf(sample));
+    if (this.waitingFrames >= this.rate * 2) await this.write(false);
+  }
+
+  async finish(): Promise<void> {
+    if (this.rate) await this.write(true);
+  }
+
+  private hold(planes: Float32Array[]): void {
+    this.waiting.push(planes);
+    this.waitingFrames += planes[0].length;
+    this.read += planes[0].length;
+  }
+
+  private async write(last: boolean): Promise<void> {
+    const joined = Array.from({ length: this.channels }, (_, c) => {
+      const plane = new Float32Array(this.waitingFrames);
+      let at = 0;
+      for (const piece of this.waiting) {
+        plane.set(piece[c] ?? piece[0], at);
+        at += piece[0].length;
+      }
+      return plane;
+    });
+    this.waiting = [];
+    this.waitingFrames = 0;
+    if (!this.shape) return;
+    if (joined[0].length) await this.emit(this.shape.push(joined));
+    if (last) await this.emit(this.shape.flush());
+  }
+
+  private async emit(planes: Float32Array[]): Promise<void> {
+    const frames = planes[0].length;
+    if (!frames) return;
+    const data = new Float32Array(frames * planes.length);
+    planes.forEach((plane, c) => data.set(plane, c * frames));
+    const sample = new AudioSample({
+      data,
+      format: "f32-planar",
+      numberOfChannels: planes.length,
+      sampleRate: this.rate,
+      timestamp: this.written / this.rate,
+    });
+    this.written += frames;
+    await this.destination.add(sample);
+    sample.close();
+  }
 }
 
 /**
@@ -388,12 +508,8 @@ async function encodeSound(
  * the centre channel (usually the dialogue) survives. See audio-pcm.ts.
  */
 function foldToStereo(sample: AudioSample): AudioSample {
-  const { numberOfFrames, numberOfChannels, sampleRate, timestamp } = sample;
-  const channels = Array.from({ length: numberOfChannels }, (_, planeIndex) => {
-    const plane = new Float32Array(numberOfFrames);
-    sample.copyTo(plane, { planeIndex, format: "f32-planar" });
-    return plane;
-  });
+  const { numberOfFrames, sampleRate, timestamp } = sample;
+  const channels = planesOf(sample);
   sample.close();
   const [left, right] = toStereoFloats(channels);
   const data = new Float32Array(numberOfFrames * 2);

@@ -6,7 +6,7 @@ import { OG_LOCALE } from "@/lib/seo/locale";
 export const metadata: Metadata = {
   title: "Image Tools — Convert, Compress, Resize & More",
   description:
-    "Free browser-based image tools. Convert formats, compress to target size, resize with presets, crop, extract colors, view EXIF data, and more. No uploads — everything runs locally.",
+    "Free browser-based image tools. Convert formats, compress to target size, resize with presets, crop, combine, extract colors, view EXIF data, and more. No uploads — everything runs locally.",
   keywords: [
     "image converter",
     "image compressor",
@@ -58,7 +58,7 @@ export default function ImageToolsPage() {
       breadcrumbName="Image Tools"
       breadcrumbHref="/image-tools"
       title="Image tools"
-      intro="Convert between formats, compress to an exact size, resize, crop and inspect — all in this tab. No file is uploaded to any server."
+      intro="Convert between formats, compress to an exact size, resize, crop, combine and inspect — all in this tab. No file is uploaded to any server."
       sections={[
         { title: "Format converters", caption: "ONE FORMAT IN, ANOTHER OUT", tools: converters },
         { title: "Utilities", caption: "COMPRESS, RESIZE, EDIT AND INSPECT", tools: utilities },

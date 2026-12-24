@@ -881,6 +881,86 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
     "Set IMAGES to Link, Embed or Drop, and TABLES to Pipe table or Keep HTML.",
     "Click Download — the .md on its own, or a ZIP holding the .md and its images.",
   ],
+  "crop-video": [
+    "Drop your video onto the page, or click to choose it.",
+    "Pick a SHAPE or drag the corners of the frame, and move the Picture shown slider to check other moments.",
+    "Click Crop video, then click Download to save the MP4.",
+  ],
+  "resize-video": [
+    "Drop your video onto the page, or click to choose it.",
+    "Pick a SIZE such as 720p, or type the Width or Height under EXACT SIZE.",
+    "Click Resize video, then click Download to save the MP4.",
+  ],
+  "video-speed-changer": [
+    "Drop your video onto the page, or click to choose it.",
+    "Pick a SPEED or set it with the Exact speed slider, and choose what happens to the SOUND.",
+    "Click Change speed, then click Download to save the MP4.",
+  ],
+  "add-subtitles-to-video": [
+    "Drop your video onto the page, or click to choose it.",
+    "Add the subtitle file, then set the PLACE, Letter size and LOOK while you watch the preview.",
+    "Click Add subtitles, then click Download to save the MP4.",
+  ],
+  "audio-speed-changer": [
+    "Drop your audio file onto the page, or click to choose it.",
+    "Set the Speed slider, and under PITCH shift it by hand or let it follow the speed.",
+    "Click Change speed, then click Download to save the new file.",
+  ],
+  "fade-audio": [
+    "Drop your audio file onto the page, or click to choose it.",
+    "Set the Fade in and Fade out sliders and watch the waveform change.",
+    "Click Add fades, then click Download to save the new file.",
+  ],
+  "mp3-tag-editor": [
+    "Drop your MP3 onto the page, or click to choose it.",
+    "Edit the fields, and click Add picture or Change picture to set the cover.",
+    "Click Save tags, then click Download to save the MP3.",
+  ],
+  "combine-images": [
+    "Drop two or more pictures onto the page, or click to choose them.",
+    "Pick a LAYOUT, put the pictures in order, and set the Gap.",
+    "Click Combine images, then click Download to save the picture.",
+  ],
+  "pdf-pages-per-sheet": [
+    "Drop your PDF onto the page, or click to choose it.",
+    "Pick the PAGES PER SHEET, the PAPER and the ORDER, and check the first sheet.",
+    "Click Create sheets, then click Download to save the new PDF.",
+  ],
+  "grayscale-pdf": [
+    "Drop your PDF onto the page, or click to choose it.",
+    "Pick a METHOD: keep the text, or turn the pages into pictures.",
+    "Click Make grayscale, then click Download to save the new PDF.",
+  ],
+  "compare-pdf": [
+    "Drop the first PDF onto the page, then drop the one to compare it with.",
+    "Click Compare and wait while every page is checked.",
+    "Choose a page from the list to see both versions, or click Save the list to keep it.",
+  ],
+  "encrypt-file": [
+    "Drop any file onto the page, or a .locked file to open it again.",
+    "Type a password, and type it again if you are locking the file.",
+    "Click Encrypt file or Decrypt file, then click Download to save the result.",
+  ],
+  "csv-to-excel": [
+    "Paste your CSV, or open a file.",
+    "Check the sheet beside it, and change the SEPARATOR or VALUES if something looks wrong.",
+    "Click Create Excel file, then click Download to save the workbook.",
+  ],
+  "json-to-excel": [
+    "Paste a JSON list, or open a file.",
+    "Check the sheet beside it, and choose under VALUES whether dates and numbers are read.",
+    "Click Create Excel file, then click Download to save the workbook.",
+  ],
+  "json-compare": [
+    "Paste the first JSON under Before and the second under After, or open two files.",
+    "Choose under LISTS whether the order of items matters.",
+    "Read the differences, and click Download to keep them as text.",
+  ],
+  "xml-to-json": [
+    "Paste your XML, or open a file.",
+    "Choose under VALUES whether numbers are read, and under ATTRIBUTES whether they are kept.",
+    "Click Save JSON, or copy the result from the output pane.",
+  ],
 };
 
 export function getHowToSteps(toolType: ToolType): string[] {

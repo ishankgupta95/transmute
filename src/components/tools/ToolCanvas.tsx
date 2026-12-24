@@ -681,6 +681,14 @@ export const TEXT_PANE_BODY = cn(
   SCROLL_CLASS,
 );
 
+/**
+ * Focus ring for a pane that scrolls but is not a form field, beside
+ * `tabIndex={0}`. `outline-solid` is needed: `TEXT_PANE_BODY` ends in
+ * `focus:outline-none`, which sets the style variable a bare `outline-2` reads.
+ */
+export const PANE_FOCUS =
+  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
+
 /** Line count for a pane header; empty text is 0 lines, not 1. */
 export function lineCount(text: string): number {
   if (!text) return 0;
@@ -1072,7 +1080,7 @@ export function ColorStage({
     >
       {children}
       {caption && (
-        <span className="absolute bottom-3 left-3.5 font-mono text-[11px] leading-none text-[rgba(233,233,237,.6)]">
+        <span className="absolute bottom-3 left-3.5 rounded bg-black/70 px-1.5 py-1 font-mono text-[11px] leading-none text-white/90">
           {caption}
         </span>
       )}
@@ -1518,7 +1526,7 @@ export function DocCard({
             type="button"
             onClick={onRemove}
             aria-label={`Remove ${name}`}
-            className="absolute top-2.5 right-2.5 cursor-pointer rounded-[5px] bg-[rgba(22,24,38,.82)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300 transition-colors hover:text-error"
+            className="absolute top-2.5 right-2.5 min-h-6 min-w-6 cursor-pointer rounded-[5px] bg-[rgba(22,24,38,.82)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300 transition-colors hover:text-error"
           >
             ✕
           </button>

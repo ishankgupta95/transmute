@@ -11,7 +11,7 @@ import {
   type ProcessedResult,
 } from "@/hooks/useFileProcessor";
 import { audioMeta } from "@/lib/utils/canvas-meta";
-import { formatFileSize } from "@/lib/utils/file-helpers";
+import { formatClock, formatFileSize } from "@/lib/utils/file-helpers";
 import {
   ToolActions,
   ToolAdvanced,
@@ -369,11 +369,4 @@ export function RemoveSilenceUI() {
       </ToolAside>
     </>
   );
-}
-
-/** `m:ss`, matching the waveform end-caps everywhere else in this cluster. */
-function formatClock(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins}:${String(secs).padStart(2, "0")}`;
 }

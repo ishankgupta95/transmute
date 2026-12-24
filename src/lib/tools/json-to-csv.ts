@@ -8,7 +8,7 @@ export interface CsvResult {
 }
 
 /** A number kept as the characters it was written with. */
-class ExactNumber {
+export class ExactNumber {
   constructor(readonly source: string) {}
   toJSON(): unknown {
     // Not in TypeScript's JSON type yet; in every browser that passes the
@@ -23,7 +23,7 @@ class ExactNumber {
  * the CSV as 12345678901234567000. The reviver costs several times a plain
  * parse, so it runs only when there is a long enough run of digits to need it.
  */
-function parseExact(text: string): unknown {
+export function parseExact(text: string): unknown {
   if (!/\d[\d.]{15}/.test(text)) return JSON.parse(text);
   return JSON.parse(text, (_key, value: unknown, context?: { source?: string }) => {
     const source = context?.source;
@@ -66,7 +66,13 @@ function escape(val: unknown): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-function convert(text: string): CsvResult {
+export interface JsonTable {
+  columns: string[];
+  rows: Map<string, unknown>[];
+}
+
+/** One row per object, one column for every name any of them uses. */
+export function jsonToTable(text: string): JsonTable {
   const data = parseExact(text);
   if (!Array.isArray(data) || data.length === 0) {
     throw new Error("Input must be a non-empty JSON array");
@@ -82,8 +88,11 @@ function convert(text: string): CsvResult {
     flatRows.push(flat);
     for (const key of flat.keys()) headers.add(key);
   }
-  const cols = Array.from(headers);
+  return { columns: Array.from(headers), rows: flatRows };
+}
 
+function convert(text: string): CsvResult {
+  const { columns: cols, rows: flatRows } = jsonToTable(text);
   const lines = [cols.map(escape).join(",")];
   for (const flat of flatRows) {
     // A lone empty value would be a blank line, which readers skip.

@@ -8,6 +8,7 @@
  * drawing, encoding and writing. So a job is always `probe`, a plan, then one
  * of the others.
  */
+import type { CaptionCue, CaptionStyle } from "@/lib/tools/caption-draw";
 
 export interface VideoProbe {
   /** The longer of the picture and the sound, as a player would show it. */
@@ -21,6 +22,13 @@ export interface VideoProbe {
   fps: number;
   /** `undecodable`: there is a soundtrack, and this browser can't read it. */
   audio: "none" | "decodable" | "undecodable";
+}
+
+export interface CropRegion {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export interface TranscodeSettings {
@@ -37,6 +45,14 @@ export interface TranscodeSettings {
   fps: number;
   /** Drop frames beyond this rate. null keeps every one. */
   maxFps: number | null;
+  /** The part of the upright picture to keep. Absent keeps all of it. */
+  crop?: CropRegion;
+  /** 2 plays twice as fast. Absent is 1. */
+  speed?: number;
+  /** Whether a new speed also moves the pitch, the way a tape does. */
+  pitchFollows?: boolean;
+  /** Drawn onto the picture. Times are the source's, before any change of speed. */
+  captions?: { cues: CaptionCue[]; style: CaptionStyle };
 }
 
 export interface GifSettings {

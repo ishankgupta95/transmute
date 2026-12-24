@@ -2,19 +2,63 @@ name: CI
 on:
   push:
     branches: [master, main]
+  pull_request:
 
-# Lint, type check and unit tests run in the husky pre-commit hook
-# (.husky/pre-commit), so they are not repeated here. This workflow only
-# builds and deploys. `next build` still type-checks, so a type error that
-# slipped past the hook (e.g. `git commit --no-verify`) still blocks a deploy.
+permissions:
+  contents: read
+
 jobs:
-  build-and-deploy:
+  # The same checks as the pre-commit hook. A push made with --no-verify skips
+  # that hook, so nothing deploys until they pass here too.
+  checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
+          cache: "npm"
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm run test:coverage
+
+  # Real conversions in Chromium, against the built site. Not yet required for a
+  # deploy: the suite has only ever run on macOS, whose video encoders differ.
+  # Add it to `needs` below once it has passed here a few times.
+  conversions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: "npm"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Convert real files
+        run: |
+          node src/__tests__/e2e/pwa/static-server.mjs 3000 &
+          curl --retry 20 --retry-delay 1 --retry-connrefused -sSf -o /dev/null http://localhost:3000/
+          npm run test:e2e:conversion -- --reporter=line --workers=2
+        env:
+          # Tells Playwright to use the server above instead of starting its own.
+          TRANSMUTE_SERVED: "1"
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
           cache: "npm"
       - run: npm ci
       - run: npm run build

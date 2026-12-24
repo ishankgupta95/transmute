@@ -291,7 +291,7 @@ export function BarcodeGeneratorUI() {
               <button
                 onClick={handleCopyScanned}
                 aria-label={copied ? "Copied scanned value" : "Copy scanned value"}
-                className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
               >
                 {copied ? "Copied!" : "Copy"}
               </button>
@@ -429,7 +429,7 @@ export function BarcodeGeneratorUI() {
         <details className="group border-b border-border px-4">
           <summary className="flex cursor-pointer list-none items-center gap-2 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <span className={cn(MONO_LABEL, "text-text-muted")}>SIZE &amp; COLOUR</span>
-            <span className="font-mono text-[11px] leading-none text-text-muted opacity-60">
+            <span className="font-mono text-[11px] leading-none text-text-muted">
               {scale}× ·{" "}
               {symbology.kind === "linear" ? `${barHeight} TALL · 4 SETTINGS` : "3 SETTINGS"}
             </span>

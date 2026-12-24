@@ -115,7 +115,7 @@ const WORKSHOPS: Record<string, { blurb: string; icon: React.ReactNode }> = {
   It was being broken by the two rows that are no longer here. `pica` (36 KB)
   and `utif2` (96 KB) are not served files: they are bundled into whichever
   code-split chunk the importing tool lands in — `await import("utif2")` in
-  lib/tools/image-convert.ts is the same mechanism as `import("bwip-js/generic")`
+  lib/tools/tiff.ts is the same mechanism as `import("bwip-js/generic")`
   in lib/tools/barcode.ts — and the paragraph that used to sit at the bottom of
   this comment cited exactly that mechanism as the reason bwip-js, svgo and
   mammoth had no row. One mechanism, two verdicts, and the three excluded were
@@ -144,8 +144,7 @@ const WORKSHOPS: Record<string, { blurb: string; icon: React.ReactNode }> = {
 
   Canvas 2D used to be credited with "every image conversion, compression,
   resize and crop", and three of those it does not do: resizing is pica's
-  Lanczos3 in both the main-thread (lib/tools/image-resize.ts) and worker
-  (lib/workers/image.worker.ts) paths, and HEIC and TIFF are decoded by
+  Lanczos3 (lib/workers/image.worker.ts), and HEIC and TIFF are decoded by
   libheif and utif2 before Canvas ever sees a bitmap. libheif keeps a row
   because /vendor/libheif.js and its .wasm are files we serve; pica and utif2 are named
   under the table for the reason above. pdf.js did every page thumbnail and

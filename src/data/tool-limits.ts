@@ -2,7 +2,7 @@
  * The registry fields a tool's own screen needs before a file is chosen.
  *
  * They live apart from `tools.ts` because a screen that imports that module
- * takes all 193 entries with it — 33 KB gzipped, ahead of the drop zone, to
+ * takes all 209 entries with it — 33 KB gzipped, ahead of the drop zone, to
  * read one sentence. `tools.ts` reads the same values from here, so there is
  * still one copy. Import this from a tool screen, never `tools.ts`.
  */
@@ -95,5 +95,42 @@ export const toolLimits = {
   "redact-pdf": {
     practicalLimitNote:
       "Nothing is enforced, but every page is turned into a picture one at a time and the finished file is held in memory, so a very long document at 300 DPI can exhaust the tab.",
+  },
+  "crop-video": {
+    acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
+    practicalLimitNote:
+      "Nothing is enforced, and the clip is read from disk a piece at a time. The new MP4 is held whole in this tab until you save it, so a very long video can still run out of memory.",
+  },
+  "resize-video": {
+    acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
+    practicalLimitNote:
+      "Nothing is enforced, and the clip is read from disk a piece at a time. The new MP4 is held whole in this tab until you save it, so a very long video can still run out of memory.",
+  },
+  "video-speed-changer": {
+    acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
+    practicalLimitNote:
+      "Nothing is enforced, and the clip is read from disk a piece at a time. The new MP4 is held whole in this tab until you save it, so a very long video can still run out of memory.",
+  },
+  "add-subtitles-to-video": {
+    acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
+    practicalLimitNote:
+      "Nothing is enforced, and the clip is read from disk a piece at a time. The new MP4 is held whole in this tab until you save it, so a very long video can still run out of memory.",
+  },
+  "audio-speed-changer": {
+    practicalLimitNote:
+      "Nothing is enforced, but the whole recording is unpacked in this tab at roughly 20 MB per minute of stereo, so a recording of several hours can run out of memory.",
+  },
+  "fade-audio": {
+    practicalLimitNote:
+      "Nothing is enforced, but the whole recording is unpacked in this tab at roughly 20 MB per minute of stereo, so a recording of several hours can run out of memory.",
+  },
+  "combine-images": {
+    acceptFormats: ".jpg,.jpeg,.png,.webp,.avif,.gif,.bmp,.heic,.heif,.tiff,.tif,.svg",
+    practicalLimitNote:
+      "Nothing is enforced, and the pictures are opened one at a time when you save. The finished picture is built whole in this tab's memory, and is at most 8192 pixels on its longest side.",
+  },
+  "mp3-tag-editor": {
+    practicalLimitNote:
+      "Nothing is enforced, and only the tags and the cover are read into this tab's memory. The sound is copied from disk when you save.",
   },
 } as const;

@@ -9,10 +9,8 @@ import { WarningMessage } from "@/components/tools/WarningMessage";
 import {
   RESIZE_PRESETS,
   PERCENTAGE_PRESETS,
-  type ImageResizeOptions,
 } from "@/lib/tools/image-resize";
-// Worker-pool path: resize runs off the main thread (Phase 3); falls back to
-// the lib/tools implementation where workers can't do canvas.
+import type { ImageResizeOptions } from "@/lib/workers/image-protocol";
 import { resizeImage } from "@/lib/workers/image-client";
 import { changesShape, MAX_CANVAS_DIMENSION, planResize } from "@/lib/tools/image-edit-core";
 import type { ProcessedResult } from "@/hooks/useFileProcessor";
@@ -170,7 +168,7 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
   const outDims = plan ? `${plan.width} × ${plan.height}` : "—";
 
   // Mirrors `resizeOutputFormat` in the worker (and `outputFormat` in
-  // lib/tools/image-resize.ts): this tool has no target-format control, so the
+  // workers/image.worker.ts): this tool has no target-format control, so the
   // SOURCE extension alone decides the encoder — and PNG ignores `quality`.
   const srcExt = file.name.split(".").pop()?.toLowerCase() ?? "";
   const outFmt = ["png", "gif", "svg"].includes(srcExt)

@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { WarningMessage } from "@/components/tools/WarningMessage";
 import { ToolActions, ToolAside, ToolAsideSection, ToolOutput, ToolSlider } from "@/components/tools/ToolAside";
-import { CanvasFootnote, TEXT_PANE_BODY, TextPane, TextPanes } from "@/components/tools/ToolCanvas";
+import { CanvasFootnote, PANE_FOCUS, TEXT_PANE_BODY, TextPane, TextPanes } from "@/components/tools/ToolCanvas";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { useLatestRun } from "@/hooks/useLatestRun";
 import { useCopied } from "@/hooks/useCopied";
@@ -18,8 +18,6 @@ import {
 } from "@/lib/tools/bcrypt";
 
 /** Matches the other text panes; see the note in PdfToTextUI for `outline-solid`. */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 const FIELD =
   "w-full rounded-[7px] border border-border bg-transparent px-2.5 py-2 font-mono text-[13px] text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -119,7 +117,7 @@ export function BcryptGeneratorUI() {
               result ? (
                 <button
                   onClick={() => void copy(result.hash)}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                  className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                 >
                   {copied ? "Copied!" : "Copy"}
                 </button>

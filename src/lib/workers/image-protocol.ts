@@ -1,11 +1,35 @@
-import type { ImageCompressOptions } from "@/lib/tools/image-compress";
-import type { ImageConvertOptions } from "@/lib/tools/image-convert";
-import type { ImageResizeOptions } from "@/lib/tools/image-resize";
-
 /**
  * Message shapes shared by image-client.ts (main thread) and image.worker.ts.
  * Types only — this module must stay import-safe in both contexts.
  */
+
+/**
+ * BMP is not a target: a canvas asked for a type it cannot write silently
+ * writes PNG, so `image/bmp` produced PNG bytes under a `.bmp` name.
+ */
+export interface ImageConvertOptions {
+  targetFormat: "jpeg" | "png" | "webp";
+  quality: number; // 0–1
+  width?: number;
+  height?: number;
+}
+
+export interface ImageCompressOptions {
+  mode: "quality" | "target-size";
+  quality: number; // 0–1 for quality mode
+  targetSizeKb: number; // target in KB for target-size mode
+}
+
+export interface ImageResizeOptions {
+  mode: "custom" | "preset" | "percentage";
+  width: number;
+  height: number;
+  lockAspect: boolean;
+  percentage: number;
+  quality: number; // 0–1
+  /** When the new size has another shape: cut the edges (the default) or distort. */
+  fit?: "crop" | "stretch";
+}
 
 interface ImageJobBase {
   fileName: string;
@@ -13,7 +37,7 @@ interface ImageJobBase {
   fileSize: number;
   /** Encoded source bytes, for formats the worker decodes itself. Transferred. */
   bytes?: ArrayBuffer;
-  /** A picture the page already drew (a PDF page, a video frame). Transferred. */
+  /** A picture the page already drew (a PDF page, a video frame, an SVG). Transferred. */
   bitmap?: ImageBitmap;
   /** Pixels from the raster worker (HEIC, TIFF). The buffer is transferred. */
   pixels?: ImageData;

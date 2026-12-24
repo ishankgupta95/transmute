@@ -13,7 +13,7 @@ import { OG_LOCALE } from "@/lib/seo/locale";
 export const metadata: Metadata = {
   title: "Audio Tools — Convert, Trim, Normalize & Record",
   description:
-    "Free browser-based audio tools. Convert MP3, WAV, M4A, AAC, FLAC, OGG, Opus and WMA, trim on a waveform, merge, normalize loudness, change volume, cut silence and record. No uploads.",
+    "Free browser-based audio tools. Convert MP3, WAV, M4A, AAC, FLAC, OGG, Opus and WMA, trim on a waveform, merge, normalize loudness, change speed, pitch and volume, fade, edit MP3 tags and record. No uploads.",
   keywords: [
     "audio converter",
     "mp3 converter",
@@ -48,7 +48,7 @@ export default function AudioToolsPage() {
       breadcrumbName="Audio Tools"
       breadcrumbHref="/audio-tools"
       title="Audio tools"
-      intro="Convert between MP3, WAV, M4A, AAC, FLAC, OGG, Opus and WMA, trim on a waveform, merge clips, normalize to a LUFS target, change the gain, cut out silence, or record from a microphone — all entirely in your browser. Every conversion here decodes and re-encodes, and no file is uploaded to any server."
+      intro="Convert between MP3, WAV, M4A, AAC, FLAC, OGG, Opus and WMA, trim on a waveform, merge clips, normalize to a LUFS target, change the gain, the speed or the pitch, add fades, cut out silence, edit the tags of an MP3, or record from a microphone — all entirely in your browser. Every conversion here decodes and re-encodes, and no file is uploaded to any server."
       sections={[
         { title: "Utilities", caption: "CHANGE THE FILE, KEEP THE FORMAT", tools: utilities },
         { title: "Format converters", caption: "ONE FORMAT IN, ANOTHER OUT", tools: converters },

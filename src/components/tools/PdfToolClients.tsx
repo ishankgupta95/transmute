@@ -34,6 +34,9 @@ const AnnotatePdfUI = dynamic(() => import("./AnnotatePdfUI").then((m) => ({ def
 const FillPdfFormUI = dynamic(() => import("./FillPdfFormUI").then((m) => ({ default: clientOnly(m.FillPdfFormUI) })), { loading: () => null });
 const FlattenPdfUI = dynamic(() => import("./FlattenPdfUI").then((m) => ({ default: clientOnly(m.FlattenPdfUI) })), { loading: () => null });
 const RemoveMetadataUI = dynamic(() => import("./RemoveMetadataUI").then((m) => ({ default: clientOnly(m.RemoveMetadataUI) })), { loading: () => null });
+const NupPdfUI = dynamic(() => import("./NupPdfUI").then((m) => ({ default: clientOnly(m.NupPdfUI) })), { loading: () => null });
+const GrayscalePdfUI = dynamic(() => import("./GrayscalePdfUI").then((m) => ({ default: clientOnly(m.GrayscalePdfUI) })), { loading: () => null });
+const ComparePdfUI = dynamic(() => import("./ComparePdfUI").then((m) => ({ default: clientOnly(m.ComparePdfUI) })), { loading: () => null });
 
 export function OcrPdfClient() {
   return <OcrPdfUI />;
@@ -72,3 +75,15 @@ export function FillPdfFormClient() { return <FillPdfFormUI />; }
 export function FlattenPdfClient() { return <FlattenPdfUI />; }
 export function RemoveMetadataClient() { return <RemoveMetadataUI />; }
 export function PdfEditorClient() { return <PdfEditorUI />; }
+
+export function NupPdfClient() {
+  return <NupPdfUI />;
+}
+
+export function GrayscalePdfClient() {
+  return <GrayscalePdfUI />;
+}
+
+export function ComparePdfClient() {
+  return <ComparePdfUI />;
+}

@@ -24,7 +24,7 @@ const SITE_LINKS = [
 ];
 
 const linkClass =
-  "font-body text-[13px] leading-none text-neutral-400 transition-colors duration-200 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex min-h-6 items-center font-body text-[13px] leading-none text-neutral-400 transition-colors duration-200 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export function Footer() {
   return (
@@ -39,7 +39,7 @@ export function Footer() {
           </div>
 
           <div className="flex gap-14">
-            <div className="flex flex-col gap-[9px]">
+            <div className="flex flex-col gap-1">
               <span className="mb-0.5 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted">
                 TOOLS
               </span>
@@ -53,7 +53,7 @@ export function Footer() {
               </Link>
             </div>
 
-            <div className="flex flex-col gap-[9px]">
+            <div className="flex flex-col gap-1">
               <span className="mb-0.5 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted">
                 SITE
               </span>

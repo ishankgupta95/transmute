@@ -1,7 +1,7 @@
 # The real-conversion e2e suite, on push.
 #
-# GitHub Actions no longer runs any tests (only build + deploy), and the
-# pre-commit hook runs unit tests only — jsdom has no canvas, WebCodecs or
+# GitHub Actions runs this suite too, but does not wait for it before a deploy,
+# and the pre-commit hook runs unit tests only — jsdom has no canvas, WebCodecs or
 # WASM, so it cannot see a wrong picture, frame, sound or page. This suite
 # can: it drives every engine for real in Chromium and checks the
 # output's CONTENT against its source (src/__tests__/e2e/conversion/fidelity.ts).

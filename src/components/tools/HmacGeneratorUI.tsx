@@ -165,7 +165,7 @@ export function HmacGeneratorUI() {
     <button
       onClick={() => handleCopy(value, key)}
       aria-label={copied === key ? `Copied ${key}` : `Copy ${key}`}
-      className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+      className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
     >
       {copied === key ? "Copied!" : "Copy"}
     </button>

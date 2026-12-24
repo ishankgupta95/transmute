@@ -29,7 +29,7 @@ export interface CsvJsonResult {
  * fields containing separators or newlines parse correctly, and normalises
  * CRLF / CR / LF line endings (Excel/Windows exports use \r\n).
  */
-function parseRows(text: string, delimiter: CsvDelimiter, maxRows = Infinity): string[][] {
+export function parseRows(text: string, delimiter: CsvDelimiter, maxRows = Infinity): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cur = "";

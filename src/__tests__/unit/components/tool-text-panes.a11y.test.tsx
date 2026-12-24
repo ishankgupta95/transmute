@@ -63,6 +63,7 @@ import { CrlfLfUI } from "@/components/tools/CrlfLfUI";
 import { SortDedupeLinesUI } from "@/components/tools/SortDedupeLinesUI";
 import { TextDiffUI } from "@/components/tools/TextDiffUI";
 import { JwtDecoderUI } from "@/components/tools/JwtDecoderUI";
+import { PANE_FOCUS } from "@/components/tools/ToolCanvas";
 
 function makeFile(text: string, name: string): File {
   const bytes = new TextEncoder().encode(text);
@@ -205,15 +206,6 @@ function panesIn(fileName: string, source: string): Pane[] {
   return found;
 }
 
-/**
- * `PANE_FOCUS` is per-file (it cannot live in `TEXT_PANE_BODY` yet), so a file
- * that names it must also define it, and define it with the classes that work.
- */
-function paneFocusDefinition(source: string): string | null {
-  const m = source.match(/const PANE_FOCUS\s*=\s*\n?\s*"([^"]*)"/);
-  return m ? m[1] : null;
-}
-
 const TOOLS_DIR = join(process.cwd(), "src/components/tools");
 
 describe("text panes are keyboard-scrollable (every site in src/components/tools)", () => {
@@ -277,22 +269,12 @@ describe("text panes are keyboard-scrollable (every site in src/components/tools
     expect(native.every((p) => p.problems.length === 0)).toBe(true);
   });
 
-  it("every file that uses PANE_FOCUS defines it, with a ring that compiles", () => {
-    const users = files.filter((f) => /\bPANE_FOCUS\b/.test(f.source));
-    expect(users.length).toBeGreaterThanOrEqual(25);
-
-    for (const f of users) {
-      const definition = paneFocusDefinition(f.source);
-      expect(definition, `${f.name} uses PANE_FOCUS without defining it`).not.toBeNull();
-      // outline-solid is load-bearing: see the header note.
-      expect(definition, f.name).toContain("focus-visible:outline-solid");
-      expect(definition, f.name).toContain("focus-visible:outline-2");
-      expect(definition, f.name).toContain("focus-visible:outline-accent");
+  it("there is one PANE_FOCUS, with a ring that compiles", () => {
+    // outline-solid is load-bearing: see the header note.
+    for (const part of ["outline-solid", "outline-2", "outline-accent"]) {
+      expect(PANE_FOCUS).toContain(`focus-visible:${part}`);
     }
-
-    // One string, not 25 dialects — so hoisting it into TEXT_PANE_BODY later
-    // is a delete, not a reconciliation.
-    const distinct = new Set(users.map((f) => paneFocusDefinition(f.source)));
-    expect(distinct.size).toBe(1);
+    const copies = files.filter((f) => f.name !== "ToolCanvas.tsx" && /const PANE_FOCUS\b/.test(f.source));
+    expect(copies.map((f) => f.name)).toEqual([]);
   });
 });

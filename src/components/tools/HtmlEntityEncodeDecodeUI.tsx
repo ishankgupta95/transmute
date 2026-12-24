@@ -95,7 +95,7 @@ export function HtmlEntityEncodeDecodeUI() {
               action={
                 <button
                   onClick={handleCopy}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                  className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                 >
                   {copied ? "Copied!" : "Copy"}
                 </button>

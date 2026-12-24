@@ -5308,4 +5308,371 @@ export const faqs: ToolFAQs = {
         "Almost entirely. Adding a mark, turning pages, deleting a page, selecting a mark, removing one, undoing and every setting are ordinary buttons and fields. Text, image and whiteout marks are positioned by X, Y, Width and Height fields that hold the same percentages a drag writes, so a keyboard reaches any placement a pointer can \u2014 and typing into X and Y slides an existing freehand stroke around too. The one thing a keyboard genuinely cannot do is draw a new freehand line, because that means tracing a path. This page says so rather than pretending otherwise.",
     },
   ],
+  "crop-video": [
+    {
+      question: "Can the frame follow someone who moves?",
+      answer:
+        "No. The frame stays in one place for the whole video. Use the Picture shown slider to find a frame that holds the person at every moment you care about, or trim the clip into parts and crop each one.",
+    },
+    {
+      question: "Does cropping lower the quality?",
+      answer:
+        "A little, in principle. The picture has to be encoded again, because its size changes. The quality is set from the original file so the difference is hard to see, and the pixels you keep are not scaled up or down.",
+    },
+    {
+      question: "Why did my size change by one pixel?",
+      answer:
+        "H.264 video cannot have an odd width or height. If the frame you drew is 501 pixels wide, the video is saved at 500 or 502.",
+    },
+    {
+      question: "What format do I get back?",
+      answer:
+        "Always an MP4 with H.264 video, which plays almost everywhere. You can start from MP4, WebM, MOV, M4V or MKV.",
+    },
+  ],
+  "resize-video": [
+    {
+      question: "What does 720p mean for an upright video?",
+      answer:
+        "The short side is 720 pixels. A wide clip becomes 1280 by 720 and an upright phone clip becomes 720 by 1280.",
+    },
+    {
+      question: "Can I turn a 1080p video into real 4K?",
+      answer:
+        "No. The file can be made that large, but the extra pixels are worked out from the ones already there. No detail is added, and the file gets bigger.",
+    },
+    {
+      question: "Will the video look squashed?",
+      answer:
+        "Not unless you choose Stretch. With Keep shape on, changing one side changes the other to match.",
+    },
+    {
+      question: "Is resizing the same as compressing?",
+      answer:
+        "It usually makes the file smaller, but the goal is the resolution. To reach a size in megabytes, use Compress Video to Size.",
+    },
+  ],
+  "video-speed-changer": [
+    {
+      question: "Will voices sound like chipmunks?",
+      answer:
+        "Not with Same pitch, which is the default. The words come faster or slower at the pitch they were spoken. Choose Pitch follows if you want the tape effect.",
+    },
+    {
+      question: "Why is my slow motion jerky?",
+      answer:
+        "Slowing down spreads the pictures you filmed over more time. At a quarter speed, a clip with 30 pictures a second shows fewer than 8 each second. Film at 60 or 120 for smooth slow motion.",
+    },
+    {
+      question: "Can I change the speed of only one part?",
+      answer:
+        "Not in one step. Cut the clip with Split Video, change the speed of the part you want, and join the parts again with Merge Videos.",
+    },
+    {
+      question: "How fast or slow can it go?",
+      answer:
+        "From 0.25× to 4×. For more, run the result through again.",
+    },
+  ],
+  "add-subtitles-to-video": [
+    {
+      question: "Can the subtitles be switched off later?",
+      answer:
+        "No. They become part of the picture. Keep the original video if you may need a clean copy.",
+    },
+    {
+      question: "Which subtitle files work?",
+      answer:
+        "SRT, WebVTT and ASS or SSA. The words and times are used. Fonts, colors and positions set inside an ASS file are not.",
+    },
+    {
+      question: "My subtitles are two seconds late. Do I need to edit the file?",
+      answer:
+        "No. Type a number under Shift by seconds. A minus number shows every line earlier.",
+    },
+    {
+      question: "Can this write the subtitles for me by listening?",
+      answer:
+        "No. It needs a subtitle file with the words and times already in it.",
+    },
+    {
+      question: "Will Arabic, Hindi or Japanese show properly?",
+      answer:
+        "Yes, if your device has a font for them, which nearly all do. The preview shows exactly what will be saved.",
+    },
+  ],
+  "audio-speed-changer": [
+    {
+      question: "Can I change the pitch without changing the speed?",
+      answer:
+        "Yes. Set the speed to 1× and move the Pitch shift slider. Each step is one semitone.",
+    },
+    {
+      question: "Why does very slow music sound watery?",
+      answer:
+        "Slowing down without lowering the pitch means repeating tiny slices of the sound. On dense music below about half speed the joins become audible. Speech holds up much better.",
+    },
+    {
+      question: "Can I hear it before I save?",
+      answer:
+        "The speed, yes: press play. A pitch shift on its own is only heard in the finished file, because browsers cannot preview it.",
+    },
+    {
+      question: "How many semitones do I need to change key?",
+      answer:
+        "From C to D is 2 up, from C to A is 3 down. Twelve is a whole octave.",
+    },
+  ],
+  "fade-audio": [
+    {
+      question: "How long should a fade be?",
+      answer:
+        "About one second to hide a cut, two or three for an intro or background music, five to ten to end a song that has no real ending.",
+    },
+    {
+      question: "Can I fade only the start or only the end?",
+      answer:
+        "Yes. Set the other slider to zero.",
+    },
+    {
+      question: "Can I fade out in the middle and cut the rest?",
+      answer:
+        "Trim the recording to where it should end first, then add the fade here.",
+    },
+    {
+      question: "Does the middle of the recording change?",
+      answer:
+        "Its volume does not. If you save as MP3 the whole file is compressed again, so choose WAV or FLAC if you want no further loss.",
+    },
+  ],
+  "mp3-tag-editor": [
+    {
+      question: "Does editing the tags lower the sound quality?",
+      answer:
+        "No. The sound is copied byte for byte. Only the label in front of it is written again.",
+    },
+    {
+      question: "Why does my player still show the old title?",
+      answer:
+        "Many players keep their own list. Ask it to rescan the file, or remove the song and add it again.",
+    },
+    {
+      question: "Can I edit M4A, FLAC or OGG files?",
+      answer:
+        "Not here. They store their labels in a different way. This page is for MP3.",
+    },
+    {
+      question: "What happens to lyrics and ratings already in the file?",
+      answer:
+        "They are kept. Anything in the label that has no field here is written back unchanged.",
+    },
+    {
+      question: "How big should the cover picture be?",
+      answer:
+        "Around 600 to 1200 pixels square as a JPG. The picture is stored inside every song, so a huge one makes each file bigger.",
+    },
+  ],
+  "combine-images": [
+    {
+      question: "Will my pictures be cut off?",
+      answer:
+        "Not side by side or stacked: every picture is shown whole. In a grid the boxes are all one size, so pictures with another shape lose a little from two edges.",
+    },
+    {
+      question: "How many pictures can I join?",
+      answer:
+        "There is no set number. They share a finished picture of at most 8192 pixels on its longest side, so with very many each one becomes small.",
+    },
+    {
+      question: "Can I join the front and back of an ID card?",
+      answer:
+        "Yes. Add both and choose Stacked or Side by side. The pictures stay on your device.",
+    },
+    {
+      question: "How do I join long screenshots into one?",
+      answer:
+        "Choose Stacked with no gap. They are lined up edge to edge, but overlapping parts are not removed, so crop those first.",
+    },
+  ],
+  "pdf-pages-per-sheet": [
+    {
+      question: "Is the text still selectable?",
+      answer:
+        "Yes. The pages are shrunk, not turned into pictures, so text stays sharp and can be copied and searched.",
+    },
+    {
+      question: "Can I make a folded booklet with this?",
+      answer:
+        "Not yet. A booklet needs the pages in a special order for folding. This tool keeps them in reading order.",
+    },
+    {
+      question: "Why did my links stop working?",
+      answer:
+        "Links and comments sit at fixed places on the original page. They are left out of the new sheets rather than left pointing at the wrong spot.",
+    },
+    {
+      question: "What if my pages are different sizes?",
+      answer:
+        "Each one is shrunk to fit the same box and centered in it. Nothing is cut off.",
+    },
+  ],
+  "grayscale-pdf": [
+    {
+      question: "Why does my printer still use color?",
+      answer:
+        "Some printers mix colored ink to make gray. Choose Pages as pictures, and also pick black ink only in the print dialog.",
+    },
+    {
+      question: "Can the colors be brought back?",
+      answer:
+        "With Keep text, yes: they are still in the file under the gray layer. With Pages as pictures they are gone for good.",
+    },
+    {
+      question: "Is the result pure black and white?",
+      answer:
+        "No, it is shades of gray, so photos and charts stay readable.",
+    },
+    {
+      question: "Which method makes the smaller file?",
+      answer:
+        "Keep text barely changes the size. Pages as pictures can be smaller for photo-heavy files and much larger for plain text.",
+    },
+  ],
+  "compare-pdf": [
+    {
+      question: "Does it work on scanned PDFs?",
+      answer:
+        "By appearance only, because a scan has no text to read. Two scans of the same sheet always differ slightly, so expect many marks.",
+    },
+    {
+      question: "What happens if a page was added or removed?",
+      answer:
+        "It is listed as added or removed. The pages after it are still compared with their true partners, not with the next number along.",
+    },
+    {
+      question: "Why is half the page marked when one word changed?",
+      answer:
+        "The extra word pushed the lines under it down, so they really do look different. The text changes below the pages show which words changed.",
+    },
+    {
+      question: "Are my contracts uploaded?",
+      answer:
+        "No. Both files are opened, compared and drawn in this tab.",
+    },
+  ],
+  "encrypt-file": [
+    {
+      question: "What if I forget the password?",
+      answer:
+        "The file cannot be opened. There is no reset and no hidden copy of the password. Keep it in a password manager, and keep the original until you are sure.",
+    },
+    {
+      question: "How does the other person open it?",
+      answer:
+        "They visit this page, drop the .locked file on it and type the password. Nothing needs to be installed.",
+    },
+    {
+      question: "Is this stronger than a password on a ZIP file?",
+      answer:
+        "Older ZIP passwords are weak and easy to break. This uses AES-256 with 600,000 rounds of key making, so its strength is really the strength of your password.",
+    },
+    {
+      question: "Can the file be opened without this site?",
+      answer:
+        "Not with 7-Zip or WinZip, but any programmer can. Bytes 0 to 7 are TMLOCK1 and a zero, 8 to 11 the PBKDF2 rounds, 12 to 27 the salt, 28 to 34 a nonce prefix, 35 to 38 the size of the sealed name, then the sealed name and the contents in 1 MiB pieces, each with a 16-byte tag. A piece's nonce is the prefix, its number in 4 bytes and a last byte that is 1 only on the final piece. The first 35 bytes are the additional data. Numbers are big-endian.",
+    },
+    {
+      question: "Is there a size limit?",
+      answer:
+        "No set one. The file is read a megabyte at a time, so what counts is having disk space for the copy.",
+    },
+  ],
+  "csv-to-excel": [
+    {
+      question: "Will my leading zeros survive?",
+      answer:
+        "Yes. A value like 007 or 01234 is stored as text, so Excel shows it exactly as written.",
+    },
+    {
+      question: "Why are my dates still text?",
+      answer:
+        "Only dates written year first, such as 2024-03-01, are turned into Excel dates. 03/04/2024 is March in one country and April in another, so it is left alone.",
+    },
+    {
+      question: "Can a CSV with formulas harm me?",
+      answer:
+        "Not through this file. A value that begins with an equals sign is stored as text and is not run.",
+    },
+    {
+      question: "What if my CSV is bigger than Excel allows?",
+      answer:
+        "Rows past 1,048,576 go onto further sheets, each with the column names repeated.",
+    },
+  ],
+  "json-to-excel": [
+    {
+      question: "What shape does the JSON need to be?",
+      answer:
+        "A list of objects, like [{\"name\": \"Alice\"}, {\"name\": \"Bob\"}]. If the list is inside a wrapper object, paste only the list.",
+    },
+    {
+      question: "What happens to nested objects?",
+      answer:
+        "They become columns named by their path, such as address.city. Lists stay in one cell as JSON.",
+    },
+    {
+      question: "Will long ids be rounded?",
+      answer:
+        "No. A number with more than 15 digits is stored as text, because Excel would change its last digits.",
+    },
+    {
+      question: "Can I get a CSV instead?",
+      answer:
+        "Yes, JSON to CSV does the same opening out and gives you a plain text file.",
+    },
+  ],
+  "json-compare": [
+    {
+      question: "Does the order of keys matter?",
+      answer:
+        "No. An object with the same names and values in another order is the same object.",
+    },
+    {
+      question: "Does the order of a list matter?",
+      answer:
+        "By default, yes. Choose Any order if your lists are really sets, and only missing or new items are shown.",
+    },
+    {
+      question: "What does the path mean?",
+      answer:
+        "It says where the value is. $ is the whole document, a dot steps into a name, and a number in brackets is a position in a list, counted from zero.",
+    },
+    {
+      question: "Are 1 and \"1\" the same?",
+      answer:
+        "No. One is a number and the other is text, so it is reported as a change. 1 and 1.0 are the same number.",
+    },
+  ],
+  "xml-to-json": [
+    {
+      question: "How are attributes shown?",
+      answer:
+        "With an @ in front of the name, such as \"@id\": \"7\". That way an attribute and an element with the same name cannot clash.",
+    },
+    {
+      question: "Why is my list with one item not a list?",
+      answer:
+        "XML has no way to mark something as a list. An element that appears once becomes a single value, and one that repeats becomes a list.",
+    },
+    {
+      question: "Are numbers turned into numbers?",
+      answer:
+        "Only if you choose Read numbers, and only when nothing is lost. 007 and 1.50 stay as text.",
+    },
+    {
+      question: "Can I turn JSON back into XML?",
+      answer:
+        "Not here. The JSON does not record comments or the exact order of mixed text, so the original could not be rebuilt faithfully.",
+    },
+  ],
 };

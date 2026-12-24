@@ -10,6 +10,7 @@ import type {
   PdfPageSizeOptions,
   PdfStamp,
 } from "./pdf-engine-core";
+import type { NupOptions } from "./pdf-nup-plan";
 import type { PdfJob, PdfJobResult } from "@/lib/workers/pdf-protocol";
 
 export type {
@@ -118,6 +119,10 @@ function dispatchInline(
       return core.addPageNumbers(job.data, job.position, job.startNumber);
     case "compressPdf":
       return core.compressPdf(job.data);
+    case "nupPdf":
+      return core.nupPdf(job.data, job.options);
+    case "greyPdf":
+      return core.greyPdf(job.data);
     case "imagesToPdf":
       return core.imagesToPdf(job.images, job.pageSize);
     case "stampPdf":
@@ -224,6 +229,19 @@ export async function addPageNumbers(
 
 export async function compressPdf(data: ArrayBuffer | Uint8Array): Promise<Uint8Array> {
   return runPdfJob({ op: "compressPdf", data: toUint8Array(data) });
+}
+
+/** Several pages on each sheet. */
+export async function nupPdf(
+  data: ArrayBuffer | Uint8Array,
+  options: NupOptions,
+): Promise<Uint8Array> {
+  return runPdfJob({ op: "nupPdf", data: toUint8Array(data), options });
+}
+
+/** Shades of grey, with the text and lines kept as they are. */
+export async function greyPdf(data: ArrayBuffer | Uint8Array): Promise<Uint8Array> {
+  return runPdfJob({ op: "greyPdf", data: toUint8Array(data) });
 }
 
 export async function imagesToPdf(
@@ -530,18 +548,4 @@ export async function renderPageFromDoc(
   // canvas now. Without this a 60-page thumbnail sweep keeps all 60 alive.
   page.cleanup();
   return canvas;
-}
-
-/** Convenience: render a single page from raw data (opens a new document). */
-export async function renderPageToCanvas(
-  data: ArrayBuffer | Uint8Array,
-  pageNumber: number,
-  scale: number = 0.5,
-): Promise<HTMLCanvasElement> {
-  const doc = await loadPdfjsDocument(data);
-  try {
-    return await renderPageFromDoc(doc, pageNumber, scale);
-  } finally {
-    await doc.loadingTask.destroy();
-  }
 }

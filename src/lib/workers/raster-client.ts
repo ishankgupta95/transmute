@@ -27,6 +27,11 @@ export function rasterKind(file: { name: string; type: string }): RasterKind | n
   return null;
 }
 
+/** Only the page's <img> can read an SVG; see rasteriseSvg. */
+export function isSvg(file: { name: string; type: string }): boolean {
+  return /\.svg$/i.test(file.name) || file.type === "image/svg+xml";
+}
+
 /**
  * Peak memory of one decode. HEVC packs a photo about 25:1 against its RGBA,
  * and the decoder holds its own copy of the picture beside ours.

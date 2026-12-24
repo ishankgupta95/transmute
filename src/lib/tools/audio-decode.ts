@@ -9,6 +9,7 @@
  * fall back to the old device-rate decode rather than failing.
  */
 
+import { decodePcm16Wav } from "./wav-pcm16";
 import type { ProcessingContext } from "@/hooks/useFileProcessor";
 import { isAbortError, throwIfAborted } from "@/lib/utils/abort";
 
@@ -374,78 +375,32 @@ async function decodeViaFFmpeg(
     fallback, and flac-to-mp3, audio-trimmer and reverse-audio showed the raw
     browser error. The samples are plain s16le, which needs no decoder at all.
   */
-  const direct = pcm16WavToAudioBuffer(bytes);
+  const direct = await decodePcm16Wav(new Blob([bytes as BlobPart]));
   if (direct) return direct;
-  return decodeBytes(
+  return decodeBytes(async () =>
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
   );
 }
 
 /**
- * A 16-bit PCM WAV (plain or WAVE_FORMAT_EXTENSIBLE) as an AudioBuffer at its
- * own rate and channel count, with no decoder involved. Returns null for
- * anything else, so the caller can fall back to the browser. Exported for tests.
+ * The shared rate-preserving decode over raw bytes.
+ *
+ * `read` rather than the bytes: decodeAudioData empties the buffer it is given,
+ * and reading the file again on the rare second try costs less than holding a
+ * spare copy of an hour-long recording every time.
  */
-export function pcm16WavToAudioBuffer(bytes: Uint8Array): AudioBuffer | null {
-  if (bytes.length < 44 || typeof AudioBuffer === "undefined") return null;
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const tag = (o: number) => String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
-  if (tag(0) !== "RIFF" || tag(8) !== "WAVE") return null;
-
-  let channels = 0;
-  let rate = 0;
-  let pcm16 = false;
-  let dataAt = -1;
-  let dataLen = 0;
-  for (let o = 12; o + 8 <= bytes.length; ) {
-    const id = tag(o);
-    const size = view.getUint32(o + 4, true);
-    const body = o + 8;
-    if (id === "fmt " && size >= 16) {
-      const format = view.getUint16(body, true);
-      channels = view.getUint16(body + 2, true);
-      rate = view.getUint32(body + 4, true);
-      const bits = view.getUint16(body + 14, true);
-      // 0xFFFE: the sub-format GUID starts with the real format code.
-      const real = format === 0xfffe && size >= 26 ? view.getUint16(body + 24, true) : format;
-      pcm16 = real === 1 && bits === 16;
-    } else if (id === "data") {
-      dataAt = body;
-      // FFmpeg writes 0xFFFFFFFF-style sizes when streaming; trust the file.
-      dataLen = Math.min(size, bytes.length - body);
-      break;
-    }
-    o = body + size + (size & 1);
-  }
-  if (!pcm16 || dataAt < 0 || channels < 1 || channels > 32 || rate < 3000 || rate > 768000) {
-    return null;
-  }
-  const frames = Math.floor(dataLen / (2 * channels));
-  if (frames < 1) return null;
-  const buffer = new AudioBuffer({ numberOfChannels: channels, length: frames, sampleRate: rate });
-  for (let c = 0; c < channels; c++) {
-    const out = new Float32Array(frames);
-    for (let i = 0, at = dataAt + c * 2; i < frames; i++, at += 2 * channels) {
-      out[i] = view.getInt16(at, true) / 32768;
-    }
-    buffer.copyToChannel(out, c);
-  }
-  return buffer;
-}
-
-/** The shared rate-preserving decode over raw bytes. */
-async function decodeBytes(arrayBuffer: ArrayBuffer): Promise<AudioBuffer> {
+async function decodeBytes(read: () => Promise<ArrayBuffer>): Promise<AudioBuffer> {
+  let arrayBuffer = await read();
   const sourceRate = sniffSampleRate(new Uint8Array(arrayBuffer));
 
   if (sourceRate !== null) {
     try {
       // Offline context at the source rate — decode without resampling.
-      // (decodeAudioData detaches its input, hence the copy: the fallback
-      // below must still be able to read the bytes.)
       const offline = new OfflineAudioContext(1, 1, sourceRate);
-      return await offline.decodeAudioData(arrayBuffer.slice(0));
+      return await offline.decodeAudioData(arrayBuffer);
     } catch {
       // A wrong sniff must not turn a decodable file into an error.
+      arrayBuffer = await read();
     }
   }
 
@@ -469,9 +424,10 @@ export async function decodeAudioFile(
   ctx: ProcessingContext = {},
 ): Promise<AudioBuffer> {
   throwIfAborted(ctx.signal);
-  const arrayBuffer = await file.arrayBuffer();
+  const direct = await decodePcm16Wav(file);
+  if (direct) return direct;
   try {
-    return await decodeBytes(arrayBuffer);
+    return await decodeBytes(() => file.arrayBuffer());
   } catch (err) {
     if (canFallbackToFFmpeg(file)) {
       throwIfAborted(ctx.signal);
@@ -485,18 +441,4 @@ export async function decodeAudioFile(
     }
     throw err;
   }
-}
-
-/**
- * Extract raw Int16 samples from an AudioBuffer for a given channel.
- * Converts float32 [-1, 1] to int16 [-32768, 32767].
- */
-export function getInt16Samples(buffer: AudioBuffer, channel: number): Int16Array {
-  const float32 = buffer.getChannelData(channel);
-  const int16 = new Int16Array(float32.length);
-  for (let i = 0; i < float32.length; i++) {
-    const s = Math.max(-1, Math.min(1, float32[i]));
-    int16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
-  }
-  return int16;
 }

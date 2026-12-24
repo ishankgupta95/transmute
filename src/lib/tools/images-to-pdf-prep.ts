@@ -1,5 +1,5 @@
 import { decodeRaster, decodeTiffPages } from "@/lib/workers/raster-client";
-import { toDecodableSource } from "./image-convert";
+import { toDecodableSource } from "./image-source";
 import { encodePageForPdf, type PreparedPage } from "./pdf-page-encode";
 
 export { PDF_JPEG_QUALITY, rgbaHasTransparency } from "./pdf-page-encode";

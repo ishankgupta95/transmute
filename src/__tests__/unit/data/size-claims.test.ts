@@ -196,6 +196,8 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
     // re-encodes through `compressVideo` and so holds the finished MP4 in the
     // tab. Its drop-zone cap is the stream copy's; the exact arm's
     // memory bound is stated beside the choice itself.
+    //
+    // The two audio and four video tools of 2026-12-24 all declare their note.
     const bound = toolUIs
       .filter((ui) => reachesAnInTabDecode(ui.rel) !== null)
       .map((ui) => ui.file)
@@ -203,12 +205,18 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
     expect(bound).toEqual([
       "AudioConverterUI.tsx",
       "AudioMergerUI.tsx",
+      "AudioSpeedUI.tsx",
       "AudioTrimmerUI.tsx",
       "ChangeAudioVolumeUI.tsx",
       "CompressVideoUI.tsx",
+      "CropVideoUI.tsx",
+      "FadeAudioUI.tsx",
       "NormalizeAudioUI.tsx",
       "RemoveSilenceUI.tsx",
+      "ResizeVideoUI.tsx",
       "ReverseAudioUI.tsx",
+      "VideoSpeedUI.tsx",
+      "VideoSubtitlesUI.tsx",
       "VideoTrimmerUI.tsx",
       "WebmToMp4UI.tsx",
     ]);

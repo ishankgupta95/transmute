@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
+import Link from "next/link";
 import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
@@ -757,6 +758,14 @@ export function AnnotatePdfUI() {
         <CanvasFootnote>
           NOTHING HERE SELECTS TEXT — A HIGHLIGHT IS A RECTANGLE YOU PLACE. MARKS ARE PAINTED
           INTO THE PAGE, SO A READER HAS NO COMMENT TO CLICK AND NO DELETE.
+        </CanvasFootnote>
+
+        <CanvasFootnote>
+          COVERING TEXT WITH A MARK DOES NOT REMOVE IT. TO BLACK SOMETHING OUT, USE{" "}
+          <Link href="/redact-pdf" className="text-accent hover:text-accent-hover">
+            REDACT PDF
+          </Link>
+          .
         </CanvasFootnote>
 
         <CanvasFootnote>

@@ -141,7 +141,7 @@ export function editVerbSuffix(edit: ImageEditOptions): string {
     case "watermark":
       return "watermarked";
     case "pixelate":
-      return "pixelated";
+      return edit.solid === undefined ? "pixelated" : "covered";
     case "crop-circle":
       return "circle";
     case "border":
@@ -398,7 +398,8 @@ export function drawEdit(
       // outW/outH go with it: the region is chosen in the source's natural
       // pixels and has to be PAINTED in the output's, which are not the same
       // space once the canvas ceiling has scaled the frame down (editDestRect).
-      drawPixelatedRegion(ctx, source, edit, srcW, srcH, outW, outH);
+      if (edit.solid === undefined) drawPixelatedRegion(ctx, source, edit, srcW, srcH, outW, outH);
+      else drawSolidRegion(ctx, edit.region, edit.solid, srcW, srcH, outW, outH);
       return;
     }
     case "crop-circle": {
@@ -665,6 +666,50 @@ function drawPixelatedRegion(
     dest.height,
   );
   ctx.imageSmoothingEnabled = smoothing;
+}
+
+/** What a solid cover falls back to when its colour is not a plain `#rrggbb`. */
+export const DEFAULT_SOLID_COLOUR = "#000000";
+
+/**
+ * The colour a solid cover is really painted in. Only `#rrggbb` gets through:
+ * a canvas ignores a colour it cannot parse, and `#00000080` or `transparent`
+ * parse perfectly well and would leave the covered content showing.
+ */
+export function solidColour(colour: string): string {
+  return /^#[0-9a-f]{6}$/i.test(colour) ? colour : DEFAULT_SOLID_COLOUR;
+}
+
+/**
+ * Cover the region in one opaque colour. Nothing is sampled from the source, so
+ * the covered pixels carry no information about what was there.
+ *
+ * When the frame was scaled down to fit the canvas ceiling, the pixels just
+ * outside the mapped rectangle were averaged from source pixels on both sides
+ * of its edge. The cover then reaches two pixels further, over that blend.
+ */
+function drawSolidRegion(
+  ctx: AnyCtx,
+  region: EditRect | null,
+  colour: string,
+  srcW: number,
+  srcH: number,
+  outW: number,
+  outH: number,
+): void {
+  const whole = { x: 0, y: 0, width: srcW, height: srcH };
+  const dest = editDestRect(region ?? whole, srcW, srcH, outW, outH);
+  const bleed = outW < srcW || outH < srcH ? 2 : 0;
+  const left = Math.max(0, dest.x - bleed);
+  const top = Math.max(0, dest.y - bleed);
+  const right = Math.min(outW, dest.x + dest.width + bleed);
+  const bottom = Math.min(outH, dest.y + dest.height + bleed);
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = solidColour(colour);
+  ctx.fillRect(left, top, right - left, bottom - top);
+  ctx.restore();
 }
 
 /**

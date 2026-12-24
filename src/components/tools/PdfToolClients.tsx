@@ -28,6 +28,7 @@ const PdfEditorUI = dynamic(() => import("./PdfEditorUI").then((m) => ({ default
 const WatermarkPdfUI = dynamic(() => import("./WatermarkPdfUI").then((m) => ({ default: m.WatermarkPdfUI })), { ssr: false });
 const SignPdfUI = dynamic(() => import("./SignPdfUI").then((m) => ({ default: m.SignPdfUI })), { ssr: false });
 const AddImageToPdfUI = dynamic(() => import("./AddImageToPdfUI").then((m) => ({ default: m.AddImageToPdfUI })), { ssr: false });
+const RedactPdfUI = dynamic(() => import("./RedactPdfUI").then((m) => ({ default: m.RedactPdfUI })), { ssr: false });
 const AnnotatePdfUI = dynamic(() => import("./AnnotatePdfUI").then((m) => ({ default: m.AnnotatePdfUI })), { ssr: false });
 const FillPdfFormUI = dynamic(() => import("./FillPdfFormUI").then((m) => ({ default: m.FillPdfFormUI })), { ssr: false });
 const FlattenPdfUI = dynamic(() => import("./FlattenPdfUI").then((m) => ({ default: m.FlattenPdfUI })), { ssr: false });
@@ -64,6 +65,7 @@ export function RepairPdfClient() { return <RepairPdfUI />; }
 export function WatermarkPdfClient() { return <WatermarkPdfUI />; }
 export function SignPdfClient() { return <SignPdfUI />; }
 export function AddImageToPdfClient() { return <AddImageToPdfUI />; }
+export function RedactPdfClient() { return <RedactPdfUI />; }
 export function AnnotatePdfClient() { return <AnnotatePdfUI />; }
 export function FillPdfFormClient() { return <FillPdfFormUI />; }
 export function FlattenPdfClient() { return <FlattenPdfUI />; }

@@ -5,6 +5,7 @@ const FROMS = [
   "PNG",
   "HEIC",
   "WEBP",
+  "GIF",
   "PDF",
   "MP4",
   "MOV",
@@ -53,12 +54,14 @@ const TOS = ["JPG", "PNG", "WEBP", "PDF", "GIF", "MP4", "MP3", "WAV", "CSV"] as 
  * the edit verbs write PNG/JPG/WebP out of sources whose cells were already
  * filled, and ICO, SVG, TIFF, AVIF and BMP have no row here to move.
  *
+ * HEIC→PNG was listed below as deliberately empty until 2026-12-23, when
+ * `heic-to-png` shipped and filled it.
+ *
+ * The GIF row arrived the same day with `gif-to-mp4`. Its JPG and WEBP cells
+ * are stills (`compress-image` keeps the first frame of an animation and says
+ * so), as is PNG from `resize-image`; `split-gif` gives every frame as a PNG.
+ *
  * Deliberately still empty:
- *  - HEIC→PNG: five tools read .heic (`heic-to-jpg`, `heic-to-webp`,
- *    `heic-to-pdf`, `images-to-pdf`, `exif-viewer`) and not one of them writes
- *    a PNG. The WEBP cell beside it is filled by one of those five, so an
- *    empty PNG cell next to a filled WEBP one is the accurate reading rather
- *    than a row somebody stopped halfway through.
  *  - JPG/PNG/WEBP → GIF, 2026-09-11: `gif-maker` fills three cells that had
  *    read "no tool" since this matrix was written. It takes a SET of stills and
  *    builds one animation, so a single picture in gives a one-frame GIF — which
@@ -79,8 +82,9 @@ const TOS = ["JPG", "PNG", "WEBP", "PDF", "GIF", "MP4", "MP3", "WAV", "CSV"] as 
 const ROUTES: Record<string, readonly string[]> = {
   JPG: ["PNG", "WEBP", "PDF", "JPG", "GIF"],
   PNG: ["JPG", "WEBP", "PDF", "PNG", "GIF"],
-  HEIC: ["JPG", "PDF", "WEBP"],
+  HEIC: ["JPG", "PNG", "PDF", "WEBP"],
   WEBP: ["JPG", "PNG", "PDF", "WEBP", "GIF"],
+  GIF: ["JPG", "PNG", "WEBP", "GIF", "MP4"],
   PDF: ["JPG", "PNG", "WEBP", "PDF"],
   MP4: ["JPG", "PNG", "WEBP", "GIF", "MP4", "MP3", "WAV"],
   MOV: ["JPG", "PNG", "WEBP", "GIF", "MP4", "MP3", "WAV"],

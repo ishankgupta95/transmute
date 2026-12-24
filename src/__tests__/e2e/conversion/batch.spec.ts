@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { captureDownload, primaryAction, probeImageInPage } from "./support";
+import { captureDownload, primaryAction, probeImageInPage, sample } from "./support";
 import { assertZip } from "./validators";
 
 /**
@@ -111,6 +111,129 @@ test.describe("worker-pool batch", () => {
       expect(dims.width, `${name} decodes at full width`).toBe(2000);
       expect(dims.height, `${name} decodes at full height`).toBe(1500);
     }
+  });
+
+  test("jpg-to-webp: photos that end up with the same name are all in the ZIP", async ({ page }) => {
+    // The same stem twice over: a different extension, and a different folder.
+    const PHOTOS: { name: string; rgb: [number, number, number] }[] = [
+      { name: "IMG_1.jpg", rgb: [200, 40, 40] },
+      { name: "IMG_1.jpeg", rgb: [40, 160, 60] },
+      { name: "IMG_1.jpg", rgb: [40, 70, 200] },
+    ];
+    await page.goto("/jpg-to-webp");
+    await page.locator('input[type="file"]').first().waitFor({ state: "attached" });
+    await page.evaluate(async (photos) => {
+      const dt = new DataTransfer();
+      for (const { name, rgb } of photos) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 64;
+        canvas.height = 48;
+        const ctx = canvas.getContext("2d")!;
+        ctx.fillStyle = `rgb(${rgb.join(",")})`;
+        ctx.fillRect(0, 0, 64, 48);
+        const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.95));
+        dt.items.add(new File([blob!], name, { type: "image/jpeg" }));
+      }
+      const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+      input.files = dt.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }, PHOTOS);
+    await primaryAction(page, /^Convert/).click();
+    const all = page.getByRole("button", { name: /Download all/ });
+    await expect(all).toBeVisible({ timeout: 60_000 });
+    const { bytes } = await captureDownload(page, all);
+
+    const JSZip = (await import("jszip")).default;
+    const zip = await JSZip.loadAsync(bytes);
+    expect(Object.keys(zip.files)).toEqual(["IMG_1.webp", "IMG_1 (2).webp", "IMG_1 (3).webp"]);
+    for (const [i, name] of Object.keys(zip.files).entries()) {
+      const b64 = await zip.files[name].async("base64");
+      const pixel = await page.evaluate(async (data) => {
+        const raw = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([raw], { type: "image/webp" }));
+        const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+        ctx.drawImage(bitmap, 0, 0);
+        return [...ctx.getImageData(32, 24, 1, 1).data.slice(0, 3)];
+      }, b64);
+      // The three colours are over 100 levels apart, so this names the photo.
+      const off = Math.max(...pixel.map((v, c) => Math.abs(v - PHOTOS[i].rgb[c])));
+      expect(off, `${name} holds the wrong photo: ${pixel}`).toBeLessThanOrEqual(12);
+    }
+  });
+
+  test.describe("HEIC batches decode two at a time", () => {
+    const COUNT = 10;
+
+    /**
+     * Drop `broken` unreadable HEICs, then `COUNT` real ones. Each job is held
+     * for `holdMs` on its way to the worker, so photos decoded ahead of need pile
+     * up and are counted: `peak` is the most ever decoded and not yet converted.
+     */
+    async function dropHeics(page: Page, broken: number, holdMs: number): Promise<() => Promise<number>> {
+      await page.addInitScript((holdMs) => {
+        const w = window as typeof window & { __live: number; __peak: number };
+        w.__live = 0;
+        w.__peak = 0;
+        const decode = w.createImageBitmap.bind(w) as (...a: unknown[]) => Promise<ImageBitmap>;
+        w.createImageBitmap = (async (...a: unknown[]) => {
+          const bitmap = await decode(...a);
+          w.__peak = Math.max(w.__peak, ++w.__live);
+          return bitmap;
+        }) as typeof w.createImageBitmap;
+        const post = Worker.prototype.postMessage as (...a: unknown[]) => void;
+        const heard = new WeakSet<Worker>();
+        Worker.prototype.postMessage = function (this: Worker, ...a: unknown[]) {
+          if (!heard.has(this)) {
+            heard.add(this);
+            this.addEventListener("message", (e) => {
+              if (e.data?.type === "done" || e.data?.type === "error") w.__live--;
+            });
+          }
+          setTimeout(() => post.apply(this, a), holdMs);
+        } as typeof Worker.prototype.postMessage;
+      }, holdMs);
+      const heic = (await sample("sample-detail.heic", "image/heic")).buffer.toString("base64");
+      await page.goto("/heic-to-jpg");
+      await page.locator('input[type="file"]').first().waitFor({ state: "attached" });
+      await page.evaluate(
+        ({ heic, broken, count }) => {
+          const good = Uint8Array.from(atob(heic), (c) => c.charCodeAt(0));
+          const dt = new DataTransfer();
+          for (let i = 0; i < broken + count; i++) {
+            const bytes = i < broken ? good.slice(0, 200) : good;
+            dt.items.add(new File([bytes], `IMG_${i}.heic`, { type: "image/heic" }));
+          }
+          const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+          input.files = dt.files;
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        },
+        { heic, broken, count: COUNT },
+      );
+      return () => page.evaluate(() => (window as typeof window & { __peak: number }).__peak);
+    }
+
+    test("never holds more than two decoded photos, and unreadable ones do not block the rest", async ({
+      page,
+    }) => {
+      const peak = await dropHeics(page, 3, 150);
+      await primaryAction(page, /^Convert/).click();
+      await expect
+        .poll(async () => (await sampleStates(page)).sort().join(), { timeout: 60_000 })
+        .toBe([...Array(COUNT).fill("DONE"), ...Array(3).fill("FAILED")].join());
+      expect(await peak(), "decoded photos held at once").toBe(2);
+    });
+
+    test("cancelling frees the queue for the next run", async ({ page }) => {
+      // Long enough that the first jobs are still running when Cancel lands.
+      const peak = await dropHeics(page, 0, 1_500);
+      await primaryAction(page, /^Convert/).click();
+      await expect.poll(peak, { timeout: 30_000, intervals: [50] }).toBeGreaterThan(0);
+      await primaryAction(page, /^Cancel$/).click({ timeout: 5_000 });
+      await primaryAction(page, /^Convert/).click();
+      await expect
+        .poll(async () => (await sampleStates(page)).join(), { timeout: 60_000 })
+        .toBe(Array(COUNT).fill("DONE").join());
+    });
   });
 
   // `longtask` PerformanceObserver entries are a Chromium feature.

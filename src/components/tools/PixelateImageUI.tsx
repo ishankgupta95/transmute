@@ -14,6 +14,8 @@ import {
   needsOpaqueFill,
   MAX_PIXELATE_BLOCK,
   MIN_PIXELATE_BLOCK,
+  DEFAULT_SOLID_COLOUR,
+  solidColour,
 } from "@/lib/tools/image-edit-core";
 import { fillBackground, imageHasTransparency } from "@/lib/tools/canvas-utils";
 import { editImage } from "@/lib/workers/image-client";
@@ -31,6 +33,7 @@ import {
   ToolAdvanced,
   ToolAside,
   ToolAsideSection,
+  ToolChoice,
   ToolOutput,
   ToolResetLink,
   ToolSlider,
@@ -85,7 +88,19 @@ const NOT_REDACTION_NOTE =
   "covered comes from a small, known set — a six-digit code, a number plate, a date — every " +
   "candidate can be re-rendered at the same block size and matched against these blocks, and " +
   "pixelation has been undone that way before. Anything that has to stay secret should be cropped " +
-  "out or covered with a solid shape, not pixelated.";
+  "out or covered with a solid shape, not pixelated. Choose Solid above for that.";
+
+/** What Solid does do, and the two mistakes it cannot prevent. */
+const SOLID_NOTE =
+  "Every pixel in the region is replaced with one colour, so the new file holds nothing of what " +
+  "was there. Only the region is covered: look over the rest of the picture for the same name or " +
+  "number. Your original file is not changed, so share the new one.";
+
+type CoverStyle = "pixelate" | "solid";
+const COVER_STYLES = [
+  { value: "pixelate", label: "Pixelate", name: "Pixelate style" },
+  { value: "solid", label: "Solid", name: "Solid style" },
+] as const;
 
 /** The decoded source, plus the one thing about it the format picker needs. */
 interface PreviewSource {
@@ -145,6 +160,8 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
   const [source, setSource] = useState<PreviewSource | null>(null);
   const [region, setRegion] = useState<EditRect | null>(null);
   const [blockSize, setBlockSize] = useState(16);
+  const [style, setStyle] = useState<CoverStyle>("pixelate");
+  const [colour, setColour] = useState(DEFAULT_SOLID_COLOUR);
   const [format, setFormat] = useState<EditOutputFormat>("png");
   const [quality, setQuality] = useState(0.9);
   const [result, setResult] = useState<ProcessedResult | null>(null);
@@ -223,9 +240,15 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
   const block = Math.min(MAX_PIXELATE_BLOCK, Math.max(MIN_PIXELATE_BLOCK, Math.round(blockSize)));
 
   const edit = useMemo<ImageEditOptions>(
-    () => ({ kind: "pixelate", region, blockSize: block }),
-    [region, block],
+    () =>
+      style === "solid"
+        ? { kind: "pixelate", region, blockSize: block, solid: solidColour(colour) }
+        : { kind: "pixelate", region, blockSize: block },
+    [region, block, style, colour],
   );
+  // Blocks over a whole picture still show a picture. One colour over a whole
+  // picture is an empty rectangle, so Solid waits for a region.
+  const needsRegion = style === "solid" && !region;
 
   // The live preview runs the SAME `drawEdit` the engine runs, at the same
   // output size, with the same opaque fill decision — a redraw of the result,
@@ -247,7 +270,8 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
     if (!ctx) return;
     ctx.clearRect(0, 0, width, height);
     if (needsOpaqueFill(format)) fillBackground(ctx, width, height);
-    drawEdit(ctx, source.img, edit, 0);
+    if (needsRegion) ctx.drawImage(source.img, 0, 0, width, height);
+    else drawEdit(ctx, source.img, edit, 0);
 
     if (!region) return;
     // The region is stored in natural pixels; the bitmap is `width × height`,
@@ -271,7 +295,7 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
     ctx.setLineDash([ctx.lineWidth * 4, ctx.lineWidth * 3]);
     ctx.strokeRect(outline.x, outline.y, outline.width, outline.height);
     ctx.restore();
-  }, [source, edit, region, format]);
+  }, [source, edit, region, format, needsRegion]);
 
   /**
    * Screen point → natural image pixels. The canvas is sized only by
@@ -377,7 +401,8 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
   );
 
   const handlePixelate = useCallback(async () => {
-    if (!file) return;
+    // Checked here as well as on the button: ⌘↵ reaches this too.
+    if (!file || needsRegion) return;
     const token = ++runToken.current;
     latestRun.current = token;
     setIsProcessing(true);
@@ -392,7 +417,7 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
       setResult(output);
     } catch (err) {
       if (token !== runToken.current) return;
-      setError(err instanceof Error ? err.message : "Pixelation failed");
+      setError(err instanceof Error ? err.message : "Could not cover this image");
     } finally {
       // Guarded on the newest run, NOT on `runToken`: a run superseded by a
       // drag has nobody behind it to clear the bar, and testing the validity
@@ -400,7 +425,7 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
       // owns the spinner.
       if (token === latestRun.current) setIsProcessing(false);
     }
-  }, [file, edit, format, quality]);
+  }, [file, edit, format, quality, needsRegion]);
 
   const handleReset = useCallback(() => {
     setFile(null);
@@ -419,7 +444,12 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
 
   const dims = source ? { w: source.img.naturalWidth, h: source.img.naturalHeight } : null;
   const sizeLabel = formatFileSize(file.size);
-  const regionLabel = region ? `${region.width} × ${region.height}` : "Whole image";
+  const solid = style === "solid";
+  const regionLabel = region
+    ? `${region.width} × ${region.height}`
+    : solid
+      ? "Not set"
+      : "Whole image";
   const flattensAlpha = needsOpaqueFill(format) && Boolean(source?.hasAlpha);
 
   return (
@@ -429,7 +459,7 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
         <CanvasHeader
           file={file.name}
           meta={dims ? `${dims.w} × ${dims.h} · ${sizeLabel}` : sizeLabel}
-          trailing={`${block} PX BLOCKS`}
+          trailing={solid ? "SOLID COLOUR" : `${block} PX BLOCKS`}
         />
 
         <CanvasStage
@@ -455,16 +485,20 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
         <CanvasFootnote>
           {region
             ? "THE DASHED OUTLINE MARKS THE REGION AND IS NOT DRAWN INTO THE DOWNLOAD"
-            : "DRAG ON THE PREVIEW TO PIXELATE ONE REGION — WITH NONE SET, THE WHOLE IMAGE IS PIXELATED"}
+            : solid
+              ? "DRAG ON THE PREVIEW TO CHOOSE WHAT TO COVER"
+              : "DRAG ON THE PREVIEW TO PIXELATE ONE REGION — WITH NONE SET, THE WHOLE IMAGE IS PIXELATED"}
         </CanvasFootnote>
 
         <StatStrip
           stats={[
             { label: "SOURCE", value: dims ? `${dims.w}×${dims.h}` : "—", tone: "neutral" },
-            { label: "BLOCK", value: `${block} px` },
+            solid
+              ? { label: "COLOUR", value: solidColour(colour).toUpperCase() }
+              : { label: "BLOCK", value: `${block} px` },
             {
               label: "REGION",
-              value: region ? `${region.width}×${region.height}` : "WHOLE IMAGE",
+              value: region ? `${region.width}×${region.height}` : solid ? "NOT SET" : "WHOLE IMAGE",
             },
             {
               label: "OUT",
@@ -489,7 +523,11 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
             {/* The canvas draw and encode report no progress, so the bar stays
                 indeterminate rather than inventing a number. */}
             {isProcessing && (
-              <ToolProgress phase="PIXELATING" percent={null} label="Pixelating image" />
+              <ToolProgress
+                phase={solid ? "COVERING" : "PIXELATING"}
+                percent={null}
+                label={solid ? "Covering the region" : "Pixelating image"}
+              />
             )}
             {result ? (
               <DownloadButton
@@ -499,35 +537,76 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
               />
             ) : (
               <ToolActions
-                primaryLabel={isProcessing ? "Pixelating…" : "Pixelate"}
+                primaryLabel={
+                  solid
+                    ? isProcessing
+                      ? "Covering…"
+                      : "Cover region"
+                    : isProcessing
+                      ? "Pixelating…"
+                      : "Pixelate"
+                }
                 onPrimary={handlePixelate}
-                primaryDisabled={isProcessing}
+                primaryDisabled={isProcessing || needsRegion}
               />
             )}
             <ToolResetLink
               onClick={handleReset}
-              label={result ? "PIXELATE ANOTHER" : "CLEAR"}
+              label={result ? (solid ? "COVER ANOTHER" : "PIXELATE ANOTHER") : "CLEAR"}
             />
           </>
         }
       >
         <ToolControlGroup>
-          <ToolControl>
-            <ToolSlider
-              label="Block size"
-              display={`${block} px`}
-              hint="Measured in the image's own pixels, so the blocks stay the same size whatever the preview is scaled to."
-              min={MIN_PIXELATE_BLOCK}
-              max={MAX_PIXELATE_BLOCK}
-              step={1}
-              value={block}
+          <ToolControl label="COVER STYLE">
+            <ToolChoice
+              label="Cover style"
+              value={style}
               onChange={(v) => {
                 stale();
-                setBlockSize(v);
+                setStyle(v);
               }}
               disabled={isProcessing}
+              options={COVER_STYLES}
             />
+            <span className="font-body text-[11px] leading-[1.5] text-text-muted">
+              Use Solid for text, numbers, codes and number plates. Blocks can be matched back to
+              them; one flat colour cannot.
+            </span>
           </ToolControl>
+
+          {solid ? (
+            <ToolControl label="COLOUR">
+              <input
+                type="color"
+                value={colour}
+                onChange={(e) => {
+                  stale();
+                  setColour(e.target.value);
+                }}
+                aria-label="Cover colour"
+                disabled={isProcessing}
+                className="h-9 w-12 flex-none cursor-pointer rounded-md border border-neutral-600 bg-bg-elevated p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              />
+            </ToolControl>
+          ) : (
+            <ToolControl>
+              <ToolSlider
+                label="Block size"
+                display={`${block} px`}
+                hint="Measured in the image's own pixels, so the blocks stay the same size whatever the preview is scaled to."
+                min={MIN_PIXELATE_BLOCK}
+                max={MAX_PIXELATE_BLOCK}
+                step={1}
+                value={block}
+                onChange={(v) => {
+                  stale();
+                  setBlockSize(v);
+                }}
+                disabled={isProcessing}
+              />
+            </ToolControl>
+          )}
 
           <ToolControl label="REGION">
             {/* The four fields ARE the stored rectangle, in natural image
@@ -575,7 +654,7 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
                   : "border-accent bg-accent/12 text-accent",
               )}
             >
-              Whole image
+              {solid ? "Clear region" : "Whole image"}
             </button>
           </ToolControl>
 
@@ -598,9 +677,9 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
           />
         </ToolControlGroup>
 
-        <ToolAsideSection label="PIXELATION IS NOT REDACTION">
+        <ToolAsideSection label={solid ? "WHAT SOLID REMOVES" : "PIXELATION IS NOT REDACTION"}>
           <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
-            {NOT_REDACTION_NOTE}
+            {solid ? SOLID_NOTE : NOT_REDACTION_NOTE}
           </span>
         </ToolAsideSection>
 
@@ -611,7 +690,7 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
             rows={[
               ["Format", format.toUpperCase()],
               ["Out", result ? formatFileSize(result.newSize) : "—"],
-              ["Block", `${block} px`],
+              solid ? ["Colour", solidColour(colour).toUpperCase()] : ["Block", `${block} px`],
               ["Region", regionLabel],
             ]}
           />

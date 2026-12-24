@@ -1,5 +1,6 @@
 import { trackEvent } from "./analytics";
 import { currentToolSlug, recordRecentOutput } from "./recent-outputs";
+import { uniqueNames } from "./unique-names";
 
 export function triggerDownload(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
@@ -32,7 +33,8 @@ export function triggerDownload(blob: Blob, fileName: string): void {
 /**
  * Download multiple files reliably. Browsers throttle or cancel many
  * programmatic downloads fired in one synchronous loop, so multi-file output is
- * bundled into a single ZIP. A single file downloads directly.
+ * bundled into a single ZIP. A single file downloads directly. Files that share
+ * a name are numbered, so none replaces another.
  */
 export async function downloadFilesAsZip(
   files: { blob: Blob; name: string }[],
@@ -45,7 +47,8 @@ export async function downloadFilesAsZip(
   }
   const JSZip = (await import("jszip")).default;
   const zip = new JSZip();
-  for (const f of files) zip.file(f.name, f.blob);
+  const names = uniqueNames(files.map((f) => f.name));
+  files.forEach((f, i) => zip.file(names[i], f.blob));
   const blob = await zip.generateAsync({ type: "blob" });
   triggerDownload(blob, zipName);
 }

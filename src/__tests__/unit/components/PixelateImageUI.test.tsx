@@ -519,3 +519,46 @@ describe("PixelateImageUI — the outline sits on the blocks, not beside them", 
     expect(outline).toEqual([200, 100, 300, 200]);
   });
 });
+
+describe("PixelateImageUI — Solid", () => {
+  const solid = () => fireEvent.click(screen.getByRole("button", { name: "Solid style" }));
+
+  it("starts on Pixelate, and says when to choose Solid", async () => {
+    await loadFile();
+    expect(screen.getByRole("button", { name: "Pixelate style", pressed: true })).toBeInTheDocument();
+    expect(screen.getByText(/Use Solid for text, numbers, codes and number plates/)).toBeInTheDocument();
+  });
+
+  it("will not run without a region, by button or by shortcut", async () => {
+    await loadFile();
+    solid();
+    expect(screen.getByRole("button", { name: "Cover region" })).toBeDisabled();
+    fireEvent.keyDown(window, { key: "Enter", metaKey: true });
+    expect(editImage).not.toHaveBeenCalled();
+  });
+
+  it("sends the region with the chosen colour, black until changed", async () => {
+    editImage.mockResolvedValue(pixelateResult());
+    await loadFile();
+    solid();
+    fireEvent.change(regionField("x"), { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cover region" }));
+    await waitFor(() => expect(editImage).toHaveBeenCalledTimes(1));
+    expect(editImage.mock.calls[0][1].edit).toMatchObject({ solid: "#000000", region: { x: 10 } });
+
+    await screen.findByRole("button", { name: /^Download / });
+    fireEvent.change(screen.getByLabelText("Cover colour"), { target: { value: "#ff0000" } });
+    expect(screen.queryByRole("button", { name: /^Download / }), "an outdated file").toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cover region" }));
+    await waitFor(() => expect(editImage).toHaveBeenCalledTimes(2));
+    expect(editImage.mock.calls[1][1].edit).toMatchObject({ solid: "#ff0000" });
+  });
+
+  it("leaves the pixelate request exactly as it was", async () => {
+    editImage.mockResolvedValue(pixelateResult());
+    await loadFile();
+    fireEvent.click(screen.getByRole("button", { name: "Pixelate" }));
+    await waitFor(() => expect(editImage).toHaveBeenCalled());
+    expect(editImage.mock.calls[0][1].edit).toEqual({ kind: "pixelate", region: null, blockSize: 16 });
+  });
+});

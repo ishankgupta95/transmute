@@ -869,6 +869,173 @@ test.describe("image edit verbs — real pixels", () => {
     ).toBeGreaterThanOrEqual(25);
   });
 
+  /**
+   * Every pixel of a striped output, split by a rectangle: the furthest any
+   * covered pixel is from `colour`, and the furthest any other is from the
+   * stripes that were uploaded.
+   */
+  async function coverReport(
+    page: Page,
+    bytes: Buffer,
+    mime: string,
+    rect: { x: number; y: number; width: number; height: number },
+    colour: [number, number, number],
+    period: number,
+  ): Promise<{ width: number; height: number; inside: number; outside: number; minAlpha: number }> {
+    return page.evaluate(
+      async ({ b64, mime, rect, colour, period }) => {
+        const data = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([data], { type: mime }));
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(bitmap, 0, 0);
+        const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        const report = { width: canvas.width, height: canvas.height, inside: 0, outside: 0, minAlpha: 255 };
+        for (let y = 0; y < canvas.height; y++) {
+          for (let x = 0; x < canvas.width; x++) {
+            const i = (y * canvas.width + x) * 4;
+            const covered = x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+            const stripe = x % period < period / 2 ? 0 : 255;
+            const key = covered ? "inside" : "outside";
+            for (let c = 0; c < 3; c++) {
+              report[key] = Math.max(report[key], Math.abs(px[i + c] - (covered ? colour[c] : stripe)));
+            }
+            report.minAlpha = Math.min(report.minAlpha, px[i + 3]);
+          }
+        }
+        return report;
+      },
+      { b64: bytes.toString("base64"), mime, rect, colour, period },
+    );
+  }
+
+  async function chooseSolid(page: Page, region: Record<"x" | "y" | "width" | "height", number>) {
+    await page.getByRole("button", { name: "Solid style", exact: true }).click();
+    await expect(primaryAction(page, /^Cover region$/), "nothing chosen to cover").toBeDisabled();
+    for (const key of ["x", "y", "width", "height"] as const) {
+      await page
+        .getByRole("spinbutton", { name: `Region ${key} in image pixels`, exact: true })
+        .fill(String(region[key]));
+    }
+  }
+
+  test("pixelate-image Solid replaces every covered pixel and touches no other", async ({ page }) => {
+    // Odd numbers, so no edge lands on a stripe or a JPEG block boundary.
+    const REGION = { x: 301, y: 99, width: 203, height: 151 };
+    await page.goto("/pixelate-image");
+    await uploadPainted(page, {
+      width: 600,
+      height: 400,
+      name: "plate.png",
+      recipe: { kind: "stripes", period: 40, a: [0, 0, 0], b: [255, 255, 255] },
+    });
+    await chooseSolid(page, REGION);
+
+    const black = await runAndDownload(page, /^Cover region$/, "pixelate-image");
+    expect(black.name).toBe("plate-covered.png");
+    expect(await coverReport(page, black.bytes, "image/png", REGION, [0, 0, 0], 40)).toEqual({
+      width: 600, height: 400, inside: 0, outside: 0, minAlpha: 255,
+    });
+    // The check itself can fail: one pixel of offset is a white stripe showing.
+    const shifted = { ...REGION, x: REGION.x + 1 };
+    const wrong = await coverReport(page, black.bytes, "image/png", shifted, [0, 0, 0], 40);
+    expect(wrong.inside + wrong.outside).toBeGreaterThan(200);
+
+    await setColourInput(page, "Cover colour", "#c81e64");
+    const colour: [number, number, number] = [0xc8, 0x1e, 0x64];
+    const png = await runAndDownload(page, /^Cover region$/, "pixelate-image");
+    expect((await coverReport(page, png.bytes, "image/png", REGION, colour, 40)).inside).toBe(0);
+
+    // Lossy formats: judged 16 px in from the edge, where a codec block holds
+    // only the colour. The edge itself may ring, but only from what is OUTSIDE,
+    // because the cover is painted before the encode.
+    const core = { x: REGION.x + 16, y: REGION.y + 16, width: REGION.width - 32, height: REGION.height - 32 };
+    for (const [label, mime] of [["JPG", "image/jpeg"], ["WEBP", "image/webp"]] as const) {
+      await page.getByRole("button", { name: label, exact: true }).click();
+      const lossy = await runAndDownload(page, /^Cover region$/, "pixelate-image");
+      const report = await coverReport(page, lossy.bytes, mime, core, colour, 40);
+      expect(report.inside, label).toBeLessThanOrEqual(4);
+    }
+  });
+
+  test("pixelate-image Solid still covers the region past the canvas ceiling", async ({ page }) => {
+    test.setTimeout(240_000);
+    const REGION = { x: 8001, y: 301, width: 797, height: 399 };
+    await page.goto("/pixelate-image");
+    await uploadPainted(page, {
+      width: 9000,
+      height: 800,
+      name: "panorama.png",
+      recipe: { kind: "stripes", period: 20, a: [0, 0, 0], b: [255, 255, 255] },
+    });
+    await chooseSolid(page, REGION);
+    await setColourInput(page, "Cover colour", "#c81e64");
+    const { bytes } = await runAndDownload(page, /^Cover region$/, "pixelate-image");
+    const size = assertPng(bytes);
+    expect(size).toEqual({ width: 8192, height: 728 });
+    const x = Math.floor((REGION.x * size.width) / 9000);
+    const y = Math.floor((REGION.y * size.height) / 800);
+    const dest = {
+      x,
+      y,
+      width: Math.ceil(((REGION.x + REGION.width) * size.width) / 9000) - x,
+      height: Math.ceil(((REGION.y + REGION.height) * size.height) / 800) - y,
+    };
+    const report = await coverReport(page, bytes, "image/png", dest, [0xc8, 0x1e, 0x64], 20);
+    expect(report.inside, "a covered pixel is not the chosen colour").toBe(0);
+
+    // And the cover stays put: the stripes beside it are still stripes.
+    const probe = await probePixels(page, bytes, "image/png", {
+      scans: [{ y: dest.y + 50, x0: 1000, x1: 1700 }, { y: 100, x0: dest.x, x1: dest.x + dest.width - 1 }],
+    });
+    for (const steps of probe.steps) expect(steps).toBeGreaterThanOrEqual(40);
+  });
+
+  test("pixelate-image drops a photo's EXIF, location and embedded thumbnail", async ({ page }) => {
+    // The thumbnail is the dangerous one: a small copy of the UNCOVERED photo.
+    await page.goto("/pixelate-image");
+    const jpeg = Buffer.from(
+      await page.evaluate(() => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 300;
+        canvas.height = 200;
+        const ctx = canvas.getContext("2d")!;
+        ctx.fillStyle = "#3366cc";
+        ctx.fillRect(0, 0, 300, 200);
+        return canvas.toDataURL("image/jpeg").split(",")[1];
+      }),
+      "base64",
+    );
+    const words = ["GPSPROBE-51.5007N", "THUMBPROBE"];
+    // Little-endian TIFF, one IFD entry (ImageDescription), then a second JPEG.
+    const text = Buffer.from(`${words[0]}\0`);
+    const tiff = Buffer.alloc(26);
+    tiff.write("II*\0", 0, "latin1");
+    tiff.writeUInt32LE(8, 4);
+    tiff.writeUInt16LE(1, 8);
+    tiff.writeUInt16LE(0x010e, 10);
+    tiff.writeUInt16LE(2, 12);
+    tiff.writeUInt32LE(text.length, 14);
+    tiff.writeUInt32LE(26, 18);
+    const body = Buffer.concat([Buffer.from("Exif\0\0"), tiff, text, Buffer.from(words[1]), jpeg]);
+    const head = Buffer.from([0xff, 0xe1, 0, 0]);
+    head.writeUInt16BE(body.length + 2, 2);
+    const photo = Buffer.concat([jpeg.subarray(0, 2), head, body, jpeg.subarray(2)]);
+    const found = (b: Buffer) => [...words, "Exif"].filter((w) => b.includes(w));
+    expect(found(photo), "the source must carry them, or this proves nothing").toEqual([...words, "Exif"]);
+
+    await uploadFixture(page, { name: "photo.jpg", mimeType: "image/jpeg", buffer: photo });
+    for (const style of ["Pixelate", "Solid"] as const) {
+      if (style === "Solid") await chooseSolid(page, { x: 10, y: 10, width: 50, height: 50 });
+      for (const format of ["PNG", "JPG", "WEBP"]) {
+        await page.getByRole("button", { name: format, exact: true }).click();
+        const action = style === "Solid" ? /^Cover region$/ : /^Pixelate$/;
+        const { bytes } = await runAndDownload(page, action, "pixelate-image");
+        expect(found(bytes), `${style} ${format}`).toEqual([]);
+      }
+    }
+  });
+
   test("pixelate-image covers the right pixels on a source past the canvas ceiling", async ({
     page,
   }) => {

@@ -53,6 +53,7 @@ describe("toolsForFile", () => {
     expect(toolsForFile("IMG_0042.HEIC").map((t) => t.name)).toEqual([
       "HEIC to JPG",
       "HEIC to PDF",
+      "HEIC to PNG",
       "HEIC to WebP",
       "EXIF Data Viewer & Remover",
       "Images to PDF",

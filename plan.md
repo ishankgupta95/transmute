@@ -16,6 +16,29 @@
 
 ---
 
+## Landed 2026-12-23 — 190 → 193 tools
+
+- [x] **`heic-to-png`** — the existing HEIC engine with PNG as the target; alpha kept, checked against
+  new fixtures (`sample-transparent.heic`, `sample-detail.heic`).
+- [x] **`gif-to-mp4`** — GIF decoder → WebCodecs H.264 → mp4-muxer, no FFmpeg. Per-frame delays are
+  kept. mp4-muxer ignores the last sample's own duration, so the last frame is written as two
+  half-length samples; without that the clip loses its final delay. Supersedes the "needs an encoder"
+  line for this slug further down.
+- [x] **`redact-pdf`** — by rasterising every page. See its item for the method and the proof.
+- [x] **`pixelate-image` Solid mode** — one opaque colour over the region, for text, numbers and codes.
+  The output is a fresh canvas encode, so EXIF, GPS and the embedded thumbnail do not survive
+  (now asserted).
+- [x] **Recipes** — design note only, `docs/recipes-design.md`. Not built; it has questions for the owner.
+- [x] **Batch ZIPs lost same-named files — FIXED 2026-12-23.** `IMG_1.heic` + `IMG_1.jpg` both become
+  `IMG_1.webp`, and JSZip replaces an existing entry; three photos came out as one. Every
+  `downloadFilesAsZip` caller now numbers repeats through `src/lib/utils/unique-names.ts`.
+- [x] **Large HEIC batches used too much memory — FIXED 2026-12-23.** `runImageJob` decoded HEIC before
+  the pool admitted the job, so decoded bitmaps piled up. HEIC and TIFF now run two at a time
+  (`limitConcurrency`, `src/lib/utils/concurrency.ts`). `/heic-to-jpg`, 12 MP files, headless Chromium,
+  whole-browser peak: 10 files 2.1 GB → 0.7 GB, 50 files 6.1 GB → 1.0 GB (36 s → 39 s).
+
+---
+
 ## Context carried forward (hard-won — do not re-derive)
 
 - **Stack:** Next.js 16.2.2 (App Router, `output: "export"`, Turbopack), React 19, TS strict,
@@ -779,7 +802,8 @@ format-specific copy (per Wave 0 architecture decision), a registry entry in `to
 > (visual)/`add-image-to-pdf`, `fill-pdf-form`/`flatten-pdf` (pdf-lib forms API),
 > `pdf-to-text` (pdfjs `getTextContent`). qpdf may honestly resurrect
 > `protect-pdf`/`unlock-pdf`/`repair-pdf`. **DEAD while the repo is closed** (record;
-> stop re-proposing): `redact-pdf` (no honest permissive client-side glyph destruction),
+> stop re-proposing): `redact-pdf` (no honest permissive client-side glyph destruction —
+> **REOPENED AND SHIPPED 2026-12-23 by a different method**, see its own item below),
 > `pdf-to-html`/`pdf-to-svg` (MuPDF DocumentWriter), EPUB/MOBI/CBZ readers, the MuPDF
 > compress upgrade, outline editor, and Wave 5's `docx-to-pdf`/`ocr-pdf`-via-MuPDF-render
 > (ocr-pdf can re-spike on pdfjs render if Wave 5's OCR lands).
@@ -892,7 +916,16 @@ All engine work goes through `pdf-engine-core.ts` → `pdf.worker.js` (leaf-impo
 
   **`pdf-permissions` carries the honest line no competitor writes:** permission flags are
   advisory, and our own `unlock-pdf` strips them with no password at all — measured, not inferred.)*
-- [x] ~~**`redact-pdf`**~~ — **DEAD. Tombstone ticked 2026-09-10** so it stops reading as queued
+- [x] **`redact-pdf` — SHIPPED 2026-12-23, by rasterising, not by glyph destruction.** The
+  tombstone below is still right about what it rejected: drawing a pdf-lib box over the original
+  page stays forbidden, and MuPDF stays out. What changed is the method. Every page, marked or not,
+  is rendered by pdf.js to a canvas, the boxes are painted into the pixels, and the pixels go into
+  a new `PDFDocument.create()` that never reads a source object, so there is no text left to
+  destroy. The cost is stated on the page: no selectable text and often a larger file. Engine:
+  `src/lib/tools/pdf-redact.ts`. Proof: `e2e/conversion/redact-pdf.spec.ts` plants a different
+  secret in 14 places, finds all 14 in the source, finds none in the output, and fails on the
+  draw-a-rectangle version. ORIGINAL TOMBSTONE:
+- [x] ~~**`redact-pdf`** (glyph destruction)~~ — **DEAD. Tombstone ticked 2026-09-10** so it stops reading as queued
   work. It needed MuPDF's `applyRedactions()`, which is true glyph destruction; MuPDF is AGPL and
   was REMOVED under the closed-source posture, and there is no honest permissive client-side
   equivalent — pdf-lib can draw a black box over text that a reader can still select and copy,
@@ -964,7 +997,8 @@ All engine work goes through `pdf-engine-core.ts` → `pdf.worker.js` (leaf-impo
     for the implementers had R=90 and R=270 swapped and the measurement caught it).*
   - *Honesty (P1): the crop copy says plainly that cropping HIDES rather than deletes — the
     cropped-away bytes stay in the file and are recoverable. That is the honest line between
-    cropping and redaction, and this app has no redaction tool.*
+    cropping and redaction, and this app has no redaction tool (it has had one since 2026-12-23,
+    `/redact-pdf`, and the crop page links to it).*
   - *Shared UI as the item asks: `PdfPagePicker.tsx` (`usePdfPageThumbnails` + `PdfPageDeck`)
     extracted from `SplitPdfUI`, which is refactored onto it with a byte-identical observable
     surface (the pinned e2e locators — "Extract N pages", `split.pdf`, `/^Page 1(,|$)/` — all

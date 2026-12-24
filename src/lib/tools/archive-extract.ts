@@ -86,6 +86,8 @@
  * pure exported function so the unit suite can reach it.
  */
 
+import { uniqueNames } from "@/lib/utils/unique-names";
+
 /**
  * The DropZone `accept` string. Mirrors the registry's `acceptFormats` for
  * `extract-archive`; the workspace ACCEPTS label is derived from the same
@@ -438,37 +440,6 @@ const NESTED_EXTENSIONS = [
 export function looksNested(path: string): boolean {
   const lower = path.toLowerCase();
   return NESTED_EXTENSIONS.some((ext) => lower.endsWith(ext));
-}
-
-/**
- * Names for the download, one per file, with collisions resolved.
- *
- * Members keep their full stored path so a ZIP of the selection rebuilds the
- * original folders. Two members can still collide once refused entries are
- * dropped, and JSZip's `file()` silently REPLACES an existing name, so a
- * collision would cost a file with nothing said. Duplicates get ` (2)` before
- * the extension, the way a browser names a second download.
- */
-export function uniqueNames(paths: string[]): string[] {
-  const used = new Set<string>();
-  return paths.map((path) => {
-    if (!used.has(path)) {
-      used.add(path);
-      return path;
-    }
-    const dot = path.lastIndexOf(".");
-    const slash = path.lastIndexOf("/");
-    const cut = dot > slash + 1 ? dot : path.length;
-    const stem = path.slice(0, cut);
-    const ext = path.slice(cut);
-    for (let n = 2; ; n++) {
-      const candidate = `${stem} (${n})${ext}`;
-      if (!used.has(candidate)) {
-        used.add(candidate);
-        return candidate;
-      }
-    }
-  });
 }
 
 /** Everything the canvas counts, derived once so the stats cannot disagree. */

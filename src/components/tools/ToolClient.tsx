@@ -54,6 +54,7 @@ import {
   SignPdfClient,
   AddImageToPdfClient,
   AnnotatePdfClient,
+  RedactPdfClient,
   FillPdfFormClient,
   FlattenPdfClient,
   RemoveMetadataClient,
@@ -74,6 +75,7 @@ import {
 } from "@/components/tools/AudioToolClients";
 import {
   VideoToGifClient,
+  GifToMp4Client,
   VideoTrimmerClient,
   Mp4ToMp3Client,
   WebmToMp4Client,
@@ -288,6 +290,8 @@ export function ToolClient({ tool }: { tool: Tool }) {
       return <AddImageToPdfClient />;
     case "annotate-pdf":
       return <AnnotatePdfClient />;
+    case "redact-pdf":
+      return <RedactPdfClient />;
     case "fill-pdf-form":
       return <FillPdfFormClient />;
     case "flatten-pdf":
@@ -323,6 +327,8 @@ export function ToolClient({ tool }: { tool: Tool }) {
       return <MergeAudioClient />;
     case "video-to-gif":
       return <VideoToGifClient />;
+    case "gif-to-mp4":
+      return <GifToMp4Client />;
     case "video-trimmer":
       return <VideoTrimmerClient />;
     case "mp4-to-mp3":

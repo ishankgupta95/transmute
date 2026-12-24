@@ -27,6 +27,8 @@
  * measured, and the sort of split that survives a test suite run on one engine.
  */
 
+import { isAbortError, throwIfAborted } from "@/lib/utils/abort";
+
 /** One decoded frame: pixels, and how long it is shown. */
 export interface GifFrame {
   readonly bitmap: ImageBitmap;
@@ -64,9 +66,14 @@ function hasImageDecoder(): boolean {
 }
 
 /** The native path. Chromium and Firefox. */
-async function decodeWithImageDecoder(bytes: Uint8Array, type: string): Promise<DecodedGif> {
+async function decodeWithImageDecoder(
+  bytes: Uint8Array,
+  type: string,
+  signal?: AbortSignal,
+): Promise<DecodedGif> {
   const Decoder = globalThis.ImageDecoder!;
   const decoder = new Decoder({ data: bytes, type });
+  const frames: GifFrame[] = [];
   try {
     // BOTH awaits, in this order. See the note at the top of the file.
     await decoder.tracks.ready;
@@ -76,19 +83,26 @@ async function decodeWithImageDecoder(bytes: Uint8Array, type: string): Promise<
     const count = track?.frameCount ?? 0;
     if (count === 0) throw new Error("no frames");
 
-    const frames: GifFrame[] = [];
     let width = 0;
     let height = 0;
     for (let i = 0; i < count; i += 1) {
+      throwIfAborted(signal);
       const { image } = await decoder.decode({ frameIndex: i });
       width = image.displayWidth;
       height = image.displayHeight;
       // `duration` is MICROseconds and may be null on a still.
       const delayMs = normaliseDelay(Math.round((image.duration ?? 0) / 1000));
-      frames.push({ bitmap: await createImageBitmap(image), delayMs });
-      image.close();
+      try {
+        frames.push({ bitmap: await createImageBitmap(image), delayMs });
+      } finally {
+        image.close();
+      }
     }
     return { frames, width, height, animated: frames.length > 1 };
+  } catch (e) {
+    // Nobody else holds these yet, so a failure or cancel part-way would leak them.
+    closeFrames(frames);
+    throw e;
   } finally {
     decoder.close?.();
   }
@@ -108,7 +122,7 @@ async function decodeWithImageDecoder(bytes: Uint8Array, type: string): Promise<
  * produces the classic bug where everything but the moving part is
  * transparent. The buffer is therefore reused deliberately.
  */
-async function decodeWithOmggif(bytes: Uint8Array): Promise<DecodedGif> {
+async function decodeWithOmggif(bytes: Uint8Array, signal?: AbortSignal): Promise<DecodedGif> {
   const { GifReader } = await import("omggif");
   const reader = new GifReader(bytes);
   const width = reader.width;
@@ -118,14 +132,20 @@ async function decodeWithOmggif(bytes: Uint8Array): Promise<DecodedGif> {
 
   const rgba = new Uint8ClampedArray(width * height * 4);
   const frames: GifFrame[] = [];
-  for (let i = 0; i < count; i += 1) {
-    reader.decodeAndBlitFrameRGBA(i, rgba);
-    const info = reader.frameInfo(i);
-    // omggif reports `delay` in HUNDREDTHS of a second, as the format stores it.
-    frames.push({
-      bitmap: await createImageBitmap(new ImageData(new Uint8ClampedArray(rgba), width, height)),
-      delayMs: normaliseDelay(info.delay * 10),
-    });
+  try {
+    for (let i = 0; i < count; i += 1) {
+      throwIfAborted(signal);
+      reader.decodeAndBlitFrameRGBA(i, rgba);
+      const info = reader.frameInfo(i);
+      // omggif reports `delay` in HUNDREDTHS of a second, as the format stores it.
+      frames.push({
+        bitmap: await createImageBitmap(new ImageData(new Uint8ClampedArray(rgba), width, height)),
+        delayMs: normaliseDelay(info.delay * 10),
+      });
+    }
+  } catch (e) {
+    closeFrames(frames);
+    throw e;
   }
   return { frames, width, height, animated: frames.length > 1 };
 }
@@ -137,14 +157,15 @@ async function decodeWithOmggif(bytes: Uint8Array): Promise<DecodedGif> {
  * native one THROWS, not merely when it is absent, because a browser may ship
  * `ImageDecoder` and still refuse a particular file.
  */
-export async function decodeAnimation(file: Blob): Promise<DecodedGif> {
+export async function decodeAnimation(file: Blob, signal?: AbortSignal): Promise<DecodedGif> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = file.type || "image/gif";
 
   if (hasImageDecoder()) {
     try {
-      return await decodeWithImageDecoder(bytes, type);
-    } catch {
+      return await decodeWithImageDecoder(bytes, type, signal);
+    } catch (e) {
+      if (isAbortError(e)) throw e;
       // Fall through: a present-but-unhappy decoder is not a reason to fail
       // when a pure-JS reader can still read the file.
     }
@@ -156,7 +177,7 @@ export async function decodeAnimation(file: Blob): Promise<DecodedGif> {
       "This browser cannot decode animated images of this type. Animated GIF works everywhere; animated WebP needs Chrome, Edge or Firefox.",
     );
   }
-  return await decodeWithOmggif(bytes);
+  return await decodeWithOmggif(bytes, signal);
 }
 
 /** Release every bitmap. A 200-frame GIF is a lot of retained memory. */

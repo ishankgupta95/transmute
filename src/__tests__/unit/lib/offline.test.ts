@@ -166,7 +166,7 @@ describe("the shape of the choice", () => {
   */
   it("accounts for every registered tool exactly once", () => {
     expect(TOOLS_WITHOUT_ENGINES + TOOLS_WITH_ENGINES).toBe(tools.length);
-    expect(tools.length).toBe(190);
+    expect(tools.length).toBe(193);
   });
 
   it("splits the engine-needing tools into FFmpeg and everything else", () => {

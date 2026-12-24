@@ -136,6 +136,7 @@ const EXPECTED_CLIENT: Record<string, string> = {
   "sign-pdf": "SignPdfClient",
   "add-image-to-pdf": "AddImageToPdfClient",
   "annotate-pdf": "AnnotatePdfClient",
+  "redact-pdf": "RedactPdfClient",
   "fill-pdf-form": "FillPdfFormClient",
   "flatten-pdf": "FlattenPdfClient",
   "remove-metadata": "RemoveMetadataClient",
@@ -158,6 +159,7 @@ const EXPECTED_CLIENT: Record<string, string> = {
 
   // Video
   "video-to-gif": "VideoToGifClient",
+  "gif-to-mp4": "GifToMp4Client",
   "video-trimmer": "VideoTrimmerClient",
   "mp4-to-mp3": "Mp4ToMp3Client",
   "webm-to-mp4": "WebmToMp4Client",

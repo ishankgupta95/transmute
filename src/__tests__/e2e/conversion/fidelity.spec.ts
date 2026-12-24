@@ -27,6 +27,7 @@ import {
   pdfPageNumbers,
   videoFramesInPage,
 } from "./fidelity";
+import { brightestInBox, differenceOutside, findSecret, pdfCarriedExtras, pdfPageOps, type Raster } from "./pdf-leaks";
 
 /**
  * Self-test for `fidelity.ts`: every content check must PASS on a faithful
@@ -501,5 +502,65 @@ test.describe("content checks catch broken output", () => {
     note("negative messages", {
       reordered: await mustFail("reordered pages", () => expectPdfPages(swapped, [1, 2, 3, 4, 5])),
     });
+  });
+});
+
+/**
+ * `pdf-leaks.ts`: checks that something is GONE. Each is shown a file where it is
+ * not. `redact-pdf.spec.ts` runs them again over a source holding fourteen
+ * secrets, and over the draw-a-rectangle output they exist to reject.
+ */
+test.describe("self-test: the PDF leak checks see what they are looking for", () => {
+  const SECRET = "ZQXPROBE99";
+
+  test("findSecret reads plain, UTF-16 and hex text, inside and outside compressed streams", async () => {
+    const zlib = await import("node:zlib");
+    const wrap = (body: Buffer) =>
+      Buffer.concat([Buffer.from("1 0 obj <</Filter/FlateDecode>>\nstream\n"), zlib.deflateSync(body), Buffer.from("\nendstream endobj")]);
+    const plain = Buffer.from(`(${SECRET}) Tj`);
+    const utf16 = Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(SECRET, "utf16le").swap16()]);
+    const hex = Buffer.from(`<${Buffer.from(SECRET).toString("hex").toUpperCase()}> Tj`);
+    const hex16 = Buffer.from(`<feff${Buffer.from(SECRET, "utf16le").swap16().toString("hex")}>`);
+    for (const [name, body] of Object.entries({ plain, utf16, hex, hex16 })) {
+      expect(findSecret(body, SECRET), `${name}, uncompressed`).not.toEqual([]);
+      expect(findSecret(wrap(body), SECRET), `${name}, compressed`).not.toEqual([]);
+      // The second stream in a file, so the walk cannot stop at the first.
+      expect(findSecret(Buffer.concat([wrap(Buffer.from("nothing")), wrap(body)]), SECRET), `${name}, second stream`).not.toEqual([]);
+    }
+    expect(findSecret(wrap(Buffer.from("nothing here")), SECRET)).toEqual([]);
+  });
+
+  test("the structure and drawing checks report an ordinary PDF", async () => {
+    const { buffer } = await SAMPLES.pdf();
+    expect((await pdfPageOps(buffer)).every((o) => o.text > 0 && o.images === 0)).toBe(true);
+    expect(await pdfCarriedExtras(buffer)).not.toEqual([]);
+  });
+
+  test("the pixel checks catch one lit pixel in a box and one lost word outside it", () => {
+    const raster = (): Raster => ({ width: 200, height: 200, data: new Uint8ClampedArray(200 * 200 * 4).fill(255) });
+    const fill = (r: Raster, x0: number, y0: number, x1: number, y1: number, v: number) => {
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) r.data.fill(v, (y * 200 + x) * 4, (y * 200 + x) * 4 + 3);
+    };
+    const box = { x: 0.25, y: 0.25, width: 0.5, height: 0.25 };
+    const source = raster();
+    fill(source, 20, 150, 60, 160, 0); // a word below the box
+    const good = raster();
+    fill(good, 20, 150, 60, 160, 0);
+    fill(good, 50, 50, 150, 100, 0);
+    expect(brightestInBox(good, box)).toEqual({ all: 0, core: 0 });
+    expect(differenceOutside(source, good, [box])).toMatchObject({ mean: 0, worstTile: 0 });
+
+    const sliver = raster();
+    fill(sliver, 51, 50, 150, 100, 0); // one column short on the left
+    expect(brightestInBox(sliver, box).all).toBe(255);
+    const hole = raster();
+    fill(hole, 50, 50, 150, 100, 0);
+    fill(hole, 100, 75, 101, 76, 255);
+    expect(brightestInBox(hole, box).core).toBe(255);
+
+    const lost = raster();
+    fill(lost, 50, 50, 150, 100, 0); // the word is missing
+    expect(differenceOutside(source, lost, [box]).worstTile).toBeGreaterThan(60);
+    expect(differenceOutside(source, lost, [box]).mean, "a page-wide mean alone barely notices").toBeLessThan(5);
   });
 });

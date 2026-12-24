@@ -101,7 +101,8 @@ export const ENGINE_BUNDLES: readonly EngineBundle[] = [
     // reaches loadLibheif through toDecodableBlob (exif-viewer.ts:81 ->
     // image-convert.ts's decodeHeic), exactly like the five before it. The six
     // new PDF tools beside it need no origin-root binary at all.
-    toolCount: 6,
+    // 7 since heic-to-png landed (2026-12-23).
+    toolCount: 7,
   },
   {
     id: "qpdf",
@@ -202,20 +203,20 @@ export const ENGINE_BUNDLES: readonly EngineBundle[] = [
  * THE SHAPE OF THE CHOICE, and the reason this page leads with it rather than
  * with a list of toggles.
  *
- * 142 of the 190 registered tools reach no origin-root engine binary at all —
+ * 144 of the 193 registered tools reach no origin-root engine binary at all —
  * they are Canvas, Web Audio, WebCodecs, pdf-lib and ordinary bundled
  * JavaScript, and the app shell alone is enough for every one of them. Of the
- * 48 that do need something, 16 are covered by everything-except-FFmpeg
+ * 49 that do need something, 17 are covered by everything-except-FFmpeg
  * together, and the remaining 32 need the 32 MB core.
  *
  * A visitor deciding what to store is entitled to see that shape before they
- * see a download button. `offline.test.ts` pins 133 + 46 to the registry's own
+ * see a download button. `offline.test.ts` pins the two constants to the registry's own
  * length, so a new tool cannot quietly make this paragraph wrong.
  */
-export const TOOLS_WITHOUT_ENGINES = 142;
-export const TOOLS_WITH_ENGINES = 48;
+export const TOOLS_WITHOUT_ENGINES = 144;
+export const TOOLS_WITH_ENGINES = 49;
 export const TOOLS_NEEDING_FFMPEG = 32;
-export const TOOLS_NEEDING_ONLY_SMALL_ENGINES = 16;
+export const TOOLS_NEEDING_ONLY_SMALL_ENGINES = 17;
 
 /**
  * THE TWO SHARES THE PAGE LEADS WITH — COMPUTED, NEVER WRITTEN DOWN.

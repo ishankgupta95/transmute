@@ -1,6 +1,6 @@
 # Transmute
 
-Convert, compress and edit files in your browser. 190 tools for images, PDFs, audio, video and developer data, with no uploads and no accounts.
+Convert, compress and edit files in your browser. 193 tools for images, PDFs, audio, video and developer data, with no uploads and no accounts.
 
 **[transmute.tools](https://transmute.tools)**
 
@@ -14,10 +14,10 @@ Most online converters send your file to a server first. Transmute has no server
 
 | Category | Tools | Examples |
 | :-- | --: | :-- |
-| [Image](https://transmute.tools/image-tools) | 56 | Convert, HEIC to JPG, crop, compress |
+| [Image](https://transmute.tools/image-tools) | 57 | Convert, HEIC to JPG, crop, compress |
 | [Developer](https://transmute.tools/developer-tools) | 56 | Format, diff, hash and convert data |
-| [PDF](https://transmute.tools/pdf-tools) | 37 | Merge, split, rotate, reorder, compress |
-| [Video](https://transmute.tools/video-tools) | 23 | Compress, convert, make GIFs |
+| [PDF](https://transmute.tools/pdf-tools) | 38 | Merge, split, rotate, reorder, compress |
+| [Video](https://transmute.tools/video-tools) | 24 | Compress, convert, make GIFs |
 | [Audio](https://transmute.tools/audio-tools) | 18 | Convert, merge, encode MP3 |
 
 You can also save the engines to your device and [use them offline](https://transmute.tools/offline-access).

@@ -130,17 +130,16 @@ export const categories: Category[] = [
     shortName: "Video",
     // FFmpeg does the stream copies (trim, the container tools, mute, rotate)
     // and the audio extraction; WebCodecs does the two real encodes
-    // (compress-video, webm-to-mp4). Both names are load-bearing.
+    // (compress-video, webm-to-mp4) and gif-to-mp4. Both names are load-bearing.
     engine: "FFMPEG · WEBCODECS",
     // The FFmpeg core is a ~31 MB first-use fetch and most of this category
     // needs it; screen-recorder and the WebCodecs encodes fetch nothing.
     download: "0–31 MB",
     // MKV and AVI joined when the container tools shipped; every chip here is
-    // a format some video page's DropZone actually accepts. GIF was not one —
-    // video-to-gif WRITES a GIF and reads .mp4/.webm/.mov, and no video tool
-    // on the site accepts .gif — so under this strip's "I HAVE A…" heading it
-    // was the one chip that pointed nowhere.
-    formats: ["MP4", "MOV", "MKV", "AVI", "WEBM", "M4V"],
+    // a format some video page's DropZone actually accepts. GIF was left out
+    // while nothing here read one (video-to-gif only WRITES it) and joined on
+    // 2026-12-23 with /gif-to-mp4, which does.
+    formats: ["MP4", "MOV", "MKV", "AVI", "WEBM", "M4V", "GIF"],
   },
   {
     name: "Developer Tools",

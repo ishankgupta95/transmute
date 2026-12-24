@@ -282,7 +282,11 @@ export function OcrPdfUI() {
             The same PDF, with invisible text laid over each page so it can be searched, selected
             and copied. Reading order runs down the page, so columns come out one after another,
             and a table loses its rows and columns. The file grows a little. Nothing is removed —
-            this is not redaction.
+            this is not redaction. To black something out, use{" "}
+            <Link href="/redact-pdf" className="text-accent hover:text-accent-hover">
+              Redact PDF
+            </Link>
+            .
           </span>
         </ToolAsideSection>
       </ToolAside>

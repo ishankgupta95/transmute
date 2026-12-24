@@ -24,7 +24,7 @@ export type ToolType =
     the other takes pasted text, which is a different surface end to end.
     The seven format fills that landed in the same batch are NOT here:
     `tiff-to-png`, `avif-to-png`, `avif-to-webp`, `bmp-to-png`, `svg-to-jpg`,
-    `svg-to-webp` and `heic-to-webp` all mount `ImageConverterUI` on
+    `svg-to-webp` and `heic-to-webp` (and `heic-to-png`, added later) all mount `ImageConverterUI` on
     `image-convert`, the way `svg-to-png` and `avif-to-jpg` already do, so
     they add pages without adding a type.
   */
@@ -101,6 +101,7 @@ export type ToolType =
   | "sign-pdf"
   | "add-image-to-pdf"
   | "annotate-pdf"
+  | "redact-pdf"
   | "fill-pdf-form"
   | "flatten-pdf"
   | "remove-metadata"
@@ -134,6 +135,7 @@ export type ToolType =
   | "remove-silence"
   | "audio-recorder"
   | "video-to-gif"
+  | "gif-to-mp4"
   | "video-trimmer"
   | "mp4-to-mp3"
   | "webm-to-mp4"
@@ -322,6 +324,20 @@ export const tools: Tool[] = [
     acceptFormats: ".heic,.heif",
     sourceFormat: "heic",
     targetFormat: "webp",
+  },
+  {
+    name: "HEIC to PNG",
+    slug: "heic-to-png",
+    category: "image-tools",
+    toolType: "image-convert",
+    description: "Convert iPhone HEIC photos to PNG in your browser. Keeps transparency and adds no second lossy pass, though the files are usually much larger.",
+    hubLine: "No second lossy pass, and a much bigger file.",
+    keywords: ["heic to png", "heif to png", "convert heic to png", "iphone photo to png", "heic to png transparent"],
+    h1: "Convert HEIC to PNG Online — Free, No Upload",
+    subtitle: "Turn iPhone HEIC photos into PNG, keeping transparency and adding no further compression loss.",
+    acceptFormats: ".heic,.heif",
+    sourceFormat: "heic",
+    targetFormat: "png",
   },
   {
     name: "WebP to JPG",
@@ -869,7 +885,7 @@ export const tools: Tool[] = [
     slug: "pixelate-image",
     category: "image-tools",
     toolType: "pixelate-image",
-    description: "Pixelate a whole image or just one region of it in your browser. Drag to pick the area, choose a block size, and save as PNG, JPG or WebP.",
+    description: "Pixelate an image or one region of it, or cover that region in a solid colour. Drag to pick the area and save as PNG, JPG or WebP. Nothing is uploaded.",
     hubLine: "Cover one region in blocks — or the whole picture.",
     keywords: ["pixelate image", "pixelate part of a photo", "pixelate face in photo", "censor image online", "free pixelate tool"],
     h1: "Pixelate an Image, or Just One Region of It",
@@ -2241,6 +2257,22 @@ export const tools: Tool[] = [
     acceptFormats: ".mp4,.webm,.mov",
   },
   {
+    name: "GIF to MP4",
+    slug: "gif-to-mp4",
+    category: "video-tools",
+    toolType: "gif-to-mp4",
+    description:
+      "Convert an animated GIF to an MP4 video in your browser. Every frame keeps its own timing, and the video is usually far smaller. Nothing is uploaded.",
+    hubLine: "Usually far smaller, with the same frame timing.",
+    keywords: ["gif to mp4", "convert gif to mp4", "gif to video", "animated gif to mp4", "gif to video converter"],
+    h1: "Convert GIF to MP4 Online — Free, No Upload",
+    subtitle:
+      "Turn an animated GIF into an H.264 video that keeps every frame's own timing. The file is usually much smaller.",
+    acceptFormats: ".gif",
+    practicalLimitNote:
+      "Nothing is enforced, but every frame is held decoded in memory at once, so a long GIF at full size can exhaust the tab before it finishes.",
+  },
+  {
     name: "Video Trimmer",
     slug: "video-trimmer",
     category: "video-tools",
@@ -3092,6 +3124,22 @@ export const tools: Tool[] = [
     subtitle: "Place highlight blocks, outline boxes and text notes on one page, then download the marked PDF.",
   },
   {
+    name: "Redact PDF",
+    slug: "redact-pdf",
+    category: "pdf-tools",
+    toolType: "redact-pdf",
+    acceptFormats: ".pdf",
+    description:
+      "Black out parts of a PDF so they are really gone. Every page is rebuilt as a picture, with no hidden text left under the boxes. Nothing is uploaded.",
+    hubLine: "Blacks out for real — pages become pictures.",
+    keywords: ["redact pdf", "black out text in pdf", "pdf redaction", "censor pdf", "remove sensitive information from pdf"],
+    h1: "Redact a PDF — Black Out Text for Real",
+    subtitle:
+      "Draw boxes over what must go. Every page is rebuilt as a picture, so nothing is left underneath to copy.",
+    practicalLimitNote:
+      "Nothing is enforced, but every page is turned into a picture one at a time and the finished file is held in memory, so a very long document at 300 DPI can exhaust the tab.",
+  },
+  {
     name: "Fill PDF Form",
     slug: "fill-pdf-form",
     category: "pdf-tools",
@@ -3363,6 +3411,7 @@ const CONVERTER_TOOL_TYPES = new Set<ToolType>([
   "audio-convert",
   "extract-audio",
   "video-to-gif",
+  "gif-to-mp4",
   "mp4-to-mp3",
   "webm-to-mp4",
   // The six container tools. `mute-video` and `rotate-video` deliberately stay

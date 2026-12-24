@@ -322,6 +322,16 @@ export function ImageConverterUI({
           </ToolControlGroup>
         )}
 
+        {/* What this pair cannot do, on the page itself rather than in the FAQ. */}
+        {sourceFormat === "heic" && targetFormat === "png" && (
+          <ToolAsideSection label="WHAT TO EXPECT">
+            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              PNG keeps transparency and adds no second round of lossy compression. It cannot bring
+              back detail the HEIC already lost, and the file is usually much larger than the HEIC.
+            </span>
+          </ToolAsideSection>
+        )}
+
         {/* Engine facts — true of image-convert.ts for this target format. */}
         <ToolAdvanced
           rows={[

@@ -32,6 +32,7 @@
  *   node scripts/generate-test-fixtures.mjs --avif           only sample.avif
  *   node scripts/generate-test-fixtures.mjs --surround       only sample-video-51.mp4
  *   node scripts/generate-test-fixtures.mjs --heic           only the two HEICs
+ *   node scripts/generate-test-fixtures.mjs --heic-extra     the transparent and the detailed HEIC
  *
  * The narrow ones exist because a full run REPLACES every fixture, and several
  * specs pin exact bytes of one — `pdf-recompress.spec.ts` asserts
@@ -1383,6 +1384,70 @@ writeBanded(CommandLine.arguments[3], 120, 60, orientation: 6)
 }
 
 /**
+ * `--heic-extra`: write `sample-transparent.heic` and `sample-detail.heic`.
+ *
+ * The second is `sample-photo.jpg` re-encoded by macOS `sips`, so a conversion
+ * can be compared with a picture that has STRUCTURE. The `--heic` fixtures are
+ * flat fills, which look identical flipped, shifted or mirrored.
+ *
+ * The first is a REAL HEIC with a real alpha plane. HEIF stores transparency as a second,
+ * auxiliary `hvc1` item (`urn:mpeg:hevc:2015:auxid:1`) beside the picture, and
+ * ImageIO writes one when it is handed a CGImage with an alpha channel. Its own
+ * flag, not a fourth file in `--heic`, so that adding it did not mean
+ * re-encoding the three fixtures other specs already read.
+ *
+ * 120x80, three vertical bands: opaque orange, the same orange at half alpha,
+ * and fully transparent.
+ */
+async function heicExtraOnly() {
+  if (process.platform !== "darwin") {
+    throw new Error("The extra HEIC fixtures need macOS ImageIO. Skip --heic-extra elsewhere.");
+  }
+  const dir = await mkdtemp(path.join(os.tmpdir(), "transmute-heic-alpha-"));
+  try {
+    const swift = path.join(dir, "alpha.swift");
+    const out = path.join(dir, "transparent.heic");
+    await writeFile(
+      swift,
+      `import Foundation
+import ImageIO
+import CoreGraphics
+import UniformTypeIdentifiers
+let ctx = CGContext(data: nil, width: 120, height: 80, bitsPerComponent: 8, bytesPerRow: 0,
+                    space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+ctx.clear(CGRect(x: 0, y: 0, width: 120, height: 80))
+for (i, a) in [CGFloat(1), CGFloat(0.5)].enumerated() {
+    ctx.setFillColor(CGColor(srgbRed: 0.8, green: 0.4, blue: 0.2, alpha: a))
+    ctx.fill(CGRect(x: i * 40, y: 0, width: 40, height: 80))
+}
+guard let dest = CGImageDestinationCreateWithURL(
+    URL(fileURLWithPath: CommandLine.arguments[1]) as CFURL,
+    UTType.heic.identifier as CFString, 1, nil) else { exit(2) }
+CGImageDestinationAddImage(dest, ctx.makeImage()!, nil)
+if !CGImageDestinationFinalize(dest) { exit(3) }
+`,
+    );
+    await promisify(execFile)("swift", [swift, out]);
+    const bytes = await readFile(out);
+    if (!bytes.includes("auxid:1")) {
+      throw new Error("ImageIO wrote no alpha auxiliary item — this fixture would prove nothing");
+    }
+    const detail = path.join(dir, "detail.heic");
+    await promisify(execFile)("sips", [
+      "-s", "format", "heic", "-s", "formatOptions", "85",
+      path.join(OUT_DIR, "sample-photo.jpg"), "--out", detail,
+    ]);
+    await writeFixtures({
+      "sample-transparent.heic": bytes,
+      "sample-detail.heic": await readFile(detail),
+    });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+/**
  * `--avif`: write `sample.avif` and nothing else.
  *
  * Every other still-image fixture in this file is encoded by Chromium, and
@@ -1559,6 +1624,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else if (process.argv.includes("--heic")) {
     await mkdir(OUT_DIR, { recursive: true });
     await heicOnly();
+  } else if (process.argv.includes("--heic-extra")) {
+    await mkdir(OUT_DIR, { recursive: true });
+    await heicExtraOnly();
   } else if (process.argv.includes("--surround")) {
     await mkdir(OUT_DIR, { recursive: true });
     await surroundOnly();

@@ -55,7 +55,13 @@ export type ImageEditOptions =
       position: "top-left" | "top-right" | "bottom-left" | "bottom-right" | "center" | "tile";
       rotationDeg: number; // -90..90
     }
-  | { kind: "pixelate"; region: EditRect | null; blockSize: number }
+  | {
+      kind: "pixelate";
+      region: EditRect | null;
+      blockSize: number;
+      /** `#rrggbb`: cover the region in this one opaque colour instead of blocks. */
+      solid?: string;
+    }
   | { kind: "crop-circle"; /** null = the largest inscribed circle */ region: EditRect | null }
   | { kind: "border"; top: number; right: number; bottom: number; left: number; colour: string }
   | { kind: "split"; rows: number; cols: number }

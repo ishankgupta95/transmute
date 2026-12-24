@@ -1,6 +1,7 @@
 import { Muxer, ArrayBufferTarget } from "mp4-muxer";
 import type { ProcessedResult, ProcessingContext } from "@/hooks/useFileProcessor";
 import { throwIfAborted } from "@/lib/utils/abort";
+import { WEBCODECS_MP4_METADATA_MESSAGE } from "@/lib/utils/webcodecs-support";
 import {
   createVideo,
   waitForReady,
@@ -96,24 +97,7 @@ const HEIGHT_LADDER: readonly { minBitrate: number; height: number }[] = [
  */
 const NEVER_INFLATE_SHARE = 0.9;
 
-/**
- * The MP4 an H.264 encoder cannot write here, in one sentence.
- *
- * A WebCodecs encoder is supposed to hand the codec description back on the
- * metadata of its FIRST chunk. mp4-muxer keeps that as `track.info.decoderConfig`
- * and reaches straight into `.colorSpace`, so an encoder that omits it does not
- * produce a diagnosable failure — it produces the raw library exception
- * "null is not an object (evaluating 'track.info.decoderConfig.colorSpace')",
- * which is what Safari users were shown as their error message. WebKit encodes
- * the frames fine; it is the description it does not return.
- *
- * Exported so `CompressVideoUI` can print the SAME sentence from its
- * pre-flight probe — the page and the post-click error must never disagree,
- * which is the rule `WEBCODECS_UNSUPPORTED_MESSAGE` already keeps for the
- * missing-encoder case.
- */
-export const WEBCODECS_MP4_METADATA_MESSAGE =
-  "This browser can't write the compressed MP4 — its video encoder doesn't return the H.264 codec description the container needs. Please use Chrome or Edge.";
+export { WEBCODECS_MP4_METADATA_MESSAGE };
 
 /**
  * The missing-AAC-encoder sentence, shared by `assertAacEncodable` and the

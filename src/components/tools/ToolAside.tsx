@@ -122,7 +122,8 @@ export function ToolAsideSection({
 }
 
 interface ToolChoiceProps<T extends string | number> {
-  options: readonly { value: T; label: string }[];
+  /** `name` is the full accessible name, for a chip whose label another button also has. */
+  options: readonly { value: T; label: string; name?: string }[];
   value: T;
   onChange: (value: T) => void;
   /** Accessible name for the group — required, the chips alone are ambiguous. */
@@ -152,6 +153,7 @@ export function ToolChoice<T extends string | number>({
           type="button"
           disabled={disabled}
           onClick={() => onChange(o.value)}
+          aria-label={o.name}
           aria-pressed={o.value === value}
           className={cn(
             chipClass(

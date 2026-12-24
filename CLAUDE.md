@@ -40,7 +40,7 @@ is no WebKit/Safari run. Comments in specs describing WebKit measurements are hi
 - Heavy WASM usage: FFmpeg.wasm (video/audio), WebCodecs (H.264 encoding). PDF is pure JS — there is no PDF WASM engine any more.
 
 ### Key directories
-- `src/data/tools.ts` — Central registry of 190 tool definitions (slug, metadata, category).
+- `src/data/tools.ts` — Central registry of 193 tool definitions (slug, metadata, category).
   **Client-reachable**: `CommandPalette` is in the global layout and imports it, so this
   module ships on every route. Keep it to fields the client actually reads.
 - `src/data/tool-copy.ts` — The server-only half of each entry: `aboutText`, `relatedTools`,

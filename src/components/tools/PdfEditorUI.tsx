@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
+import Link from "next/link";
 import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
@@ -1860,9 +1861,11 @@ export function PdfEditorUI() {
           <span className={HINT_CLASS}>
             <strong>Whiteout is not redaction.</strong> It paints an opaque rectangle over the
             page. The text underneath is still in the file, still selectable and still copyable by
-            anything that reads the content stream. This site ships no redaction tool, because no
-            honest permissive client-side one exists — if the point is that nobody can ever
-            recover it, do not use this.
+            anything that reads the content stream. If nobody may ever recover it, use{" "}
+            <Link href="/redact-pdf" className="text-accent hover:text-accent-hover">
+              Redact PDF
+            </Link>{" "}
+            instead, which rebuilds every page as a picture.
           </span>
           <span className={HINT_CLASS}>
             <strong>The marks are painted into the page.</strong> They are drawn into the page&apos;s

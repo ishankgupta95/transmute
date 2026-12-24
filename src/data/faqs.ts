@@ -952,7 +952,12 @@ export const faqs: ToolFAQs = {
     {
       question: "Can pixelation be reversed?",
       answer:
-        "Not from the pixels alone — the original detail is not stored anywhere in the file. That is not the same as being safe. When the covered content comes from a small, known set — a six-digit code, a number plate, a date — someone can re-render every candidate at the same block size and compare it against your blocks, and pixelation has been undone that way. For anything that must stay secret, crop it out rather than pixelate it.",
+        "Not from the pixels alone — the original detail is not stored anywhere in the file. That is not the same as being safe. When the covered content comes from a small, known set — a six-digit code, a number plate, a date — someone can re-render every candidate at the same block size and compare it against your blocks, and pixelation has been undone that way. For anything that must stay secret, choose Solid or crop it out rather than pixelate it.",
+    },
+    {
+      question: "When should I choose Solid instead of Pixelate?",
+      answer:
+        "For text, numbers, codes and number plates. Solid replaces every pixel in the region with one colour, black unless you change it, so nothing of what was there is in the new file. It covers only the region you set, so check the rest of the picture for the same details, and share the new file rather than the original.",
     },
     {
       question: "Does this pixelate the whole image or just part of it?",
@@ -1651,6 +1656,28 @@ export const faqs: ToolFAQs = {
       question: "Can a malicious SVG do anything when I drop it here?",
       answer:
         "No. The drawing is rasterized by handing the file to an image element rather than by inlining its markup into this page — and an SVG loaded that way is sandboxed by the browser: its scripts do not run and the external resources it references are not fetched. The file is also never uploaded anywhere; the whole conversion happens in your own browser.",
+    },
+  ],
+  "heic-to-png": [
+    {
+      question: "Why is the PNG so much bigger than the HEIC?",
+      answer:
+        "Because the two formats solve different problems. HEIC throws away detail you are unlikely to notice and packs the rest very tightly. PNG keeps every pixel exactly, which costs a great deal of space on a photograph. Several times the original size is normal and is not a fault. If size matters more than avoiding another lossy pass, use HEIC to JPG or HEIC to WebP instead.",
+    },
+    {
+      question: "Does converting to PNG improve the quality of my photo?",
+      answer:
+        "No. It stops the quality dropping any further, which is not the same thing. The HEIC was normally compressed with loss when the photo was taken, and no format can bring that detail back. PNG only makes sure this conversion does not take a second bite.",
+    },
+    {
+      question: "Is transparency kept?",
+      answer:
+        "Yes. If the HEIC has transparent or partly transparent areas, the PNG has them too. Most camera photos have none, so for those there is simply nothing to keep.",
+    },
+    {
+      question: "What happens if a HEIC holds more than one picture?",
+      answer:
+        "The picture the file marks as primary is exported, and the page tells you how many were in the file. A Live Photo's motion is stored in a separate video file on the phone, so it is never part of the HEIC you drop here.",
     },
   ],
   "heic-to-webp": [
@@ -2825,7 +2852,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Does cropping delete the content outside the frame?",
       answer:
-        "No — and this is the one thing worth understanding before cropping anything sensitive. Cropping rewrites the page rectangles so a reader draws less of the page. Everything outside the frame is still in the file, and any tool that widens those rectangles back out gets it back. Cropping is not redaction, and this site has no redaction tool.",
+        "No — and this is the one thing worth understanding before cropping anything sensitive. Cropping rewrites the page rectangles so a reader draws less of the page. Everything outside the frame is still in the file, and any tool that widens those rectangles back out gets it back. Cropping is not redaction. To remove something for good, use Redact PDF, which rebuilds every page as a picture with your boxes painted in.",
     },
     {
       // "keeps whatever of the frame fits" was only true of the PARTIAL
@@ -3469,6 +3496,33 @@ export const faqs: ToolFAQs = {
       question: "Is there a duration limit?",
       answer:
         "No hard limit, but GIFs longer than 10-15 seconds become very large. For longer clips, consider keeping the video format and using lower resolution.",
+    },
+  ],
+  "gif-to-mp4": [
+    {
+      question: "Will the MP4 loop like the GIF does?",
+      answer:
+        "Not by itself. A GIF can store “repeat forever”, but an MP4 has no such setting that players follow. Turn on repeat in your player or site, or choose 2 to 10 loops here, which repeats the animation inside the file and makes the video longer.",
+    },
+    {
+      question: "Why would the MP4 be larger than my GIF?",
+      answer:
+        "It is unusual, but it happens with GIFs that are very small, very short or made of a few flat colours, because those are already compact. Extra loops add to the size too. The page shows both sizes and tells you when the MP4 came out larger, so you can keep the GIF.",
+    },
+    {
+      question: "What happens to a transparent GIF?",
+      answer:
+        "The MP4 written here cannot hold transparency, so see-through areas are filled with a background colour. It is white unless you choose another one. Pick the colour of the page or slide the video will sit on.",
+    },
+    {
+      question: "Does the conversion change the speed or drop frames?",
+      answer:
+        "No. Each frame keeps the delay stored in the GIF, including uneven ones. The one exception is a delay below 20 ms, which browsers show as 100 ms, so the video uses 100 ms too and plays at the speed you are used to seeing.",
+    },
+    {
+      question: "Can I convert a GIF that does not move?",
+      answer:
+        "No. A GIF with one frame has nothing to play, so the tool stops and says so. Use Image Compressor to save it as a JPG or WebP, or Image Resizer to save it as a PNG.",
     },
   ],
   "video-trimmer": [
@@ -5062,6 +5116,33 @@ export const faqs: ToolFAQs = {
         "Yes — set LAYER to Under content and the image is drawn before the page's own content, so text and pictures on the page cover it. One caveat: if the page already paints a filled background, that background is part of its content and will hide the image completely. Over content is the default, and is always visible.",
     },
   ],
+  "redact-pdf": [
+    {
+      question: "Is the text under the black boxes really gone?",
+      answer:
+        "Yes. The boxes are painted into a picture of the page, and the new PDF is built from those pictures alone. No part of the original file is copied into it, so there is no text under a box to select, search or extract. What you did not cover is still visible, so check every page.",
+    },
+    {
+      question: "Why can I no longer select or search the text?",
+      answer:
+        "Because every page is now a picture, including pages with no boxes. A page you did not mark can still hold the same information in hidden text, links or form fields, so all of them are rebuilt. If you need the remaining text to be searchable, run the finished file through OCR PDF, which reads only what is still visible.",
+    },
+    {
+      question: "What else is removed besides what I cover?",
+      answer:
+        "Everything that is not visible on the page: document details such as the author and title, comments, links, form fields, bookmarks, attachments, scripts and hidden layers. The file name is kept with “-redacted” added, so rename the file if the name itself gives something away.",
+    },
+    {
+      question: "Is my original PDF changed?",
+      answer:
+        "No. The original stays on your device exactly as it was, with everything still in it. Share only the new file, and be careful not to send the original by mistake.",
+    },
+    {
+      question: "Can I redact a password-protected PDF?",
+      answer:
+        "Not while it needs a password to open. Run it through Unlock PDF first with a password you know, then bring the unlocked copy here.",
+    },
+  ],
   "annotate-pdf": [
     {
       question: "Does this highlight text, or just draw a rectangle over it?",
@@ -5179,7 +5260,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Does whiteout actually remove what is underneath?",
       answer:
-        "No. Whiteout paints an opaque white rectangle over the page, and that is all it does. The text underneath is still in the file, still selectable and still copyable by anything that reads the content stream \u2014 select-all-and-copy in almost any reader brings it straight back. This is not redaction, and this site deliberately ships no redaction tool, because no honest permissive client-side one exists. If the point is that nobody can ever recover what was there, do not use this.",
+        "No. Whiteout paints an opaque white rectangle over the page, and that is all it does. The text underneath is still in the file, still selectable and still copyable by anything that reads the content stream \u2014 select-all-and-copy in almost any reader brings it straight back. This is not redaction. If nobody may ever recover what was there, use Redact PDF instead, which rebuilds every page as a picture with your boxes painted in.",
     },
     {
       question: "Can a reader delete the marks I add, or reply to them?",

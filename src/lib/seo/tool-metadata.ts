@@ -16,7 +16,8 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
   // ── Image ────────────────────────────────────────────────────────
   "image-convert": [
     "Upload your image by dragging it into the drop zone or clicking to browse.",
-    "Adjust the quality slider to balance file size and visual fidelity (optional).",
+    // PNG targets render no quality slider, so the step says which ones do.
+    "For JPG or WebP output, adjust the quality slider if you want a smaller file. PNG output is lossless, so it has no slider. Then click Convert.",
     "Click Download to save your converted image.",
   ],
   "image-compress": [
@@ -123,8 +124,8 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
   ],
   "pixelate-image": [
     "Drop an image into the drop zone, then drag on the preview to select the region to cover — or leave it alone to pixelate the whole image.",
-    "Set Block size, and type exact numbers into the X, Y, Width and Height fields if you need them.",
-    "Choose PNG, JPG or WEBP, click Pixelate, then click Download to save the file.",
+    "Set Block size, or switch Cover style to Solid for text, numbers and codes. Type exact numbers into the X, Y, Width and Height fields if you need them.",
+    "Choose PNG, JPG or WEBP, click Pixelate (Cover region in Solid), then click Download to save the file.",
   ],
   "crop-circle": [
     "Drop an image onto the upload area — JPG, PNG, WebP, AVIF, BMP and GIF are accepted, and nothing leaves this tab.",
@@ -371,6 +372,11 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
     "Drag on the page preview to move the image, or type exact percentages into the X and Y fields, and set its width, opacity and turn.",
     "Press Place image, then download the new PDF.",
   ],
+  "redact-pdf": [
+    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drag on the page to cover what must go, or click Add box and place it with the arrow keys. Click Next page to cover other pages.",
+    "Click Redact PDF, look through every page of the finished file, then click Download.",
+  ],
   "annotate-pdf": [
     "Drop your PDF in and set the page number you want to mark.",
     "Click Add highlight, Add box or Add note, then drag on the page to place the mark — or type its position into the X and Y fields beside it.",
@@ -487,6 +493,11 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
     "Upload your video by dragging it into the drop zone or clicking to browse.",
     "Choose the start time, duration, frame rate, and resolution for the GIF.",
     "Click Download to save your animated GIF.",
+  ],
+  "gif-to-mp4": [
+    "Upload your animated GIF by dragging it into the drop zone or clicking to browse.",
+    "Choose how many Loops to write and a Background colour for transparent areas, then click Convert to MP4.",
+    "Play the result, compare the two sizes, then click Download to save the MP4.",
   ],
   "video-trimmer": [
     "Upload your video by dragging it into the drop zone or clicking to browse.",

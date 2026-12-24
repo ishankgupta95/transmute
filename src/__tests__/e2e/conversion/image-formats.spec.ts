@@ -13,6 +13,7 @@ import {
   toolError,
   watchEngineRequests,
 } from "./support";
+import { compareImages, expectSameImage } from "./fidelity";
 import { assertJpeg, assertPng, assertWebp } from "./validators";
 
 /**
@@ -612,6 +613,92 @@ test.describe("registry-only format fills — real output", () => {
       [dominant(first), dominant(middle), dominant(last)],
       "the bands must read red-green-blue down the rotated picture",
     ).toEqual(["r", "g", "b"]);
+  });
+
+  /* ── heic-to-png ──────────────────────────────────────────────────────── */
+
+  const heicToPng = async (page: Page, name: string) => {
+    await page.goto("/heic-to-png");
+    await uploadFixture(page, await sample(name, "image/heic"));
+    await primaryAction(page, /^Convert$/).click();
+    const dl = downloadAffordance(page);
+    await expect(dl, `conversion failed: ${await toolError(page)}`).toBeVisible();
+    const out = await captureDownload(page, dl);
+    // The container, not the name: a canvas that cannot write a type says PNG.
+    expect(out.name).toBe(name.replace(".heic", ".png"));
+    expect(out.bytes.subarray(0, 8).toString("hex"), "PNG signature").toBe("89504e470d0a1a0a");
+    return out.bytes;
+  };
+
+  test("heic-to-png writes a PNG whose picture matches the photo the HEIC was made from", async ({
+    page,
+  }) => {
+    // sample-detail.heic is sample-photo.jpg through macOS `sips`, so the JPEG
+    // is an independent reference for what the HEVC decode should look like.
+    const bytes = await heicToPng(page, "sample-detail.heic");
+    const jpg = await sample("sample-photo.jpg", "image/jpeg");
+    const diff = await compareImages(
+      page,
+      { bytes: jpg.buffer, mime: "image/jpeg" },
+      { bytes, mime: "image/png" },
+    );
+    expect(diff.output).toEqual(await probeImageInPage(page, jpg.buffer, "image/jpeg"));
+    expectSameImage(diff, { label: "heic-to-png" });
+  });
+
+  test("heic-to-png exports the primary picture of a burst", async ({ page }) => {
+    const bytes = await heicToPng(page, "sample-burst.heic");
+    expect(await probeImageInPage(page, bytes, "image/png")).toEqual({ width: 64, height: 48 });
+    const [centre] = await pixelsInPage(page, bytes, "image/png", [[32, 24]]);
+    expectRgb(centre, [0, 166, 66], 12, "primary (green) burst frame");
+    await expect(
+      page.locator("[data-tool-surface]").getByText(/This HEIC holds 3 images/),
+    ).toBeVisible();
+  });
+
+  test("heic-to-png turns a sideways phone photo upright", async ({ page }) => {
+    const bytes = await heicToPng(page, "sample-rotated.heic");
+    expect(await probeImageInPage(page, bytes, "image/png")).toEqual({ width: 60, height: 120 });
+    const bands = await pixelsInPage(page, bytes, "image/png", [[30, 20], [30, 60], [30, 100]]);
+    const dominant = (px: number[]) => ["r", "g", "b"][px.indexOf(Math.max(px[0], px[1], px[2]))];
+    expect(bands.map(dominant)).toEqual(["r", "g", "b"]);
+  });
+
+  test("heic-to-png keeps a real HEIC's alpha plane, opaque through clear", async ({ page }) => {
+    /*
+      End to end on a genuine file: ImageIO wrote the alpha as an auxiliary
+      HEVC item, libheif decodes it, and the PNG has to carry it. Three bands,
+      so neither "all opaque" nor "all clear" can pass.
+    */
+    const bytes = await heicToPng(page, "sample-transparent.heic");
+    expect(await probeImageInPage(page, bytes, "image/png")).toEqual({ width: 120, height: 80 });
+    const [solid, half, clear] = await pixelsInPage(page, bytes, "image/png", [
+      [20, 40],
+      [60, 40],
+      [100, 40],
+    ]);
+    expectRgb(solid, [204, 102, 51], 14, "opaque band");
+    expect(solid[3]).toBe(255);
+    expect(Math.abs(half[3] - 128), `half-transparent band alpha ${half[3]}`).toBeLessThanOrEqual(6);
+    expectRgb([half[0], half[1], half[2], 255], [204, 102, 51], 16, "half-transparent band colour");
+    expect(clear[3], "the clear band must stay clear").toBe(0);
+  });
+
+  test("heic-to-png converts a batch like heic-to-jpg and offers one ZIP", async ({ page }) => {
+    await page.goto("/heic-to-png");
+    const files = await Promise.all(
+      ["sample-photo.heic", "sample-burst.heic"].map((n) => sample(n, "image/heic")),
+    );
+    await page.locator('input[type="file"]').first().setInputFiles(files);
+    await primaryAction(page, /^Convert$/).click();
+    const zipButton = page.getByRole("button", { name: "Download all (ZIP)" }).first();
+    await expect(zipButton, `conversion failed: ${await toolError(page)}`).toBeVisible();
+    const { bytes } = await captureDownload(page, zipButton);
+    const { default: JSZip } = await import("jszip");
+    const zip = await JSZip.loadAsync(bytes);
+    expect(Object.keys(zip.files).sort()).toEqual(["sample-burst.png", "sample-photo.png"]);
+    const photo = Buffer.from(await zip.file("sample-photo.png")!.async("uint8array"));
+    expect(await probeImageInPage(page, photo, "image/png")).toEqual({ width: 800, height: 600 });
   });
 
   test("heic-to-webp refuses a file that isn't HEIC", async ({ page }) => {

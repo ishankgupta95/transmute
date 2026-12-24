@@ -5,6 +5,7 @@ import type { Tool } from "@/data/tools";
 import type { VideoContainer } from "@/lib/tools/video-remux";
 
 const VideoToGifUI = dynamic(() => import("./VideoToGifUI").then((m) => ({ default: m.VideoToGifUI })), { ssr: false });
+const GifToMp4UI = dynamic(() => import("./GifToMp4UI").then((m) => ({ default: m.GifToMp4UI })), { ssr: false });
 const VideoTrimmerUI = dynamic(() => import("./VideoTrimmerUI").then((m) => ({ default: m.VideoTrimmerUI })), { ssr: false });
 const Mp4ToMp3UI = dynamic(() => import("./Mp4ToMp3UI").then((m) => ({ default: m.Mp4ToMp3UI })), { ssr: false });
 const WebmToMp4UI = dynamic(() => import("./WebmToMp4UI").then((m) => ({ default: m.WebmToMp4UI })), { ssr: false });
@@ -53,6 +54,10 @@ function remuxTarget(tool: Tool): VideoContainer {
 
 export function VideoToGifClient() {
   return <VideoToGifUI />;
+}
+
+export function GifToMp4Client() {
+  return <GifToMp4UI />;
 }
 
 export function VideoTrimmerClient() {

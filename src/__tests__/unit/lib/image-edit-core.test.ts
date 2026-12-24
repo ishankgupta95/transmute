@@ -13,6 +13,7 @@ import {
   MAX_SPLIT_COLS,
   MAX_SPLIT_ROWS,
   needsOpaqueFill,
+  solidColour,
 } from "@/lib/tools/image-edit-core";
 import type { EditRect, ImageEditOptions } from "@/lib/workers/image-protocol";
 
@@ -189,6 +190,58 @@ describe("border", () => {
         colour: "#000000",
       }),
     ).toEqual({ width: 100, height: 100 });
+  });
+});
+
+describe("solid cover", () => {
+  type Fill = { args: number[]; style: unknown; alpha: unknown; op: unknown };
+  function run(srcW: number, srcH: number, region: EditRect | null, solid: string) {
+    const edit: ImageEditOptions = { kind: "pixelate", region, blockSize: 16, solid };
+    const [plan] = editOutputPlan(srcW, srcH, edit);
+    const fills: Fill[] = [];
+    const images: number[][] = [];
+    const ctx = {
+      canvas: { width: plan.width, height: plan.height },
+      fillStyle: "" as unknown,
+      globalAlpha: 0.5 as unknown,
+      globalCompositeOperation: "multiply" as unknown,
+      save: () => undefined,
+      restore: () => undefined,
+      drawImage: (_: unknown, ...args: number[]) => images.push(args),
+      fillRect(...args: number[]) {
+        fills.push({ args, style: this.fillStyle, alpha: this.globalAlpha, op: this.globalCompositeOperation });
+      },
+    };
+    const source = { width: srcW, height: srcH } as unknown as CanvasImageSource & { width: number; height: number };
+    drawEdit(ctx as unknown as Parameters<typeof drawEdit>[0], source, edit, 0);
+    return { plan, fills, images };
+  }
+
+  it("fills exactly the region, opaquely, and samples nothing from under it", () => {
+    const { fills, images } = run(800, 600, { x: 10, y: 20, width: 100, height: 50 }, "#12ab34");
+    expect(images, "only the background is drawn from the source").toHaveLength(1);
+    expect(fills).toEqual([{ args: [10, 20, 100, 50], style: "#12ab34", alpha: 1, op: "source-over" }]);
+  });
+
+  it("covers the mapped region and the blended edge when the frame was scaled down", () => {
+    const region = { x: 8000, y: 5000, width: 800, height: 600 };
+    const { plan, fills } = run(9504, 6336, region, "#000000");
+    const dest = editDestRect(region, 9504, 6336, plan.width, plan.height);
+    expect(fills[0].args).toEqual([dest.x - 2, dest.y - 2, dest.width + 4, dest.height + 4]);
+    const corner = run(9504, 6336, { x: 0, y: 0, width: 9504, height: 6336 }, "#000000");
+    expect(corner.fills[0].args).toEqual([0, 0, corner.plan.width, corner.plan.height]);
+  });
+
+  it.each(["transparent", "#00000080", "#0000", "rgba(0,0,0,.2)", "", "red"])(
+    "paints black rather than trust the colour %j",
+    (colour) => {
+      expect(solidColour(colour)).toBe("#000000");
+      expect(run(80, 60, null, colour).fills[0].style).toBe("#000000");
+    },
+  );
+
+  it("names the file for what was done", () => {
+    expect(editVerbSuffix({ kind: "pixelate", region: null, blockSize: 8, solid: "#000000" })).toBe("covered");
   });
 });
 

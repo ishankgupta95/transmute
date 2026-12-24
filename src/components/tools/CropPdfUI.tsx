@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Cropper from "cropperjs";
 import "cropperjs/dist/cropper.css";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
+import Link from "next/link";
 import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
 import { cropPdfPages, loadPdfjsDocument, renderPageFromDoc } from "@/lib/tools/pdf-engine";
@@ -504,8 +505,9 @@ export function CropPdfUI() {
           alone. Cropping a PDF moves the page boxes; the marks outside them
           are still in the file and any tool that widens the boxes back out
           gets them back. That is the difference between cropping and
-          redaction, and this app has no redaction tool — so the person about
-          to crop a bank statement has to read it here, next to the button.
+          redaction, so the person about to crop a bank statement has to read
+          it here, next to the button, with /redact-pdf one click away in the
+          rail.
         */}
         <CanvasFootnote>
           CROPPING HIDES CONTENT — IT DOES NOT DELETE IT. THE AREA OUTSIDE THE FRAME STAYS IN
@@ -657,8 +659,12 @@ export function CropPdfUI() {
             Cropping rewrites the page boxes — the rectangles a reader draws — and never touches
             the content. Nothing is scaled or moved, so text stays selectable and images are
             never re-encoded. The flip side: the content outside the frame is still in the file.
-            It is hidden, not removed, and widening the boxes brings it back. Use a redaction
-            tool if the point is that nobody can ever see it.
+            It is hidden, not removed, and widening the boxes brings it back. If nobody
+            may ever see it, use{" "}
+            <Link href="/redact-pdf" className="text-accent hover:text-accent-hover">
+              Redact PDF
+            </Link>{" "}
+            instead.
           </span>
         </ToolAsideSection>
       </ToolAside>

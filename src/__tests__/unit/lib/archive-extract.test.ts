@@ -19,11 +19,11 @@ import {
   selectionZipName,
   sniffContainer,
   summariseListing,
-  uniqueNames,
   unsafeWording,
   type ArchiveEntry,
   type ArchiveListing,
 } from "@/lib/tools/archive-extract";
+import { uniqueNames } from "@/lib/utils/unique-names";
 
 /*
   ── THIS SUITE RUNS THE REAL ENGINE ─────────────────────────────────────

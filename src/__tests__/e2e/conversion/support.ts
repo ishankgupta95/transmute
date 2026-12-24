@@ -870,3 +870,32 @@ export function parseMatroska(buf: Buffer): { magic: string; tracks: MatroskaTra
   walk(0, buf.length, 0);
   return { magic: buf.toString("hex", 0, 4), tracks };
 }
+
+// ── Requests that leave the site ────────────────────────────────────────────
+
+/** The site's own usage counter (src/lib/utils/analytics.ts), and nothing else. */
+const ANALYTICS_HOST = /(^|\.)(google-analytics|googletagmanager|google)\.com$/;
+
+/**
+ * Records every request to another origin from now on. `expectNoneCarries` allows
+ * only the site's analytics, and only when it says nothing about the document:
+ * pass the file's name and any text from inside it.
+ */
+export function watchOffOrigin(page: Page): { expectNoneCarries(words: string[]): void } {
+  const seen: { host: string; sent: string }[] = [];
+  page.on("request", (r) => {
+    const url = new URL(r.url());
+    if (!/^https?:$/.test(url.protocol) || url.hostname === "localhost") return;
+    seen.push({ host: url.hostname, sent: decodeURIComponent(r.url()) + (r.postData() ?? "") });
+  });
+  return {
+    expectNoneCarries(words) {
+      const foreign = seen.filter((s) => !ANALYTICS_HOST.test(s.host)).map((s) => s.host);
+      expect(foreign, "a request left for another site").toEqual([]);
+      for (const { host, sent } of seen) {
+        expect(sent.length, `a request to ${host} is big enough to carry a file`).toBeLessThan(8_000);
+        for (const word of words) expect(sent, `a request to ${host} names the document`).not.toContain(word);
+      }
+    },
+  };
+}

@@ -28,7 +28,8 @@ jobs:
   # deploy: the suite has only ever run on macOS, whose video encoders differ.
   # Add it to `needs` below once it has passed here a few times.
   conversions:
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: that is 26.04, where Playwright 1.59 cannot install a browser.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

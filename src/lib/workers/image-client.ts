@@ -8,6 +8,7 @@ import type { ImageResizeOptions } from "@/lib/tools/image-resize";
 import { throwIfAborted } from "@/lib/utils/abort";
 import { limitConcurrency } from "@/lib/utils/concurrency";
 import { DEFAULT_MAX_WORKERS, memoryBudgetBytes, WorkerPool } from "./pool";
+import { decodeRaster, rasterKind } from "./raster-client";
 import type {
   ImageEditJobOptions,
   ImageJob,
@@ -35,6 +36,9 @@ import type { PNG_RASTER_BYTE_LIMIT } from "@/lib/tools/png-optimise";
  * Parallelism model: one file per worker. A batch UI just fires N calls; the
  * pool schedules them across `pool.size` workers under the memory budget.
  */
+
+/** A quarter of 8 GB — the most `navigator.deviceMemory` ever reports. */
+const DESKTOP_CLASS_BUDGET = 2 * 1024 ** 3;
 
 /**
  * Worker ceiling for the image pool: 8 where the device says it has the memory
@@ -73,8 +77,6 @@ import type { PNG_RASTER_BYTE_LIMIT } from "@/lib/tools/png-optimise";
  * MP3 encoder holds a wasm heap per worker.
  */
 function imagePoolCeiling(): number {
-  /** A quarter of 8 GB — the most `navigator.deviceMemory` ever reports. */
-  const DESKTOP_CLASS_BUDGET = 2 * 1024 ** 3;
   return memoryBudgetBytes() >= DESKTOP_CLASS_BUDGET ? 8 : DEFAULT_MAX_WORKERS;
 }
 
@@ -174,36 +176,23 @@ function isSvg(file: File): boolean {
   return ext === "svg" || file.type === "image/svg+xml";
 }
 
-function needsMainThreadDecode(file: File): boolean {
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  return (
-    ["heic", "heif", "tiff", "tif"].includes(ext) ||
-    ["image/heic", "image/heif", "image/tiff"].includes(file.type)
-  );
-}
-
 /**
  * Build the worker payload: raw bytes for anything the worker can decode
- * itself; HEIC/TIFF are decoded here first (their decoders need the main
- * thread) and cross as pixels. Pre-decode warnings (a multi-page TIFF cut to
- * page 1) are surfaced here — the worker only ever sees the decoded bitmap.
+ * itself. HEIC and TIFF are decoded in their own worker first and cross as
+ * pixels, with any notice from that decode (a multi-page TIFF cut to page 1).
  */
 async function prepareSource(
   file: File,
   signal?: AbortSignal,
 ): Promise<{
-  source: Pick<ImageJob, "bytes" | "bitmap">;
+  source: Pick<ImageJob, "bytes" | "pixels">;
   transfer: Transferable[];
   warnings: string[];
 }> {
-  if (needsMainThreadDecode(file)) {
-    const { decodeRaster } = await import("@/lib/tools/image-convert");
-    const raster = await decodeRaster(file);
-    throwIfAborted(signal);
-    if (raster) {
-      const bitmap = await createImageBitmap(raster.pixels);
-      return { source: { bitmap }, transfer: [bitmap], warnings: raster.warnings };
-    }
+  const raster = await decodeRaster(file, signal);
+  if (raster) {
+    const { pixels, warnings } = raster;
+    return { source: { pixels }, transfer: [pixels.data.buffer], warnings };
   }
   const bytes = await file.arrayBuffer();
   return { source: { bytes }, transfer: [bytes], warnings: [] };
@@ -212,27 +201,24 @@ async function prepareSource(
 /**
  * HEIC and TIFF files in progress at once, from decode to finished output.
  *
- * They decode on this thread BEFORE the pool can apply its memory budget, so a
- * batch used to decode every photo and leave the bitmaps queueing. MEASURED
- * 2026-12-23 on /heic-to-jpg, fifty 12 MP photos, headless Chromium: 6.1 GB at
- * peak with 38 bitmaps waiting, against 1.0 GB with this limit. The decode is
- * one at a time whatever this says, so a second place is enough to keep one
- * photo decoding while another encodes; it cost 39 s against 36 s.
+ * Their pixels exist BEFORE the image pool can apply its memory budget, so
+ * without a limit a batch decodes every photo and leaves the pixels queueing.
+ * MEASURED 2026-12-23 on fifty 12 MP photos: 6.1 GB at peak without one.
  */
-const MAIN_THREAD_DECODES = 2;
-const inDecodeTurn = limitConcurrency(MAIN_THREAD_DECODES);
+const RASTER_JOBS = memoryBudgetBytes() >= DESKTOP_CLASS_BUDGET ? 4 : 2;
+const inDecodeTurn = limitConcurrency(RASTER_JOBS);
 
-/** One image job. Files that decode on this thread wait their turn first. */
+/** One image job. Files with a separate decode wait their turn first. */
 function runImageJob(...args: Parameters<typeof startImageJob>): Promise<ImageJobResult> {
   const [file, , ctx] = args;
-  return needsMainThreadDecode(file)
+  return rasterKind(file)
     ? inDecodeTurn(() => startImageJob(...args), ctx.signal)
     : startImageJob(...args);
 }
 
 async function startImageJob(
   file: File,
-  job: Omit<ImageJob, "bytes" | "bitmap" | "fileName" | "fileType" | "fileSize">,
+  job: Omit<ImageJob, "bytes" | "bitmap" | "pixels" | "fileName" | "fileType" | "fileSize">,
   ctx: ProcessingContext,
   memoryBytes: number = estimateImageTaskBytes(file),
 ): Promise<ImageJobResult> {
@@ -254,7 +240,7 @@ async function startImageJob(
       onProgress: ctx.onProgress,
     },
   );
-  // Merge main-thread pre-decode warnings with whatever the worker sniffed.
+  // Merge pre-decode warnings with whatever the worker sniffed.
   return warnings.length > 0
     ? { ...result, warnings: [...warnings, ...(result.warnings ?? [])] }
     : result;

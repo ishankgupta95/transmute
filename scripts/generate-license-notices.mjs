@@ -89,7 +89,8 @@ function collectRuntimeDeps(startNames) {
 
 /**
  * Notices a package keeps somewhere other than its root, for the parts of it
- * this site serves. pdf.js publishes its scan decoders with their own licences.
+ * this site serves. pdf.js publishes its scan decoders, character
+ * maps and fonts with their own licences.
  */
 const NESTED_NOTICES = {
   "pdfjs-dist": [
@@ -97,6 +98,8 @@ const NESTED_NOTICES = {
     "wasm/LICENSE_PDFJS_JBIG2",
     "wasm/LICENSE_OPENJPEG",
     "wasm/LICENSE_PDFJS_OPENJPEG",
+    "cmaps/LICENSE",
+    "standard_fonts/LICENSE_FOXIT",
   ],
 };
 

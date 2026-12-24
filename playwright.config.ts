@@ -114,6 +114,9 @@ export default defineConfig({
           expect: { timeout: 150_000 },
           use: {
             ...devices["Desktop Chrome"],
+            // So the suite can also run on the built site: the page's service
+            // worker would answer requests that specs stub with page.route.
+            serviceWorkers: "block",
             permissions: ["microphone"],
             launchOptions: {
               args: [

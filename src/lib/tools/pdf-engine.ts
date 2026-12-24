@@ -298,11 +298,30 @@ const PDFJS_DECODERS: Record<string, URL> = {
   "openjpeg.wasm": new URL("pdfjs-dist/wasm/openjpeg.wasm", import.meta.url),
 };
 
+/**
+ * Character maps and fonts, staged in `public/pdfjs/` by `copy:wasm`. Japanese,
+ * Chinese and Korean PDFs often name a character map instead of carrying one,
+ * and without it their text neither draws nor extracts. The fonts cover form
+ * ticks and symbols the device has no font for. Each file is fetched only when
+ * a document asks for it.
+ *
+ * pdfjs-dist also carries Liberation Sans, which is NOT staged: that copy is
+ * GPL-2.0. It stands in for Arial and Helvetica, which pdfjs takes from the
+ * device anyway.
+ */
+const PDFJS_DATA_DIRS: Record<string, string> = {
+  cMapUrl: "cmaps",
+  standardFontDataUrl: "standard_fonts",
+};
+
 /** Answers pdfjs's worker when it asks the page for one of those files. */
-class PdfjsDecoderFiles {
-  async fetch({ filename }: { filename: string }): Promise<Uint8Array> {
-    const url = PDFJS_DECODERS[filename];
-    if (!url) throw new Error(`No PDF decoder file named ${filename}`);
+class PdfjsDataFiles {
+  async fetch({ kind, filename }: { kind: string; filename: string }): Promise<Uint8Array> {
+    const dir = PDFJS_DATA_DIRS[kind];
+    const url = dir
+      ? `${process.env.__NEXT_ROUTER_BASEPATH ?? ""}/pdfjs/${dir}/${filename}`
+      : PDFJS_DECODERS[filename];
+    if (!url) throw new Error(`No PDF data file named ${filename}`);
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Could not load ${filename} (${response.status})`);
     return new Uint8Array(await response.arrayBuffer());
@@ -345,7 +364,7 @@ async function openPdfjsDocument(bytes: Uint8Array) {
   try {
     return await pdfjs.getDocument({
       data: bytes,
-      BinaryDataFactory: PdfjsDecoderFiles,
+      BinaryDataFactory: PdfjsDataFiles,
       useWorkerFetch: false,
     }).promise;
   } catch (err) {

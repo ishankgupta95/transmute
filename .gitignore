@@ -52,6 +52,9 @@
 # same build-artifact treatment as the workers above.
 /public/vendor/
 
+# pdf.js character maps and fonts, copied from pdfjs-dist by `copy:wasm`.
+/public/pdfjs/
+
 # Markdown→PDF print fonts (copied from @fontsource-variable/* by
 # `npm run copy:wasm` — self-hosted so the export makes no third-party request).
 /public/fonts/

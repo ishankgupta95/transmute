@@ -510,6 +510,11 @@ export const faqs: ToolFAQs = {
         "Use the preset buttons: Instagram Post is 1080×1080, Instagram Story is 1080×1920, Twitter Header is 1500×500, LinkedIn Banner is 1584×396, YouTube Thumbnail is 1280×720.",
     },
     {
+      question: "Will my picture be cropped or stretched?",
+      answer:
+        "Neither, while the width and height stay locked together. If you unlock them or pick a preset with a different shape, a Fit choice appears: it cuts the outer edges and keeps the middle, or stretches the whole picture if you prefer that.",
+    },
+    {
       question: "What format does the resized image come out in?",
       answer:
         "It follows the input: PNG and GIF sources come out as PNG (keeping transparency), WebP and AVIF come out as WebP, and JPG or BMP come out as JPG. There's no format picker here — resize first, then run the result through a converter tool if you need a different format.",
@@ -793,7 +798,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Can browsers normally open TIFF files?",
       answer:
-        "No, most web browsers cannot display TIFF images natively. This tool uses the utif2 library to decode the TIFF data in your browser, then re-encodes it as a widely compatible JPG.",
+        "No, most web browsers cannot display TIFF images natively. This tool reads the TIFF in your browser, whichever way it was compressed or coloured, and saves it as a JPG that opens anywhere.",
     },
     {
       question: "Will converting TIFF to JPG lose quality?",
@@ -1510,7 +1515,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Why can't most browsers open a TIFF on their own?",
       answer:
-        "Safari is the only one that can — MDN lists TIFF as \"Safari only\" — and everywhere else the format never became a web format: it is enormous, and it carries dozens of optional compression schemes a browser would have to ship code for. This page does not depend on that difference. It decodes the file with utif2, a JavaScript TIFF reader served from this site, and re-encodes the result as a PNG through the canvas, the same way in Safari as in everything else. Nothing is uploaded; the decoder runs beside your file rather than the other way round.",
+        "Safari is the only one that can — MDN lists TIFF as \"Safari only\" — and everywhere else the format never became a web format: it is enormous, and it carries dozens of optional compression schemes a browser would have to ship code for. This page does not depend on that difference. It decodes the file with a TIFF reader that is part of this page, and re-encodes the result as a PNG through the canvas, the same way in Safari as in everything else. Nothing is uploaded; the decoder runs beside your file rather than the other way round.",
     },
     {
       question: "Will the PNG be smaller than the TIFF?",
@@ -2678,7 +2683,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Is the conversion lossless?",
       answer:
-        "Each page is decoded with utif2 and re-encoded for the PDF: losslessly to PNG when the page carries transparency, to JPEG at quality 0.92 when it is fully opaque — a slight, usually invisible cost on photographic scans.",
+        "Each page is decoded in your browser and re-encoded for the PDF: losslessly to PNG when the page carries transparency, to JPEG at quality 0.92 when it is fully opaque — a slight, usually invisible cost on photographic scans.",
     },
     {
       question: "Can very long scans run out of memory?",

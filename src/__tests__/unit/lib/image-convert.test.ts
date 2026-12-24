@@ -94,36 +94,23 @@ function installScriptLoader(outcome: "load" | "error"): void {
 }
 
 
-// Mock utif2
-/*
- * utif2 is mocked to the shape the REAL library emits, verified against
- * `UTIF.encodeImage` output in Node: `decode()` returns IFD objects carrying
- * only numeric TIFF tags (t256 = ImageWidth, t257 = ImageLength) — `.width`
- * and `.height` do not exist until `decodeImage()` has populated them.
- *
- * The earlier mock put `width`/`height` straight on `decode()`'s return, which
- * no real TIFF ever does. That made the decode order untestable: reading the
- * dimensions before `decodeImage()` ran would have kept passing here while
- * producing a NaN-sized canvas in the browser. Populating them in
- * `decodeImage` instead pins the ordering the production path depends on.
- */
-vi.mock("utif2", () => ({
-  // A fresh IFD per call — real decode() never hands back a shared object,
-  // and reusing one would leak decodeImage's mutations between tests.
-  decode: vi.fn(() => [{ t256: [100], t257: [80] } as Record<string, unknown>]),
-  decodeImage: vi.fn((_buf: ArrayBuffer, ifd: Record<string, unknown>) => {
-    ifd.width = (ifd.t256 as number[])[0];
-    ifd.height = (ifd.t257 as number[])[0];
-  }),
-  toRGBA8: vi.fn().mockReturnValue(new Uint8Array(100 * 80 * 4)),
-}));
-
 import { convertImage, type ImageConvertOptions } from "@/lib/tools/image-convert";
 import { ANIMATED_GIF_WARNING, ANIMATED_WEBP_WARNING } from "@/lib/tools/image-frames";
-import * as UTIF from "utif2";
+import { tiffBytes } from "./tiff-bytes";
 import { animatedWebpBytes, gifBytes } from "./image-byte-fixtures";
 
 // -- Canvas & Image mocking --
+
+/** A TIFF of `pages` identical 2 × 1 grey pages. */
+function tiffFile(pages: number, name = "scan.tiff"): File {
+  const page = {
+    width: 2,
+    height: 1,
+    tags: { 258: [8], 259: [1], 262: [1], 277: [1] },
+    blocks: [Uint8Array.from([9, 200])],
+  };
+  return new File([tiffBytes(Array.from({ length: pages }, () => page))], name, { type: "image/tiff" });
+}
 
 /** jsdom has no ImageData. Records the sizes it was asked for. */
 const imageDataSizes: Array<[number, number]> = [];
@@ -278,79 +265,26 @@ describe("convertImage", () => {
   });
 
 
-  it("handles TIFF files by decoding via utif2", async () => {
-    const file = makeFile("scan.tiff", "image/tiff");
-    const opts: ImageConvertOptions = { targetFormat: "png", quality: 1 };
-    await convertImage(file, opts);
+  it.each(["scan.tiff", "scan.tif"])("decodes %s and draws its pixels", async (name) => {
+    await convertImage(tiffFile(1, name), { targetFormat: "png", quality: 1 });
 
-    expect(UTIF.decode).toHaveBeenCalled();
-    expect(UTIF.decodeImage).toHaveBeenCalled();
-    expect(UTIF.toRGBA8).toHaveBeenCalled();
-  });
-
-  it("reads TIFF dimensions only after decodeImage has populated them", async () => {
-    // Real utif2 leaves width/height undefined until decodeImage runs, so a
-    // regression that reads them straight off decode()'s IFD would size the
-    // canvas NaN x NaN. A decodeImage that populates nothing must break the run.
-    vi.mocked(UTIF.decodeImage).mockImplementationOnce(() => {});
-
-    const file = makeFile("scan.tiff", "image/tiff");
-    const opts: ImageConvertOptions = { targetFormat: "png", quality: 1 };
-    // With no dimensions on the IFD the canvas is sized undefined x undefined
-    // and the RGBA copy overruns a zero-length buffer — the browser-side
-    // symptom of reading the tags too early, surfaced here as a rejection.
-    await expect(convertImage(file, opts)).rejects.toThrow();
-    expect(imageDataSizes).toEqual([[undefined, undefined]]);
-  });
-
-  it("sets RGBA data into imageData when converting TIFF", async () => {
-    const rgbaData = new Uint8Array(100 * 80 * 4);
-    rgbaData[0] = 255; // mark first pixel red channel
-    vi.mocked(UTIF.toRGBA8).mockReturnValueOnce(rgbaData);
-
-    const file = makeFile("scan.tiff", "image/tiff");
-    const opts: ImageConvertOptions = { targetFormat: "png", quality: 1 };
-    await convertImage(file, opts);
-
-    expect(imageDataSizes).toEqual([[100, 80]]);
-    // putImageData should have been called with imageData containing the RGBA bytes
-    expect(mockCtx.putImageData).toHaveBeenCalled();
-    const imageDataArg = mockCtx.putImageData.mock.calls[0][0] as { data: Uint8Array };
-    expect(imageDataArg.data[0]).toBe(255);
-  });
-
-  it("handles .tif extension as TIFF", async () => {
-    const file = makeFile("scan.tif", "image/tiff");
-    const opts: ImageConvertOptions = { targetFormat: "jpeg", quality: 0.8 };
-    await convertImage(file, opts);
-
-    expect(UTIF.decode).toHaveBeenCalled();
+    expect(imageDataSizes).toEqual([[2, 1]]);
+    const drawn = mockCtx.putImageData.mock.calls[0][0] as { data: Uint8Array };
+    expect(Array.from(drawn.data)).toEqual([9, 9, 9, 255, 200, 200, 200, 255]);
   });
 
   it("warns when a TIFF has more pages than the one it keeps", async () => {
-    vi.mocked(UTIF.decode).mockReturnValueOnce([
-      { t256: [100], t257: [80] },
-      { t256: [50], t257: [40] },
-      { t256: [25], t257: [20] },
-    ] as unknown as ReturnType<typeof UTIF.decode>);
-
-    // vi.restoreAllMocks leaves factory-made vi.fn history alone, so count
-    // this test's decodeImage calls as a delta from here.
-    vi.mocked(UTIF.decodeImage).mockClear();
-
-    const file = makeFile("scan.tiff", "image/tiff");
-    const opts: ImageConvertOptions = { targetFormat: "png", quality: 1 };
-    const result = await convertImage(file, opts);
+    const result = await convertImage(tiffFile(3), { targetFormat: "png", quality: 1 });
 
     expect(result.warnings).toEqual([
       "This TIFF has 3 pages — only the first page was kept.",
     ]);
-    // Only page 0 is decoded — eager decode of every page would OOM real scans.
-    expect(UTIF.decodeImage).toHaveBeenCalledTimes(1);
+    // Decoding every page up front would run out of memory on real scans.
+    expect(imageDataSizes).toHaveLength(1);
   });
 
   it("attaches no warnings for a single-page TIFF", async () => {
-    const file = makeFile("scan.tiff", "image/tiff");
+    const file = tiffFile(1);
     const opts: ImageConvertOptions = { targetFormat: "png", quality: 1 };
     const result = await convertImage(file, opts);
 
@@ -371,9 +305,7 @@ describe("convertImage", () => {
     expect((await convertImage(still, opts)).warnings).toBeUndefined();
   });
 
-  it("throws when TIFF has no IFDs", async () => {
-    vi.mocked(UTIF.decode).mockReturnValueOnce([]);
-
+  it("throws when the bytes are not a TIFF", async () => {
     const file = makeFile("bad.tiff", "image/tiff");
     const opts: ImageConvertOptions = { targetFormat: "png", quality: 1 };
 

@@ -1507,7 +1507,7 @@ export const tools: Tool[] = [
     category: "pdf-tools",
     toolType: "images-to-pdf",
     acceptFormats: ".tiff,.tif",
-    description: "Convert TIFF to PDF with every page kept — a 30-page scan becomes a 30-page PDF. Multi-page TIFFs decode in your browser with utif2; no upload.",
+    description: "Convert TIFF to PDF with every page kept — a 30-page scan becomes a 30-page PDF. Multi-page TIFFs are read in your browser; no upload.",
     hubLine: "Every TIFF page becomes a PDF page.",
     keywords: ["tiff to pdf", "convert tiff to pdf", "multi-page tiff to pdf", "tif to pdf"],
     h1: "Convert TIFF to PDF — Free Online Tool",

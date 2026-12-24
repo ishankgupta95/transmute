@@ -151,6 +151,7 @@ async function runJob(
  */
 async function decodeBitmap(job: ImageJob): Promise<ImageBitmap> {
   if (job.bitmap) return job.bitmap;
+  if (job.pixels) return await createImageBitmap(job.pixels);
   const blob = new Blob([job.bytes!], { type: job.fileType });
   try {
     return await createImageBitmap(blob, { imageOrientation: "from-image" });
@@ -411,12 +412,12 @@ async function resize(
   const srcW = bitmap.width;
   const srcH = bitmap.height;
 
-  const { width: outW, height: outH, scaled } = planResize(srcW, srcH, options);
+  const { width: outW, height: outH, scaled, crop } = planResize(srcW, srcH, options);
 
   const srcCanvas = draw(bitmap, srcW, srcH, false);
   const srcCtx = srcCanvas.getContext("2d");
   if (!srcCtx) throw new Error("Canvas 2D context not available");
-  const srcData = srcCtx.getImageData(0, 0, srcW, srcH);
+  const srcData = srcCtx.getImageData(crop.x, crop.y, crop.width, crop.height);
   progress(35);
 
   /*
@@ -444,8 +445,8 @@ async function resize(
   const resized = (await pica.resizeBuffer({
     // Same bytes, uint8 view — pica's typings don't accept Uint8ClampedArray.
     src: new Uint8Array(srcData.data.buffer, srcData.data.byteOffset, srcData.data.length),
-    width: srcW,
-    height: srcH,
+    width: crop.width,
+    height: crop.height,
     toWidth: outW,
     toHeight: outH,
     quality: 3,

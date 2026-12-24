@@ -71,6 +71,10 @@ const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")) as {
  * `node scripts/build-workers.mjs` emits `public/sw.js` and the worker bundles,
  * which are code this site wrote rather than engines it vendored — they are the
  * shell cache's business, not this module's.
+ *
+ * `/pdfjs/` is skipped too: 190 character maps and fonts of a few KB each, of
+ * which a PDF asks for one or two. The worker keeps the ones a visitor has used
+ * with the rest of the page, so there is nothing here to opt in to.
  */
 function servedArtifacts(): Map<string, string> {
   const served = new Map<string, string>();
@@ -78,6 +82,7 @@ function servedArtifacts(): Map<string, string> {
     if (!step.startsWith("cp ")) continue;
     const parts = step.slice(3).trim().split(/\s+/);
     const dest = parts.pop();
+    if (dest?.startsWith("public/pdfjs/")) continue;
     if (!dest?.startsWith("public/")) throw new Error(`unexpected cp destination: ${dest}`);
     const prefix = `${dest.replace(/^public/, "").replace(/\/$/, "")}/`;
     for (const source of parts) served.set(`${prefix}${basename(source)}`, source);

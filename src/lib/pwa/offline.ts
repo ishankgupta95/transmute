@@ -92,14 +92,14 @@ export const ENGINE_BUNDLES: readonly EngineBundle[] = [
     label: "libheif",
     handles: "Decoding iPhone HEIC photos, which Canvas cannot open on its own.",
     bytes: 1_513_632,
-    // The glue and the binary are one download or neither: image-convert.ts's
+    // The glue and the binary are one download or neither: raster-decode.ts's
     // loadLibheif() hands the .wasm to the factory itself rather than letting
     // Emscripten resolve it, so a missing binary is a failed load, not a
     // silently degraded one.
     urls: ["/vendor/libheif.js", "/vendor/libheif.wasm"],
     // 6 since remove-metadata landed: its image arm accepts .heic/.heif and
-    // reaches loadLibheif through toDecodableBlob (exif-viewer.ts:81 ->
-    // image-convert.ts's decodeHeic), exactly like the five before it. The six
+    // reaches loadLibheif through toDecodableBlob (exif-viewer.ts ->
+    // raster-client.ts -> raster.worker.ts), exactly like the five before it. The six
     // new PDF tools beside it need no origin-root binary at all.
     // 7 since heic-to-png landed (2026-12-23).
     toolCount: 7,

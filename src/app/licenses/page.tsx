@@ -272,6 +272,12 @@ const PERMISSIVE: readonly {
     text: "third-party-notices.txt",
   },
   {
+    name: "Adobe character maps, Foxit fonts",
+    license: "BSD-3-Clause",
+    note: "Published with pdf.js and fetched from this site when a PDF names a Chinese, Japanese or Korean character map, or a symbol font, without carrying it. Both notices are reproduced under pdfjs-dist in the generated file.",
+    text: "third-party-notices.txt",
+  },
+  {
     name: "pdf-lib 1.17.1",
     license: "MIT",
     note: "Reads and writes PDF structure — the merge, split, rotate, reorder, page-number and compress tools all run on it.",

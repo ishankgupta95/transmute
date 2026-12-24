@@ -354,7 +354,7 @@ export function ToolPageLayout({
               library the tool's lib/ module actually imports" — and nothing on
               this page checks whether that library is anywhere near the device.
               Every engine with a download is fetched on first use, so this cell
-              read "WEB AUDIO·LAMEJS·FFMPEG READY" on /wma-to-mp3 while the 32 MB
+              read "WEB AUDIO·LAME·FFMPEG READY" on /wma-to-mp3 while the 32 MB
               core had not been requested at all, and read exactly the same in an
               offline tab with no copy of it stored anywhere.
 

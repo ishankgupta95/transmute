@@ -52,6 +52,15 @@ export const WORKER_ENTRY_POINTS = [
   "src/lib/workers/video.worker.ts",
 ].map((p) => path.join(root, p));
 
+/**
+ * Classic (non-module) workers. raster.worker needs `importScripts`, the only
+ * way a worker can load the vendored libheif; it stays out of this bundle for
+ * the same licensing reason libmp3lame does.
+ */
+export const CLASSIC_WORKER_ENTRY_POINTS = ["src/lib/workers/raster.worker.ts"].map((p) =>
+  path.join(root, p),
+);
+
 /** Gitignored; written by this script and by nothing else in `copy:wasm`. */
 export const WORKERS_OUTDIR = path.join(root, "public/workers");
 
@@ -138,9 +147,10 @@ export async function cleanWorkersOutdir(outdir = WORKERS_OUTDIR) {
   return { removed, bytes };
 }
 
-/** Clean, then bundle the eight pool workers as ES modules. */
+/** Clean, then bundle the pool workers: ES modules, plus the classic ones. */
 export async function buildPoolWorkers({
   entryPoints = WORKER_ENTRY_POINTS,
+  classicEntryPoints = CLASSIC_WORKER_ENTRY_POINTS,
   outdir = WORKERS_OUTDIR,
 } = {}) {
   const { removed, bytes } = await cleanWorkersOutdir(outdir);
@@ -164,6 +174,16 @@ export async function buildPoolWorkers({
     minify: true,
     logLevel: "info",
   });
+  if (classicEntryPoints.length > 0) {
+    await build({
+      ...shared,
+      entryPoints: classicEntryPoints,
+      outdir,
+      format: "iife",
+      minify: true,
+      logLevel: "info",
+    });
+  }
 }
 
 /**

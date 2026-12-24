@@ -100,18 +100,18 @@ export const categories: Category[] = [
     description: "Convert between audio formats, trim clips, and merge files — all in your browser.",
     icon: "Music",
     shortName: "Audio",
-    // Three engines, not one. Web Audio decodes, lamejs writes every MP3 the
+    // Three engines, not one. Web Audio decodes, LAME writes every MP3 the
     // category produces (browsers decode MP3 but will not encode it), and
     // FFmpeg is the decoder of last resort — `decodeViaFFmpeg` in
     // `lib/tools/audio-decode.ts` is what opens M4A/AAC in Firefox and Ogg in
     // Safari, the exact case /m4a-to-mp3 advertises. "WEB AUDIO" alone hid a
     // 31 MB fetch behind a stat strip that also said DOWNLOAD 0 KB.
-    engine: "WEB AUDIO · LAMEJS · FFMPEG",
+    engine: "WEB AUDIO · LAME · FFMPEG",
     // FFmpeg is the ceiling at 31 MB, and for most of the category it is a
     // fallback rather than a certainty: a Chrome user converting M4A never
     // fetches it. Two pages always do — /wma-to-mp3, because no browser has a
     // WMA decoder at all, and /wav-to-flac, because the FLAC encoder is
-    // FFmpeg's. lamejs (254 KB) is the usual cost everywhere else, and
+    // FFmpeg's. LAME (226 KB) is the usual cost everywhere else, and
     // mp3-to-wav on a browser-decodable MP3 fetches neither.
     download: "0–31 MB",
     // Audited against the registry: the union of `acceptFormats` across the
@@ -155,7 +155,7 @@ export const categories: Category[] = [
     // string to drift from: `WORKSHOPS` in src/app/page.tsx dropped its own
     // `engine` field and renders `cat.engine` off this object, because the
     // hand-sync it relied on had already failed once — that card said
-    // "WEB AUDIO" while the audio hub said "WEB AUDIO · LAMEJS · FFMPEG".
+    // "WEB AUDIO" while the audio hub said "WEB AUDIO · LAME · FFMPEG".
     engine: "NATIVE JS · ZXING · LIBARCHIVE",
     // This used to read "0 KB", and the comment here used to explain that this
     // was the one hub where that was true because nothing in the category

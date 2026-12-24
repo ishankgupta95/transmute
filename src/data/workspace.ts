@@ -124,7 +124,7 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   { slug: "svg-to-png", name: "SVG to PNG", cat: "IMAGE", route: "SVG → PNG", kind: "image", engine: "CANVAS 2D", accept: "SVG" },
   { slug: "avif-to-jpg", name: "AVIF to JPG", cat: "IMAGE", route: "AVIF → JPG", kind: "batch", engine: "CANVAS 2D", accept: "AVIF" },
   { slug: "bmp-to-jpg", name: "BMP to JPG", cat: "IMAGE", route: "BMP → JPG", kind: "batch", engine: "CANVAS 2D", accept: "BMP" },
-  { slug: "tiff-to-jpg", name: "TIFF to JPG", cat: "IMAGE", route: "TIFF → JPG", kind: "batch", engine: "UTIF2", accept: "TIFF" },
+  { slug: "tiff-to-jpg", name: "TIFF to JPG", cat: "IMAGE", route: "TIFF → JPG", kind: "batch", engine: "TIFF · CANVAS", accept: "TIFF" },
   { slug: "jfif-to-jpg", name: "JFIF to JPG", cat: "IMAGE", route: "JFIF → JPG", kind: "image", engine: "BYTE COPY", accept: "JFIF JPG" },
   { slug: "compress-image", name: "Image Compressor", cat: "IMAGE", route: "IMG → JPG · WEBP", kind: "image", engine: "CANVAS 2D", accept: "JPG PNG WEBP AVIF BMP GIF" },
   { slug: "compress-image-to-100kb", name: "Compress Image to 100 KB", cat: "IMAGE", route: "IMG → JPG · WEBP", kind: "image", engine: "CANVAS 2D", accept: "JPG PNG WEBP AVIF BMP" },
@@ -224,7 +224,7 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   // about a grid row.
   { slug: "base64-to-image", name: "Base64 to Image", cat: "IMAGE", route: "TXT → IMG", kind: "text", engine: "ATOB", accept: "TEXT" },
   { slug: "change-image-dpi", name: "Change Image DPI", cat: "IMAGE", route: "IMG → IMG", kind: "image", engine: "BYTE REWRITE", accept: "JPG PNG" },
-  { slug: "tiff-to-png", name: "TIFF to PNG", cat: "IMAGE", route: "TIFF → PNG", kind: "batch", engine: "UTIF2", accept: "TIFF" },
+  { slug: "tiff-to-png", name: "TIFF to PNG", cat: "IMAGE", route: "TIFF → PNG", kind: "batch", engine: "TIFF · CANVAS", accept: "TIFF" },
   { slug: "avif-to-png", name: "AVIF to PNG", cat: "IMAGE", route: "AVIF → PNG", kind: "batch", engine: "CANVAS 2D", accept: "AVIF" },
   { slug: "avif-to-webp", name: "AVIF to WebP", cat: "IMAGE", route: "AVIF → WEBP", kind: "batch", engine: "CANVAS 2D", accept: "AVIF" },
   { slug: "bmp-to-png", name: "BMP to PNG", cat: "IMAGE", route: "BMP → PNG", kind: "batch", engine: "CANVAS 2D", accept: "BMP" },
@@ -246,7 +246,7 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   { slug: "png-to-pdf", name: "PNG to PDF", cat: "PDF", route: "PNG → PDF", kind: "pdfdocs", engine: "PDF-LIB", accept: "PNG" },
   { slug: "heic-to-pdf", name: "HEIC to PDF", cat: "PDF", route: "HEIC → PDF", kind: "pdfdocs", engine: "LIBHEIF · PDF-LIB", accept: "HEIC" },
   { slug: "webp-to-pdf", name: "WebP to PDF", cat: "PDF", route: "WEBP → PDF", kind: "pdfdocs", engine: "CANVAS 2D · PDF-LIB", accept: "WEBP" },
-  { slug: "tiff-to-pdf", name: "TIFF to PDF", cat: "PDF", route: "TIFF → PDF", kind: "pdfdocs", engine: "UTIF2 · PDF-LIB", accept: "TIFF" },
+  { slug: "tiff-to-pdf", name: "TIFF to PDF", cat: "PDF", route: "TIFF → PDF", kind: "pdfdocs", engine: "TIFF · PDF-LIB", accept: "TIFF" },
   { slug: "rotate-pdf", name: "Rotate PDF", cat: "PDF", route: "PDF → PDF", kind: "pdfpages", engine: "PDF-LIB", accept: "PDF" },
   { slug: "add-page-numbers", name: "Add Page Numbers", cat: "PDF", route: "PDF → PDF", kind: "pdfpages", engine: "PDF-LIB", accept: "PDF" },
   { slug: "pdf-page-reorder", name: "Reorder PDF Pages", cat: "PDF", route: "PDF → PDF", kind: "pdfpages", engine: "PDF-LIB", accept: "PDF" },
@@ -293,15 +293,15 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   // The separator is tightened to a bare "·" on the four rows that need three
   // names. MEASURED: the ENGINE value in ToolPageLayout's 250 px spec tile is
   // `min-w-0 truncate` with 170 px of room at font-mono 11px = 6.6 px/char,
-  // i.e. 25 characters. "WEB AUDIO · LAMEJS · FFMPEG" is 27 and renders
+  // i.e. 25 characters. "WEB AUDIO · LAME · FFMPEG" is 27 and renders
   // ellipsised (scrollWidth 178 > clientWidth 170); at 23 characters this form
   // fits with room to spare. mp3-to-wav needs only two names, so it keeps the
   // site-wide " · ".
   { slug: "mp3-to-wav", name: "MP3 to WAV", cat: "AUDIO", route: "MP3 → WAV", kind: "audio", engine: "WEB AUDIO · FFMPEG", accept: "MP3" },
-  { slug: "wav-to-mp3", name: "WAV to MP3", cat: "AUDIO", route: "WAV → MP3", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "WAV" },
-  { slug: "m4a-to-mp3", name: "M4A to MP3", cat: "AUDIO", route: "M4A → MP3", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "M4A AAC" },
-  { slug: "audio-trimmer", name: "Audio Trimmer", cat: "AUDIO", route: "AUDIO → MP3 · WAV", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC" },
-  { slug: "merge-audio", name: "Merge Audio", cat: "AUDIO", route: "AUDIO → MP3 · WAV", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC" },
+  { slug: "wav-to-mp3", name: "WAV to MP3", cat: "AUDIO", route: "WAV → MP3", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "WAV" },
+  { slug: "m4a-to-mp3", name: "M4A to MP3", cat: "AUDIO", route: "M4A → MP3", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "M4A AAC" },
+  { slug: "audio-trimmer", name: "Audio Trimmer", cat: "AUDIO", route: "AUDIO → MP3 · WAV", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC" },
+  { slug: "merge-audio", name: "Merge Audio", cat: "AUDIO", route: "AUDIO → MP3 · WAV", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC" },
   /*
     The audio-effects rows. The two `audiofilter` pages name the FILTER rather
     than the library, because that is what distinguishes them — both are
@@ -316,8 +316,8 @@ const rawWorkspaceTools: WorkspaceTool[] = [
     spec tile.
   */
   { slug: "normalize-audio", name: "Normalize Audio", cat: "AUDIO", route: "AUDIO → MP3 · WAV · FLAC", kind: "audiofilter", engine: "FFMPEG LOUDNORM", accept: "MP3 WAV OGG M4A FLAC AAC OPUS WMA" },
-  { slug: "change-audio-volume", name: "Change Audio Volume", cat: "AUDIO", route: "AUDIO → MP3 · WAV · FLAC", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC OPUS WMA" },
-  { slug: "reverse-audio", name: "Reverse Audio", cat: "AUDIO", route: "AUDIO → MP3 · WAV · FLAC", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC OPUS WMA" },
+  { slug: "change-audio-volume", name: "Change Audio Volume", cat: "AUDIO", route: "AUDIO → MP3 · WAV · FLAC", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC OPUS WMA" },
+  { slug: "reverse-audio", name: "Reverse Audio", cat: "AUDIO", route: "AUDIO → MP3 · WAV · FLAC", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC OPUS WMA" },
   { slug: "remove-silence", name: "Remove Silence", cat: "AUDIO", route: "AUDIO → MP3 · WAV · FLAC", kind: "audiofilter", engine: "FFMPEG SILENCEREMOVE", accept: "MP3 WAV OGG M4A FLAC AAC OPUS WMA" },
   // No file in, so `accept` is the literal rather than a derived label — the
   // same shape screen-recorder uses, and the "⏺" side keeps the route to one
@@ -326,18 +326,18 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   // The eight `audio-convert` pages. All eight carry `kind: "audio"`, whose
   // chips are ["Decode", "Encode"] — true of every one of them, because not a
   // single conversion in this block is a stream copy. `engine` names all three
-  // libraries for the MP3 targets (lamejs writes the MP3, FFmpeg decodes what
+  // libraries for the MP3 targets (LAME writes the MP3, FFmpeg decodes what
   // the browser will not); wma-to-mp3 names FFmpeg first because there is no
   // browser decoder for WMA at all, and wav-to-flac names it because the FLAC
   // ENCODE is FFmpeg's — the audio worker writes MP3 and WAV only.
-  { slug: "flac-to-mp3", name: "FLAC to MP3", cat: "AUDIO", route: "FLAC → MP3", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "FLAC" },
-  { slug: "ogg-to-mp3", name: "OGG to MP3", cat: "AUDIO", route: "OGG → MP3", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "OGG OGA" },
-  { slug: "aac-to-mp3", name: "AAC to MP3", cat: "AUDIO", route: "AAC → MP3", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "AAC M4A" },
-  { slug: "opus-to-mp3", name: "Opus to MP3", cat: "AUDIO", route: "OPUS → MP3", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "OPUS OGG" },
+  { slug: "flac-to-mp3", name: "FLAC to MP3", cat: "AUDIO", route: "FLAC → MP3", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "FLAC" },
+  { slug: "ogg-to-mp3", name: "OGG to MP3", cat: "AUDIO", route: "OGG → MP3", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "OGG OGA" },
+  { slug: "aac-to-mp3", name: "AAC to MP3", cat: "AUDIO", route: "AAC → MP3", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "AAC M4A" },
+  { slug: "opus-to-mp3", name: "Opus to MP3", cat: "AUDIO", route: "OPUS → MP3", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "OPUS OGG" },
   { slug: "m4a-to-wav", name: "M4A to WAV", cat: "AUDIO", route: "M4A → WAV", kind: "audio", engine: "WEB AUDIO · FFMPEG", accept: "M4A AAC" },
   { slug: "wav-to-flac", name: "WAV to FLAC", cat: "AUDIO", route: "WAV → FLAC", kind: "audio", engine: "FFMPEG · WEB AUDIO", accept: "WAV" },
-  { slug: "mp3-converter", name: "MP3 Converter", cat: "AUDIO", route: "AUDIO → MP3", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "MP3 WAV M4A AAC FLAC OGG OPUS WMA" },
-  { slug: "wma-to-mp3", name: "WMA to MP3", cat: "AUDIO", route: "WMA → MP3", kind: "audio", engine: "FFMPEG · LAMEJS", accept: "WMA" },
+  { slug: "mp3-converter", name: "MP3 Converter", cat: "AUDIO", route: "AUDIO → MP3", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "MP3 WAV M4A AAC FLAC OGG OPUS WMA" },
+  { slug: "wma-to-mp3", name: "WMA to MP3", cat: "AUDIO", route: "WMA → MP3", kind: "audio", engine: "FFMPEG · LAME", accept: "WMA" },
   { slug: "video-to-gif", name: "Video to GIF", cat: "VIDEO", route: "MP4 → GIF", kind: "gif", engine: "GIFENC", accept: "MP4 WEBM MOV" },
   { slug: "gif-to-mp4", name: "GIF to MP4", cat: "VIDEO", route: "GIF → MP4", kind: "transcode", engine: "WEBCODECS", accept: "GIF" },
   { slug: "video-trimmer", name: "Video Trimmer", cat: "VIDEO", route: "MP4 → MP4", kind: "video", engine: "FFMPEG WASM", accept: "MP4 WEBM MOV AVI MKV" },

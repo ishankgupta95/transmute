@@ -13,11 +13,10 @@ interface ImageJobBase {
   fileSize: number;
   /** Encoded source bytes, for formats the worker decodes itself. Transferred. */
   bytes?: ArrayBuffer;
-  /**
-   * Pre-decoded pixels for formats that need main-thread help (HEIC via
-   * libheif, TIFF via utif2). Transferred.
-   */
+  /** A picture the page already drew (a PDF page, a video frame). Transferred. */
   bitmap?: ImageBitmap;
+  /** Pixels from the raster worker (HEIC, TIFF). The buffer is transferred. */
+  pixels?: ImageData;
 }
 
 /** Output formats every edit verb can write. */

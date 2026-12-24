@@ -34,7 +34,7 @@ const popularTools = POPULAR.map((p) => ({ ...p, tool: getToolBySlug(p.slug) }))
   Every card used to carry its own `engine` string beside the one in
   data/categories.ts, kept in step by a pair of comments that asked the next
   editor to remember. They did not: this card said "WEB AUDIO" while the audio
-  hub one click away said "WEB AUDIO · LAMEJS · FFMPEG" and "DOWNLOAD 0–31 MB",
+  hub one click away said "WEB AUDIO · LAME · FFMPEG" and "DOWNLOAD 0–31 MB",
   so the homepage understated a 31 MB fetch and a 254 KB one. The field is gone
   and the card reads `cat.engine` straight off the category it is already
   looping over, which is the only way two surfaces cannot disagree.
@@ -253,7 +253,7 @@ const WORKSHOPS: Record<string, { blurb: string; icon: React.ReactNode }> = {
 */
 const ENGINES = [
   { name: "Canvas 2D", handles: "Image conversion, compression and crop — plus the frames gifenc quantises into a GIF", size: "0 KB", when: "BUILT IN" },
-  { name: "libheif", handles: "Decoding iPhone HEIC, which Canvas cannot open — the decoder and its WebAssembly binary, fetched as a pair. TIFF is decoded by utif2, which is bundled rather than served and is named under the table", size: "1.4 MB", when: "ON FIRST HEIC" },
+  { name: "libheif", handles: "Decoding iPhone HEIC, which Canvas cannot open — the decoder and its WebAssembly binary, fetched as a pair. TIFF is read by our own code, with utif2 for fax and JPEG pages; both are bundled rather than served", size: "1.4 MB", when: "ON FIRST HEIC" },
   { name: "oxipng", handles: "Real PNG re-compression — the one image job a canvas re-encode cannot do at all", size: "160 KB", when: "ON FIRST PNG" },
   { name: "pdf.js", handles: "All PDF rendering — page thumbnails, and PDF to JPG or PNG", size: "1.6 MB", when: "ON PAGE PREVIEW" },
   { name: "pdf-lib", handles: "PDF page and document work — merge, split, rotate, reorder, page numbers, compression, and images into a PDF", size: "320 KB", when: "ON FIRST PDF" },
@@ -635,7 +635,7 @@ export default function Home() {
               &mdash; a handful of tools reach for a parsing library that arrives inside
               that tool&rsquo;s own code-split chunk instead of as a file named above. It
               is a real download and this is roughly the size of it:{" "}
-              {BUNDLED_SENTENCE}. Smaller ones &mdash; utif2 for TIFF, pica for resizing,
+              {BUNDLED_SENTENCE}. Smaller ones &mdash; utif2 for fax and JPEG pages inside a TIFF, pica for resizing,
               js-yaml, marked, turndown, diff, qrcode, gifenc, and the JavaScript loaders
               for the WebAssembly engines above &mdash; are at most tens of kilobytes
               each rather than hundreds; oxipng&rsquo;s wasm-bindgen loader, the smallest

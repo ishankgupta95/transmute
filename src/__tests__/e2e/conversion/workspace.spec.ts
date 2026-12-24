@@ -51,6 +51,7 @@ test.describe("workspace mounts real tools", () => {
   test("image: resize-image converts through the workspace", async ({ page }) => {
     await gotoWorkspaceTool(page, "resize-image");
     await uploadFixture(page, await SAMPLES.jpg());
+    await page.locator('input[type="number"]').first().fill("400");
     await primaryAction(page, /^Resize$/).click();
 
     const dl = downloadAffordance(page);
@@ -58,9 +59,8 @@ test.describe("workspace mounts real tools", () => {
       timeout: 60_000,
     });
     const { bytes } = await captureDownload(page, dl);
-    // Default preset: Instagram Post 1080×1080.
     const dims = await probeImageInPage(page, bytes, "image/jpeg");
-    expect(dims).toEqual({ width: 1080, height: 1080 });
+    expect(dims).toEqual({ width: 400, height: 300 });
   });
 
   test("batch: compress-image runs two files to a ZIP", async ({ page }) => {

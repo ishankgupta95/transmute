@@ -58,9 +58,10 @@ test.describe("image utilities", () => {
     // 80x40 source — aspect 2:1. Halving width should drop height to 20.
     await uploadFile(page, tinyRectPng(80, 40));
 
-    await page.getByRole("button", { name: "Custom", exact: true }).click();
-
+    // Starts at the picture's own size, so Resize untouched changes nothing.
     const numbers = page.locator('input[type="number"]');
+    await expect(numbers.first()).toHaveValue("80");
+    await expect(numbers.nth(1)).toHaveValue("40");
     await numbers.first().fill("40");
     await expect(numbers.nth(1)).toHaveValue("20");
 
@@ -73,10 +74,12 @@ test.describe("image utilities", () => {
     await page.goto("/resize-image");
     await uploadFile(page, tinyRectPng(80, 40));
 
-    // The "Presets" mode is the default. Click the first preset and confirm
-    // the width input updates to a non-source value.
-    const presetButtons = page.locator('button.rounded-md.border').filter({ hasText: /\d+/ });
-    await expect(presetButtons.first()).toBeVisible();
+    await page.getByRole("button", { name: "Presets", exact: true }).click();
+    await page.getByRole("button", { name: /Instagram Post/ }).click();
+    await expect(page.locator('input[type="number"]').first()).toHaveValue("1080");
+    // A square from a 2:1 picture: the page asks what to do with the rest.
+    await expect(page.getByRole("button", { name: "Crop edges" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Stretch" })).toBeVisible();
   });
 
   test("image-to-base64 produces a data URI containing the file bytes", async ({ page }) => {

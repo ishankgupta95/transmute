@@ -14,7 +14,7 @@ import {
 // Worker-pool path: resize runs off the main thread (Phase 3); falls back to
 // the lib/tools implementation where workers can't do canvas.
 import { resizeImage } from "@/lib/workers/image-client";
-import { MAX_CANVAS_DIMENSION, planResize } from "@/lib/tools/image-edit-core";
+import { changesShape, MAX_CANVAS_DIMENSION, planResize } from "@/lib/tools/image-edit-core";
 import type { ProcessedResult } from "@/hooks/useFileProcessor";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { formatFileSize } from "@/lib/utils/file-helpers";
@@ -44,9 +44,11 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
   const [file, setFile] = useState<File | null>(null);
   const [split, setSplit] = useState(50);
   const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null);
-  const [mode, setMode] = useState<"custom" | "preset" | "percentage">("preset");
-  const [width, setWidth] = useState(1080);
-  const [height, setHeight] = useState(1080);
+  const [mode, setMode] = useState<"custom" | "preset" | "percentage">("custom");
+  // Seeded from the picture on load, so pressing Resize untouched is harmless.
+  const [width, setWidth] = useState(0);
+  const [height, setHeight] = useState(0);
+  const [fit, setFit] = useState<"crop" | "stretch">("crop");
   const [lockAspect, setLockAspect] = useState(true);
   // The ratio the lock enforces. Seeded from the source on load, re-seeded from
   // the fields whenever the user re-locks — so a preset's ratio is never
@@ -69,6 +71,8 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
     setFile(f);
     setResult(null);
     setError(null);
+    setMode("custom");
+    setLockAspect(true);
 
     // Throwaway URL just to read the intrinsic size; the preview URL belongs
     // to useObjectUrl and must not be revoked here.
@@ -77,6 +81,8 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
     img.onload = () => {
       setNaturalSize({ w: img.naturalWidth, h: img.naturalHeight });
       setRatio(img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : null);
+      setWidth(img.naturalWidth);
+      setHeight(img.naturalHeight);
       URL.revokeObjectURL(probe);
     };
     img.onerror = () => {
@@ -128,6 +134,7 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
         lockAspect,
         percentage,
         quality,
+        fit,
       };
       const output = await resizeImage(file, opts);
       setResult(output);
@@ -135,7 +142,7 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
       setError(err instanceof Error ? err.message : "Resize failed");
     }
     setIsProcessing(false);
-  }, [file, mode, width, height, lockAspect, percentage, quality]);
+  }, [file, mode, width, height, lockAspect, percentage, quality, fit]);
 
   const handleReset = useCallback(() => {
     setFile(null);
@@ -156,6 +163,10 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
     mode === "percentage" && !naturalSize
       ? null
       : planResize(naturalSize?.w ?? 0, naturalSize?.h ?? 0, { mode, width, height, percentage });
+  const reshaped =
+    mode !== "percentage" &&
+    naturalSize !== null &&
+    changesShape(naturalSize.w, naturalSize.h, width, height);
   const outDims = plan ? `${plan.width} × ${plan.height}` : "—";
 
   // Mirrors `resizeOutputFormat` in the worker (and `outputFormat` in
@@ -242,7 +253,7 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
               <ToolActions
                 primaryLabel="Resize"
                 onPrimary={handleResize}
-                primaryDisabled={isProcessing}
+                primaryDisabled={isProcessing || !plan || width < 1 || height < 1}
               />
             )}
             {result && <ToolResetLink onClick={handleResize} label="RESIZE AGAIN" />}
@@ -265,9 +276,9 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
                 setResult(null);
               }}
               options={[
+                { value: "custom" as const, label: "Size" },
+                { value: "percentage" as const, label: "Percent" },
                 { value: "preset" as const, label: "Presets" },
-                { value: "custom" as const, label: "Custom" },
-                { value: "percentage" as const, label: "%" },
               ]}
             />
           </ToolControl>
@@ -347,6 +358,25 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
                   />
                 </label>
               </div>
+            </ToolControl>
+          )}
+
+          {reshaped && (
+            <ToolControl label="FIT">
+              <ToolChoice
+                label="Fit the new shape"
+                fill
+                disabled={isProcessing}
+                value={fit}
+                onChange={(v: "crop" | "stretch") => {
+                  setFit(v);
+                  setResult(null);
+                }}
+                options={[
+                  { value: "crop" as const, label: "Crop edges" },
+                  { value: "stretch" as const, label: "Stretch" },
+                ]}
+              />
             </ToolControl>
           )}
 

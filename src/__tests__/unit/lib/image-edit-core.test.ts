@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 
 import {
+  changesShape,
   clampDimension,
   drawEdit,
   editDestRect,
@@ -13,6 +14,7 @@ import {
   MAX_SPLIT_COLS,
   MAX_SPLIT_ROWS,
   needsOpaqueFill,
+  planResize,
   solidColour,
 } from "@/lib/tools/image-edit-core";
 import type { EditRect, ImageEditOptions } from "@/lib/workers/image-protocol";
@@ -86,6 +88,41 @@ describe("clampDimension", () => {
     // both collapse to the 1px floor rather than allocating the ceiling.
     expect(clampDimension(NaN)).toBe(1);
     expect(clampDimension(Infinity)).toBe(1);
+  });
+});
+
+describe("planResize", () => {
+  const size = (width: number, height: number, fit?: "crop" | "stretch") => ({
+    mode: "custom" as const,
+    width,
+    height,
+    percentage: 100,
+    fit,
+  });
+
+  it("scales the whole picture when the shape is unchanged", () => {
+    expect(planResize(800, 600, size(400, 300))).toEqual({
+      width: 400,
+      height: 300,
+      scaled: false,
+      crop: { x: 0, y: 0, width: 800, height: 600 },
+    });
+  });
+
+  it("does not take a rounded height for a new shape", () => {
+    // 1000 × 667 at 333 wide is 222.1 tall; 222 must not cost a row of pixels.
+    expect(changesShape(1000, 667, 333, 222)).toBe(false);
+    expect(planResize(1000, 667, size(333, 222)).crop).toEqual({ x: 0, y: 0, width: 1000, height: 667 });
+  });
+
+  it("cuts the edges by default when the shape changes, and stretches only if asked", () => {
+    expect(planResize(800, 600, size(600, 600)).crop).toEqual({ x: 100, y: 0, width: 600, height: 600 });
+    expect(planResize(800, 600, size(600, 600, "stretch")).crop).toEqual({ x: 0, y: 0, width: 800, height: 600 });
+  });
+
+  it("never crops in percentage mode", () => {
+    const plan = planResize(801, 33, { ...size(1, 1), mode: "percentage", percentage: 10 });
+    expect(plan).toMatchObject({ width: 80, height: 3, crop: { x: 0, y: 0, width: 801, height: 33 } });
   });
 });
 

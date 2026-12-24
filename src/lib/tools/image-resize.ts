@@ -29,6 +29,8 @@ export interface ImageResizeOptions {
   lockAspect: boolean;
   percentage: number;
   quality: number; // 0–1
+  /** When the new size has another shape: cut the edges (the default) or distort. */
+  fit?: "crop" | "stretch";
 }
 
 export async function resizeImage(
@@ -42,7 +44,7 @@ export async function resizeImage(
   const srcW = img.naturalWidth;
   const srcH = img.naturalHeight;
 
-  const { width: outW, height: outH, scaled } = planResize(srcW, srcH, options);
+  const { width: outW, height: outH, scaled, crop } = planResize(srcW, srcH, options);
   const warnings = [
     ...(frameWarning ? [frameWarning] : []),
     ...(scaled ? [canvasCeilingWarning(outW, outH)] : []),
@@ -50,11 +52,11 @@ export async function resizeImage(
 
   // Source canvas
   const srcCanvas = document.createElement("canvas");
-  srcCanvas.width = srcW;
-  srcCanvas.height = srcH;
+  srcCanvas.width = crop.width;
+  srcCanvas.height = crop.height;
   const srcCtx = srcCanvas.getContext("2d");
   if (!srcCtx) throw new Error("Canvas 2D context not available");
-  srcCtx.drawImage(img, 0, 0);
+  srcCtx.drawImage(img, -crop.x, -crop.y);
 
   // Destination canvas
   const destCanvas = document.createElement("canvas");

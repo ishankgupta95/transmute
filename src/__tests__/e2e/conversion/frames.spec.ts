@@ -157,7 +157,7 @@ test.describe("first-frame and first-page warnings", () => {
       action: /^Resize$/,
       setup: async (p) => {
         // Percentage mode needs no source-dependent numbers: 50% of 16×16.
-        await p.getByRole("button", { name: "%", exact: true }).click();
+        await p.getByRole("button", { name: "Percent", exact: true }).click();
       },
     });
 

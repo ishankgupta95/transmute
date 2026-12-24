@@ -115,7 +115,7 @@ function fitWithinCanvas(
 /**
  * The size a resize will really write. Shared by the worker, the main-thread
  * mirror and the page's own readout, so none of them can promise a size
- * another one does not deliver.
+ * another one does not deliver. `crop` is the part of the source to scale.
  */
 export function planResize(
   srcWidth: number,
@@ -125,12 +125,34 @@ export function planResize(
     width: number;
     height: number;
     percentage: number;
+    fit?: "crop" | "stretch";
   },
-): { width: number; height: number; scaled: boolean } {
-  const scale = options.percentage / 100;
-  return options.mode === "percentage"
-    ? fitWithinCanvas(Math.round(srcWidth * scale), Math.round(srcHeight * scale))
-    : fitWithinCanvas(options.width, options.height);
+): { width: number; height: number; scaled: boolean; crop: EditRect } {
+  const whole = { x: 0, y: 0, width: srcWidth, height: srcHeight };
+  if (options.mode === "percentage") {
+    const scale = options.percentage / 100;
+    return {
+      ...fitWithinCanvas(Math.round(srcWidth * scale), Math.round(srcHeight * scale)),
+      crop: whole,
+    };
+  }
+  const size = fitWithinCanvas(options.width, options.height);
+  // A new shape either loses its edges or distorts. Rounding a locked size to
+  // whole pixels is not a new shape, and must not shave a row off the picture.
+  const reshaped = changesShape(srcWidth, srcHeight, size.width, size.height);
+  return {
+    ...size,
+    crop:
+      reshaped && options.fit !== "stretch"
+        ? coverRect(srcWidth, srcHeight, size.width, size.height)
+        : whole,
+  };
+}
+
+/** True when a size cannot be reached by scaling alone, give or take a pixel of rounding. */
+export function changesShape(srcW: number, srcH: number, outW: number, outH: number): boolean {
+  if (srcW <= 0 || srcH <= 0) return false;
+  return Math.abs(outW - (outH * srcW) / srcH) > 1 && Math.abs(outH - (outW * srcH) / srcW) > 1;
 }
 
 /**

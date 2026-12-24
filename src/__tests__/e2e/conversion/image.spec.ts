@@ -52,7 +52,7 @@ test.describe("image conversions — real output", () => {
     );
     await uploadFixture(page, { name: "wide.png", mimeType: "image/png", buffer: png });
     const surface = page.locator("[data-tool-surface]");
-    await surface.getByRole("button", { name: "%", exact: true }).click();
+    await surface.getByRole("button", { name: "Percent", exact: true }).click();
     await surface.getByRole("button", { name: "200%", exact: true }).click();
     // The page must promise the size it will really write.
     await expect(surface.getByText("8192×819", { exact: true }).or(surface.getByText("8192 × 819", { exact: true })).first()).toBeVisible();
@@ -94,6 +94,26 @@ test.describe("image conversions — real output", () => {
     // The right picture, the right way up, without a colour cast.
     expectSameImage(await compareImages(page, ref, { bytes, mime: "image/jpeg" }), { label: "resize-image" });
   });
+
+  for (const fit of ["Crop edges", "Stretch"] as const) {
+    test(`resize-image to another shape: ${fit}`, async ({ page }) => {
+      const { file, ref } = await photo();
+      await page.goto("/resize-image");
+      await uploadFixture(page, file);
+      const surface = page.locator("[data-tool-surface]");
+      await surface.getByRole("button", { name: "Presets", exact: true }).click();
+      await surface.getByRole("button", { name: /Passport Photo/ }).click();
+      await surface.getByRole("button", { name: fit, exact: true }).click();
+      await primaryAction(page, /^Resize$/).click();
+      const dl = downloadAffordance(page);
+      await expect(dl, `resize failed: ${await toolError(page)}`).toBeVisible({ timeout: 60_000 });
+      const { bytes } = await captureDownload(page, dl);
+      expect(await probeImageInPage(page, bytes, "image/jpeg")).toEqual({ width: 600, height: 600 });
+      // 800 × 600 to a square: the middle 600 × 600, or all of it squeezed.
+      const crop = fit === "Crop edges" ? { crop: { x: 100, y: 0, width: 600, height: 600 } } : {};
+      expectSameImage(await compareImages(page, ref, { bytes, mime: "image/jpeg" }, crop), { label: fit });
+    });
+  }
 
   test("compress-image returns a smaller, still-decodable image", async ({ page }) => {
     const jpg = await SAMPLES.jpg();

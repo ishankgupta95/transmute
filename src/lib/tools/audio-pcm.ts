@@ -1,6 +1,6 @@
 /**
  * Pure PCM encoders — raw Float32 channels in, encoded Blob out. No
- * AudioBuffer, no DOM, and deliberately no static imports at all.
+ * AudioBuffer, no DOM, and one import: mp3-info-tag.ts, which imports nothing.
  *
  * This module is the audio pool worker's ONLY import
  * (workers/audio-encode.worker.ts). It must stay a leaf: the buffer-level
@@ -10,6 +10,8 @@
  * that hangs `next build` (Turbopack chases it; dev never compiled it because
  * nothing in the worker calls the wrappers).
  */
+
+import { buildMp3InfoFrame } from "./mp3-info-tag";
 
 /**
  * The slice of the libmp3lame wasm module this file actually touches, declared
@@ -282,6 +284,8 @@ async function encodeOnLoadedModule(
     if (tail < 0) throw new Error(`The MP3 encoder failed to finish (code ${tail}).`);
     if (tail > 0) chunks.push(mod.HEAPU8.slice(outOffset, outOffset + tail));
 
+    const info = buildMp3InfoFrame(chunks, total, sampleRate);
+    if (info) chunks.unshift(info);
     return new Blob(chunks as unknown as BlobPart[], { type: "audio/mpeg" });
   } finally {
     // Always: the instance is reused by every later encode, and a half-open

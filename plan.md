@@ -16,6 +16,26 @@
 
 ---
 
+## Landed 2026-12-24 — slow spots, upgrades, advisories
+
+- [x] **The crop tool no longer freezes the page.** The cut and the encode moved to the image worker as an `edit` verb
+  (`kind: "crop"`). 48 MP photo: 2.1 → 0.8 s, longest freeze 461 → 0 ms. Compared with cropperjs's own output on 48
+  photo-and-angle pairs: identical at quarter turns, under 1 level in 255 elsewhere. `image-crop.ts` is gone.
+- [x] **Normalising is faster when a few peaks are in the way.** One gain plus a limiter at twice the source rate,
+  instead of `loudnorm` at 192 kHz; five minutes of speech 5.4 → 2.0 s. Only when the loudness range already meets the
+  target and the peaks are at most 6 dB over; otherwise `loudnorm` still runs.
+- [x] **Advisories 6 → 0**, through `overrides` for `css-select`, `css-what`, `domutils` and `postcss-selector-parser`.
+  Drop them once `svgo` and `@tailwindcss/typography` ask for the fixed versions themselves.
+- [x] diff 10, marked 18, pica 10, shiki 4.
+- Correction: "a one-hour recording takes 24 s" was a plain tone. Half an hour of real stereo takes 34 s with the
+  limiter and 75 s with `loudnorm` (three running at once). The "16-bit PNG" was an 8-bit, 4 MP photo.
+- Left alone: compress-png takes 0.6–0.8 s per megapixel on screenshots and 1.5 s on photos. Threads need headers
+  GitHub Pages cannot send. Cheaper true-peak metering read up to 0.6 dB low on music.
+- Held: js-yaml 5 (drops the `listener` hook `yaml-tools.ts` reads), cropperjs 2 (a rewrite), FFmpeg 0.13 (changes the
+  source offer), and the test tools: Playwright, vitest 5, eslint 10, TypeScript 7.
+
+---
+
 ## Landed 2026-12-24 — UI pass and second audit
 
 - [x] **Tool pages rewritten for reading:** larger text, sentence case instead of ~350 all-caps notes, a filled
@@ -33,8 +53,6 @@
 - [x] **Contacts and calendars:** quoted-printable names (`=E6=9D=8E`), repeated phone types, `tel:` numbers, an
   event's DURATION, and no apostrophe in front of `+44…`.
 - [x] Cron: `*/2` in a day field counts as unrestricted, as cron itself does.
-- Measured and left alone: a one-hour recording takes 24 s to normalise; the crop tool holds the page ~0.4 s on a
-  5 MB photo; compress-png takes ~6 s on a large 16-bit PNG.
 
 ---
 
@@ -46,8 +64,7 @@
   read `data/tool-limits.ts`. `server-only-copy.test.ts` fails if a tool screen imports the registry.
 - [x] **HEIC and TIFF pixels go straight to the worker** instead of through a PNG (`decodeRaster`). 12 MP:
   HEIC 926 → 528 ms, TIFF 256 → 108 ms.
-- [x] **Next 16.5, React 19.3, pdf.js 6 and every in-range update.** Advisories 35 → 6, none with a
-  compatible fix (`svgo`'s and `@tailwindcss/typography`'s parsers).
+- [x] **Next 16.5, React 19.3, pdf.js 6 and every in-range update.** Advisories 35 → 6 (then 0, above).
 - [x] **JPEG 2000 scans rendered as blank pages** — pdf.js keeps that decoder in a file the app never
   supplied. pdf.js 6 moved fax and JBIG2 out the same way. `pdf-engine.ts` now supplies both;
   `e2e/conversion/pdf-scan-codecs.spec.ts` checks the pixels.

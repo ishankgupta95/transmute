@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 
 import {
+  canvasCeilingWarning,
   changesShape,
   clampDimension,
   drawEdit,
@@ -52,6 +53,9 @@ describe("editVerbSuffix", () => {
     ).toBe("watermarked");
     expect(editVerbSuffix({ kind: "pixelate", region: null, blockSize: 8 })).toBe("pixelated");
     expect(editVerbSuffix({ kind: "crop-circle", region: null })).toBe("circle");
+    expect(
+      editVerbSuffix({ kind: "crop", region: { x: 0, y: 0, width: 1, height: 1 }, degrees: 0 }),
+    ).toBe("cropped");
     expect(
       editVerbSuffix({ kind: "border", top: 1, right: 1, bottom: 1, left: 1, colour: "#000000" }),
     ).toBe("bordered");
@@ -155,6 +159,47 @@ describe("flip", () => {
       width: 800,
       height: 600,
     });
+  });
+});
+
+describe("crop", () => {
+  const crop = (region: EditRect, degrees = 0): ImageEditOptions => ({ kind: "crop", region, degrees });
+
+  it("writes whole pixels, reading a hair under a pixel as that pixel", () => {
+    const plan = editOutputPlan(800, 600, crop({ x: 1.5, y: 0, width: 599.9999999, height: 200.7 }));
+    expect(plan).toEqual([{ width: 600, height: 200, scaled: false, label: "cropped" }]);
+  });
+
+  it("keeps a crop above the enlarging verbs' ceiling at full size", () => {
+    const [entry] = editOutputPlan(12000, 9000, crop({ x: 0, y: 0, width: 12000, height: 9000 }));
+    expect(entry).toMatchObject({ width: 12000, height: 9000, scaled: false });
+  });
+
+  it("names the ceiling it was really fitted to", () => {
+    const [entry] = editOutputPlan(20000, 5000, crop({ x: 0, y: 0, width: 20000, height: 5000 }));
+    expect(entry).toMatchObject({ width: 16384, height: 4096, scaled: true });
+    expect(canvasCeilingWarning(entry.width, entry.height)).toContain("16384 pixels");
+  });
+
+  it.each([
+    // A quarter turn of 800 × 600 stands in a 600 × 800 frame.
+    [0, 800, 600],
+    [90, 600, 800],
+    [180, 800, 600],
+    [-90, 600, 800],
+  ])("measures the region in the turned picture's frame at %i°", (degrees, frameW, frameH) => {
+    const moves: number[][] = [];
+    const ctx = {
+      canvas: { width: 100, height: 50 },
+      save() {},
+      restore() {},
+      scale: (x: number, y: number) => moves.push([x, y]),
+      translate: (x: number, y: number) => moves.push([x, y]),
+      rotate() {},
+      drawImage: (_: unknown, ...rest: number[]) => moves.push(rest),
+    };
+    drawEdit(ctx as never, { width: 800, height: 600 } as never, crop({ x: 30, y: 40, width: 100, height: 50 }, degrees), 0);
+    expect(moves).toEqual([[1, 1], [frameW / 2 - 30, frameH / 2 - 40], [-400, -300, 800, 600]]);
   });
 });
 

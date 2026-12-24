@@ -1400,7 +1400,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Why is there a 12-megapixel limit, and why is the progress bar not a percentage?",
       answer:
-        "Both come from how the engine works. oxipng's WebAssembly heap was measured at roughly eight times the decoded picture and WebAssembly memory can never shrink, so a large image leaves a high-water mark that stays for the life of the tab — about 300 MB at 12 megapixels of 8-bit colour, and 372–751 MB measured on deeper 4000 × 3000 exports. That is why two limits are enforced rather than one: 12 megapixels, and 48 MB of decoded raster. And the codec is a single synchronous call that reports nothing until it returns, so there is no progress to display — the bar is indeterminate rather than fabricated. Throughput was measured at roughly 570 ms per megapixel at level 2, which makes a 12-megapixel file about a five-second job, and the page reports the time your run actually took.",
+        "Both come from how the engine works. oxipng's WebAssembly heap was measured at roughly eight times the decoded picture and WebAssembly memory can never shrink, so a large image leaves a high-water mark that stays for the life of the tab — about 300 MB at 12 megapixels of 8-bit colour, and 372–751 MB measured on deeper 4000 × 3000 exports. That is why two limits are enforced rather than one: 12 megapixels, and 48 MB of decoded raster. And the codec is a single synchronous call that reports nothing until it returns, so there is no progress to display — the bar is indeterminate rather than fabricated. At level 2 a screenshot takes about 0.7 seconds per megapixel and a photo about 1.5, so a 12-megapixel photo can take 20 seconds, and the page reports the time your run actually took.",
     },
   ],
   "ico-to-png": [
@@ -4605,7 +4605,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Does it change the dynamics of my recording?",
       answer:
-        "Only when it has to. The whole file is measured first, and if one gain reaches the target, that is the only change: quiet and loud passages keep their distance. If one gain would push the peaks past the ceiling, the level is adjusted across the file instead, which brings quiet and loud closer together. The page tells you which one happened.",
+        "Only when it has to. The whole file is measured first, and if one gain reaches the target, that is the only change: quiet and loud passages keep their distance. If that gain would push a few peaks past the ceiling, those peaks are held down and the rest is left alone. If the peaks are too far over, or quiet and loud are further apart than the target allows, the level is adjusted across the file, which brings them closer together. The page tells you which one happened.",
     },
     {
       question: "Which target should I pick?",
@@ -4620,7 +4620,7 @@ export const faqs: ToolFAQs = {
     {
       question: "How long does it take, and what happens to my tags?",
       answer:
-        "A few seconds for a song, and well under a minute for most hour-long recordings. It takes longer when the level has to be adjusted across the file rather than once. Tags and cover art are not carried over — the audio stream is taken out and written on its own.",
+        "A few seconds for a song. An hour-long recording takes about a minute, or two to three when the level has to be adjusted across the file. Tags and cover art are not carried over — the audio stream is taken out and written on its own.",
     },
   ],
   "change-audio-volume": [

@@ -10,7 +10,7 @@ const mockPicaInstance = {
 
 vi.mock("pica", () => {
   return {
-    default: vi.fn().mockImplementation(function () {
+    Pica: vi.fn().mockImplementation(function () {
       return mockPicaInstance;
     }),
   };

@@ -51,7 +51,6 @@ const hoisted = vi.hoisted(() => {
     ready = false;
     data: Box = { x: 0, y: 0, width: 0, height: 0 };
     options: { crop?: (event: { detail: Box }) => void };
-    canvas = { width: 100, height: 80 } as unknown as HTMLCanvasElement;
 
     constructor(_el: HTMLImageElement, options: { crop?: (event: { detail: Box }) => void }) {
       this.options = options;
@@ -82,9 +81,6 @@ const hoisted = vi.hoisted(() => {
       this.options.crop?.({ detail: { ...box } });
     }
 
-    getCroppedCanvas() {
-      return this.canvas;
-    }
     setAspectRatio() {}
     rotate() {}
     destroy() {}
@@ -95,9 +91,9 @@ const hoisted = vi.hoisted(() => {
 vi.mock("cropperjs", () => ({ default: hoisted.FakeCropper }));
 vi.mock("cropperjs/dist/cropper.css", () => ({}));
 
-const cropImage = vi.fn();
-vi.mock("@/lib/tools/image-crop", () => ({
-  cropImage: (...args: unknown[]) => cropImage(...args),
+const editImage = vi.fn();
+vi.mock("@/lib/workers/image-client", () => ({
+  editImage: (...args: unknown[]) => editImage(...args),
 }));
 
 vi.mock("@/components/tools/DropZone", () => ({
@@ -141,12 +137,11 @@ beforeEach(() => {
   // jsdom implements neither, and both hooks in this component allocate one.
   URL.createObjectURL = vi.fn(() => "blob:crop");
   URL.revokeObjectURL = vi.fn();
-  cropImage.mockResolvedValue({
+  editImage.mockResolvedValue({
     blob: new Blob([new Uint8Array(64)]),
     fileName: "logo-cropped.png",
     originalSize: 3,
     newSize: 64,
-    format: "png",
   });
 });
 

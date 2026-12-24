@@ -3,8 +3,11 @@ import type { ImageEditJobOptions } from "@/lib/workers/image-protocol";
 import { canvasToBlob, loadImage } from "./canvas-utils";
 import { toDecodableSource } from "./image-convert";
 import {
+  CROP_FLATTENED_WARNING,
   drawEdit,
   canvasCeilingWarning,
+  hasTransparentPixel,
+  transparencyProbeSize,
   editOutputPlan,
   editVerbSuffix,
   isMultiOutputEdit,
@@ -87,7 +90,17 @@ export async function editImageToMany(
   const shrunk = plan.find((entry) => entry.scaled);
   const notices = shrunk
     ? [...warnings, canvasCeilingWarning(shrunk.width, shrunk.height)]
-    : warnings;
+    : [...warnings];
+
+  if (edit.kind === "crop" && needsOpaqueFill(format)) {
+    const probe = document.createElement("canvas");
+    Object.assign(probe, transparencyProbeSize(plan[0].width, plan[0].height));
+    const ctx = probe.getContext("2d");
+    if (ctx) {
+      drawEdit(ctx, image, edit, 0);
+      if (hasTransparentPixel(ctx)) notices.push(CROP_FLATTENED_WARNING);
+    }
+  }
 
   const results: ProcessedResult[] = [];
   for (let index = 0; index < plan.length; index++) {

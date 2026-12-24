@@ -1,4 +1,4 @@
-import Pica from "pica";
+import { Pica } from "pica";
 import { writtenFormat } from "./image-convert";
 import type { ProcessedResult } from "@/hooks/useFileProcessor";
 import { loadImage } from "./canvas-utils";

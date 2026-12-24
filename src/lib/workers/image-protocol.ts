@@ -61,6 +61,13 @@ export type ImageEditOptions =
       /** `#rrggbb`: cover the region in this one opaque colour instead of blocks. */
       solid?: string;
     }
+  | {
+      kind: "crop";
+      /** In pixels of the picture's bounding box AFTER turning, as cropperjs reports it. */
+      region: EditRect;
+      /** Clockwise. Any angle. */
+      degrees: number;
+    }
   | { kind: "crop-circle"; /** null = the largest inscribed circle */ region: EditRect | null }
   | { kind: "border"; top: number; right: number; bottom: number; left: number; colour: string }
   | { kind: "split"; rows: number; cols: number }

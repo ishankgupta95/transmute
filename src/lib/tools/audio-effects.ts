@@ -26,13 +26,19 @@ import { MAX_MP3_SAMPLE_RATE, foldChannelsToStereo } from "./audio-pcm";
  *   1. `ebur128` measures loudness, range and true peak.
  *   2. If one gain reaches the target without pushing the true peak past the
  *      ceiling, `volume` applies exactly that gain. The dynamics are untouched.
- *   3. Otherwise `loudnorm` rides the gain across the file.
+ *   3. If only a few dB of peaks are in the way and the loudness range already
+ *      meets the target, the same gain goes through a limiter.
+ *   4. Otherwise `loudnorm` rides the gain across the file.
  *
  *   `loudnorm` can do all three jobs and used to, but it works at 192 kHz.
  *   MEASURED 2026-12-24 on two minutes of 44.1 kHz stereo, shipped core:
  *     measure   loudnorm 2,734 ms   ebur128 494 ms   (same numbers to 0.1)
  *     one gain  loudnorm   324 ms   volume   49 ms   (WAV)
- *   An hour-long file took minutes and now takes seconds.
+ *   and on five minutes of 44.1 kHz speech, writing MP3:
+ *     peaks in the way   loudnorm 5,449 ms   limiter 1,951 ms
+ *
+ *   The limiter runs at twice the source rate because peaks fall BETWEEN
+ *   samples: at the source rate it let them 3.4 dB past the ceiling.
  *
  * ⚠ `loudnorm` RESAMPLES TO 192 kHz, so its argv must pin `-ar` to the source
  * rate or the file comes out 4.35x larger at a rate nobody asked for. An
@@ -117,9 +123,13 @@ export const NORMALIZE_TARGETS: Record<NormalizeTargetKey, NormalizeTarget> = {
 
 /**
  * `linear`: one gain across the file, which leaves the dynamics alone.
+ * `limited`: one gain, with the few peaks above the ceiling held down.
  * `dynamic`: loudnorm rode the gain, because one would have clipped.
  */
-export type LoudnormMode = "linear" | "dynamic";
+export type LoudnormMode = "linear" | "limited" | "dynamic";
+
+/** Past this many dB a limiter is heard working, so `loudnorm` takes over. */
+const MAX_LIMITING_DB = 6;
 
 /** What the first pass measured about the INPUT. */
 export interface LoudnessStats {
@@ -158,6 +168,27 @@ export function parseLoudnessSummary(logLines: readonly string[]): LoudnessStats
 export function singleGainFor(s: LoudnessStats, t: NormalizeTarget): number | null {
   const gain = t.I - s.input_i;
   return s.input_tp + gain <= t.TP ? Math.round(gain * 100) / 100 : null;
+}
+
+/** Which correction a measured file needs. */
+export function correctionFor(s: LoudnessStats, t: NormalizeTarget): LoudnormMode {
+  if (singleGainFor(s, t) !== null) return "linear";
+  const over = s.input_tp + (t.I - s.input_i) - t.TP;
+  // A limiter cannot narrow the range between quiet and loud; loudnorm can.
+  return s.input_lra <= t.LRA && over <= MAX_LIMITING_DB ? "limited" : "dynamic";
+}
+
+/** One gain, then a look-ahead limiter at twice the rate. `-ar` brings the rate back. */
+function limiterFilter(s: LoudnessStats, t: NormalizeTarget, sourceRate: number): string {
+  const gain = Math.round((t.I - s.input_i) * 100) / 100;
+  const rate = Math.max(sourceRate, Math.min(192000, sourceRate * 2));
+  // 0.1 dB under the ceiling, for what still falls between the doubled samples.
+  const limit = 10 ** ((t.TP - 0.1) / 20);
+  return (
+    `volume=${gain}dB,aresample=${Math.round(rate)},` +
+    // `latency` lines the output back up with the input; `level` would undo the ceiling.
+    `alimiter=limit=${limit.toFixed(4)}:level=0:attack=5:release=50:latency=1`
+  );
 }
 
 /**
@@ -321,7 +352,7 @@ export function loudnessMeasureArgs(inputPath: string): string[] {
 }
 
 /**
- * Write the corrected file: `volume` for one gain, `loudnorm` otherwise.
+ * Write the corrected file, with the filter `correctionFor` picks.
  *
  * `-ar` is an OUTPUT option after `-af`: see the 192 kHz note in the header.
  * `-map_metadata -1` makes the page's "tags are not carried over" true, since
@@ -334,12 +365,15 @@ export function normalizeArgs(
   s: LoudnessStats | null,
   sampleRate: number,
   codecArgs: readonly string[],
+  sourceRate = sampleRate,
 ): string[] {
-  const gain = s && singleGainFor(s, t);
+  const mode = s && correctionFor(s, t);
   const filter =
-    gain !== null
-      ? `volume=${gain}dB`
-      : `loudnorm=I=${t.I}:TP=${t.TP}:LRA=${t.LRA}` +
+    s && mode === "linear"
+      ? `volume=${singleGainFor(s, t)}dB`
+      : s && mode === "limited"
+        ? limiterFilter(s, t, sourceRate)
+        : `loudnorm=I=${t.I}:TP=${t.TP}:LRA=${t.LRA}` +
         (s
           ? `:measured_I=${s.input_i}:measured_LRA=${s.input_lra}:measured_TP=${s.input_tp}:measured_thresh=${s.input_thresh}`
           : "");
@@ -544,7 +578,9 @@ export async function normalizeAudio(
         const sampleRate = outputSampleRateFor(options.format, sourceRate);
 
         progress.band(MEASURE_PROGRESS_SHARE, 100 - MEASURE_PROGRESS_SHARE);
-        const apply = normalizeArgs(inputPath, outputName, target, measured, sampleRate, codecArgs);
+        const apply = normalizeArgs(
+          inputPath, outputName, target, measured, sampleRate, codecArgs, sourceRate,
+        );
         assertSafeFFmpegAudioArgs(apply);
         const ret2 = await ffmpeg.exec(apply);
         if (ret2 !== 0) {
@@ -560,10 +596,7 @@ export async function normalizeAudio(
           sampleRate,
           sourceRate,
           twoPass: measured !== null,
-          normalizationType:
-            measured === null
-              ? null
-              : ((singleGainFor(measured, target) !== null ? "linear" : "dynamic") as LoudnormMode),
+          normalizationType: measured && correctionFor(measured, target),
         };
       } finally {
         listening = false;

@@ -54,6 +54,12 @@ export interface EditPlanEntry {
   scaled: boolean;
 }
 
+/**
+ * A crop is never larger than the picture, so it keeps every pixel Chromium's
+ * canvas can hold rather than stopping at the ceiling the enlarging verbs use.
+ */
+const MAX_CROP_DIMENSION = 16384;
+
 /** Widest border a single side may add, so a typo cannot ask for a 200k canvas. */
 export const MAX_BORDER_PX = 2000;
 
@@ -161,8 +167,13 @@ export function changesShape(srcW: number, srcH: number, outW: number, outH: num
  * owns `scaledToTargetWarning` for the compressor.
  */
 export function canvasCeilingWarning(width: number, height: number): string {
-  return `Scaled to ${width} × ${height} — a browser canvas cannot hold an edge longer than ${MAX_CANVAS_DIMENSION} pixels, so the whole picture was reduced to fit rather than squashed.`;
+  // A fitted picture's longest edge IS the ceiling it was fitted to.
+  return `Scaled to ${width} × ${height} — a browser canvas cannot hold an edge longer than ${Math.max(width, height)} pixels, so the whole picture was reduced to fit rather than squashed.`;
 }
+
+/** Said when a crop that held transparency was saved as JPG. */
+export const CROP_FLATTENED_WARNING =
+  "Transparent areas were filled with white — JPG carries no alpha channel.";
 
 /** True when the format cannot carry alpha and the canvas needs a white fill first. */
 export function needsOpaqueFill(format: EditOutputFormat): boolean {
@@ -184,6 +195,8 @@ export function editVerbSuffix(edit: ImageEditOptions): string {
       return "watermarked";
     case "pixelate":
       return edit.solid === undefined ? "pixelated" : "covered";
+    case "crop":
+      return "cropped";
     case "crop-circle":
       return "circle";
     case "border":
@@ -193,6 +206,18 @@ export function editVerbSuffix(edit: ImageEditOptions): string {
     case "presets":
       return "preset";
   }
+}
+
+/** cropperjs reports fractions of a pixel; an output canvas has none. */
+function wholePixels(region: EditRect): EditRect {
+  // 599.9999999 is 600: the fraction is floating point, not a choice.
+  const floor = (value: number) => Math.floor(value + 1e-6);
+  return {
+    x: floor(region.x),
+    y: floor(region.y),
+    width: Math.max(1, floor(region.width)),
+    height: Math.max(1, floor(region.height)),
+  };
 }
 
 /** True for the verbs whose result is a LIST of outputs, not one image. */
@@ -229,6 +254,18 @@ export function editOutputPlan(
     case "watermark":
     case "pixelate":
       return [{ ...fitWithinCanvas(w, h), label }];
+    case "crop": {
+      const { width, height } = wholePixels(edit.region);
+      const scale = Math.min(1, MAX_CROP_DIMENSION / Math.max(width, height));
+      return [
+        {
+          width: Math.max(1, Math.round(width * scale)),
+          height: Math.max(1, Math.round(height * scale)),
+          scaled: scale < 1,
+          label,
+        },
+      ];
+    }
     case "crop-circle": {
       const frame = circleFrame(w, h, edit.region);
       return [{ ...fitWithinCanvas(frame.width, frame.height), label }];
@@ -304,6 +341,8 @@ export function editSourceRect(
     case "flip":
     case "watermark":
     case "border":
+    // A turned crop is not a rectangle of the source; `drawEdit` places it.
+    case "crop":
       return whole;
     case "pixelate":
       // The pixelated REGION, not the drawn frame — the rest of the picture is
@@ -380,6 +419,26 @@ export function editDestRect(
   };
 }
 
+/**
+ * The size of the small canvas a crop is drawn on to look for transparency.
+ * What a crop leaves uncovered is the corners of a turned picture, which
+ * survive being shrunk; reading every pixel of a 48 MP crop would not be cheap.
+ */
+export function transparencyProbeSize(width: number, height: number): { width: number; height: number } {
+  const scale = Math.min(1, 256 / Math.max(width, height));
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+}
+
+/** True when a drawn canvas holds any pixel that is not fully opaque. */
+export function hasTransparentPixel(ctx: AnyCtx): boolean {
+  const { data } = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 255) return true;
+  return false;
+}
+
 // ── drawing ──────────────────────────────────────────────────────
 
 /**
@@ -416,6 +475,22 @@ export function drawEdit(
       const drawW = turned ? outH : outW;
       const drawH = turned ? outW : outH;
       ctx.drawImage(source, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
+      return;
+    }
+    case "crop": {
+      const region = wholePixels(edit.region);
+      const radians = (edit.degrees * Math.PI) / 180;
+      // The frame the region is measured in: the turned picture's bounding box.
+      const cos = Math.abs(Math.cos(radians));
+      const sin = Math.abs(Math.sin(radians));
+      const frameW = Math.round((srcW * cos + srcH * sin) * 1e6) / 1e6;
+      const frameH = Math.round((srcW * sin + srcH * cos) * 1e6) / 1e6;
+      ctx.save();
+      ctx.scale(outW / region.width, outH / region.height);
+      ctx.translate(frameW / 2 - region.x, frameH / 2 - region.y);
+      ctx.rotate(radians);
+      ctx.drawImage(source, -srcW / 2, -srcH / 2, srcW, srcH);
       ctx.restore();
       return;
     }

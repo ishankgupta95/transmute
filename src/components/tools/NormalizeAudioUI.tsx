@@ -377,9 +377,11 @@ export function NormalizeAudioUI() {
                 detail
                   ? detail.normalizationType === "linear"
                     ? "One gain, whole file"
-                    : detail.normalizationType === "dynamic"
-                      ? "Varies across the file"
-                      : "Adjusted as it was read"
+                    : detail.normalizationType === "limited"
+                      ? "One gain, peaks held"
+                      : detail.normalizationType === "dynamic"
+                        ? "Varies across the file"
+                        : "Adjusted as it was read"
                   : "—",
               ],
               ["Measured", measured ? `${measured.input_i.toFixed(1)} LUFS` : "—"],
@@ -393,12 +395,14 @@ export function NormalizeAudioUI() {
           />
           <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {!detail
-              ? "The whole file is measured first. If one gain reaches the target without clipping, that is all that changes. If the peaks are in the way, the level is adjusted across the file instead, and this panel says so."
+              ? "The whole file is measured first. If one gain reaches the target without clipping, that is all that changes. If a few peaks are in the way, they are held down. If that is not enough, the level is adjusted across the file, and this panel says so."
               : detail.normalizationType === "linear"
                 ? `This file measured ${measured?.input_i.toFixed(1)} LUFS. One gain brought it to ${detail.target.I} LUFS, so quiet and loud passages keep their distance.`
-                : detail.normalizationType === "dynamic"
-                  ? `This file measured ${measured?.input_i.toFixed(1)} LUFS. One gain to ${detail.target.I} LUFS would have pushed the peaks past ${detail.target.TP} dBTP, so the level was adjusted across the file.`
-                  : "This file could not be measured, so it was adjusted as it was read."}
+                : detail.normalizationType === "limited"
+                  ? `This file measured ${measured?.input_i.toFixed(1)} LUFS. One gain was applied for ${detail.target.I} LUFS, and the peaks that would have passed ${detail.target.TP} dBTP were held down. The result can land slightly under the target.`
+                  : detail.normalizationType === "dynamic"
+                    ? `This file measured ${measured?.input_i.toFixed(1)} LUFS. One gain to ${detail.target.I} LUFS would have pushed the peaks past ${detail.target.TP} dBTP, so the level was adjusted across the file.`
+                    : "This file could not be measured, so it was adjusted as it was read."}
           </span>
         </ToolAsideSection>
 

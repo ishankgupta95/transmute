@@ -1,17 +1,20 @@
 /// <reference lib="webworker" />
-import Pica from "pica";
+import { Pica } from "pica";
 // LEAF imports — image-frames.ts, target-size.ts and image-edit-core.ts have
 // zero runtime imports, so they cannot drag a module that names this worker's
 // URL into the bundle (which hangs next build). png-optimise.ts imports only
 // the oxipng glue from node_modules, which names no worker either.
 import { firstFrameWarning } from "@/lib/tools/image-frames";
 import {
+  CROP_FLATTENED_WARNING,
   canvasCeilingWarning,
   drawEdit,
   editOutputPlan,
+  hasTransparentPixel,
   planResize,
   isMultiOutputEdit,
   needsOpaqueFill,
+  transparencyProbeSize,
 } from "@/lib/tools/image-edit-core";
 import {
   alreadyOptimalNote,
@@ -542,7 +545,16 @@ async function edit(
   // actually produced — a silently smaller picture is still a change nobody
   // asked for, and the alternative this replaced was a silently SQUASHED one.
   const shrunk = plan.find((entry) => entry.scaled);
-  const warnings = shrunk ? [canvasCeilingWarning(shrunk.width, shrunk.height)] : undefined;
+  const notices = shrunk ? [canvasCeilingWarning(shrunk.width, shrunk.height)] : [];
+  if (verb.kind === "crop" && needsOpaqueFill(format)) {
+    const probe = transparencyProbeSize(plan[0].width, plan[0].height);
+    const ctx = new OffscreenCanvas(probe.width, probe.height).getContext("2d");
+    if (ctx) {
+      drawEdit(ctx, bitmap, verb, 0);
+      if (hasTransparentPixel(ctx)) notices.push(CROP_FLATTENED_WARNING);
+    }
+  }
+  const warnings = notices.length > 0 ? notices : undefined;
 
   if (isMultiOutputEdit(verb)) return { kind: "blobs", items, ...(warnings ? { warnings } : {}) };
   const only = items[0];
@@ -565,7 +577,7 @@ async function edit(
  * Progress is deliberately coarse: oxipng is ONE synchronous call with no
  * progress callback in its API, so the only honest ticks are "checked the
  * file", "engine ready" and "done". Interpolating a bar across the burn would
- * be inventing information — and the burn is real, roughly 570 ms per
+ * be inventing information — and the burn is real, up to 1.5 s per
  * megapixel, which is why the UI has to say so instead of animating.
  */
 async function optimisePng(

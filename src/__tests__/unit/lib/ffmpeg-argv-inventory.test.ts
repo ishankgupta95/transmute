@@ -123,7 +123,7 @@ const ALLOWED_ARGV_FILES: Record<string, string> = {
    *     (af_loudnorm.c) and `silenceremove` (af_silenceremove.c) are
    *     libavfilter's OWN sources, LGPL-2.1-or-later with the rest of the
    *     core and outside the `--enable-gpl` set; `areverse` (f_reverse.c) is
-   *     the same. Both filters plus their full AVOption tables were found in
+   *     the same, as is `alimiter` (af_alimiter.c, added 2026-12-24). The filters plus their full AVOption tables were found in
    *     the shipped binary. They change nothing about the LGPL argument.
    *   video-split.ts / video-merge.ts — stream copies only, by decision D3/D4
    *     of this wave. A `-filter_complex concat` fallback would have selected
@@ -133,7 +133,7 @@ const ALLOWED_ARGV_FILES: Record<string, string> = {
    * The flag-level rules below apply to these three in full: if any of them
    * lands with a `-vf`, an unvetted filter, or a GPL encoder, this gate reds.
    */
-  "lib/tools/audio-effects.ts": "Wave 3B: -af loudnorm / silenceremove / areverse, all libavfilter's own LGPL sources.",
+  "lib/tools/audio-effects.ts": "Wave 3B: -af loudnorm / silenceremove / areverse / alimiter, all libavfilter's own LGPL sources.",
   "lib/tools/video-split.ts": "Wave 3B: -ss / -t / -c copy, one run per segment. Stream copy only.",
   "lib/tools/video-merge.ts": "Wave 3B: -f concat -safe 0 -i list.txt -c copy. Stream copy only.",
 };
@@ -155,7 +155,7 @@ const REQUIRED_ARGV_FILES = [
 
 /** `-af`/`-vf`/`-lavfi`/`-filter*` may only be built by these files. */
 const FILTERGRAPH_ALLOWLIST: Record<string, { flags: string[]; filters: string[] }> = {
-  "lib/tools/audio-effects.ts": { flags: ["-af"], filters: ["loudnorm", "silenceremove", "areverse"] },
+  "lib/tools/audio-effects.ts": { flags: ["-af"], filters: ["loudnorm", "silenceremove", "areverse", "alimiter"] },
 };
 
 /**

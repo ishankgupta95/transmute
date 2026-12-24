@@ -96,7 +96,7 @@ const LEVELS: readonly {
   same 12.00 megapixels as 16-bit RGBA is four times the decoded size, and two
   real 4000×3000 exports MEASURED 372 MB and 751 MB — inside the pixel cap and
   far outside the memory it was chosen for. So the pixel count bounds the WAIT
-  (≈570 ms per megapixel) and the decoded size bounds the memory.
+  (0.6–1.5 s per megapixel) and the decoded size bounds the memory.
 
   Both annotations are drift guards: `png-optimise.ts` checks these same two
   numbers out of the IHDR before oxipng is touched, and if either moves, the
@@ -165,7 +165,7 @@ export function CompressPngUI({ acceptFormats }: CompressPngUIProps) {
       : `${PNG_OPTIMISE_UNSUPPORTED_MESSAGE} ${NO_FALLBACK_NOTE}`;
 
   /*
-    A run is a multi-SECOND uninterruptible wasm burn — roughly 570 ms per
+    A run is a multi-SECOND uninterruptible wasm burn — 0.6 to 1.5 s per
     megapixel, with no progress callback to cancel against — so the user has
     ample time to hit Reset and drop a different PNG while one is in flight.
     Without this token the earlier run's `setResult` lands afterwards and the
@@ -525,7 +525,7 @@ export function CompressPngUI({ acceptFormats }: CompressPngUIProps) {
             // moment contradicts the retraction three elements up.
             ["Pixel data", optimiseAlpha ? "Unchanged where alpha > 0" : "UNCHANGED"],
             ["DPI (pHYs)", "PRESERVED"],
-            ["Throughput", "≈570 ms per megapixel at level 2"],
+            ["Speed", "0.6–1.5 s per megapixel at level 2"],
             ["Ceiling", `${MAX_MEGAPIXELS} megapixels and ${MAX_RASTER_MB} MB decoded, both enforced`],
             ["Progress", "None — one uninterruptible pass"],
           ]}
@@ -533,9 +533,9 @@ export function CompressPngUI({ acceptFormats }: CompressPngUIProps) {
 
         <ToolAsideSection label="HOW LONG IT TAKES">
           <span className="font-body text-[12px] leading-[1.5] text-text-muted">
-            Measured at roughly 570 ms per megapixel at level 2, so a 12-megapixel PNG — the
-            largest this tool accepts — is about a five-second job, and levels 3 and 4 take
-            several times longer again. There is no progress bar with a number on it because
+            It depends on the picture. At level 2, a screenshot takes about 0.7 seconds per
+            megapixel and a photo about 1.5, so a 12-megapixel photo — the largest this tool
+            accepts — can take 20 seconds. Levels 3 and 4 take two to three times longer again. There is no progress bar with a number on it because
             oxipng is a single call that reports nothing until it returns; the bar you get is
             honest about that.
           </span>

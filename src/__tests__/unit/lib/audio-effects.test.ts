@@ -169,6 +169,7 @@ import {
   gainFromDb,
   loudnessMeasureArgs,
   mp3SafeSampleRate,
+  correctionFor,
   normalizeArgs,
   normalizeAudio,
   outputSampleRateFor,
@@ -275,6 +276,21 @@ describe("singleGainFor", () => {
   });
 });
 
+describe("correctionFor", () => {
+  const podcast = NORMALIZE_TARGETS.podcast;
+  const stats = { input_i: -20, input_tp: -6, input_lra: 5, input_thresh: -30 };
+
+  it("limits only up to 6 dB, and only when the range already meets the target", () => {
+    expect(correctionFor(stats, podcast)).toBe("linear");
+    // 4 dB of gain puts a 0.5 dBTP peak exactly 6 dB over the −1.5 ceiling.
+    expect(correctionFor({ ...stats, input_tp: 0.5 }, podcast)).toBe("limited");
+    expect(correctionFor({ ...stats, input_tp: 0.6 }, podcast)).toBe("dynamic");
+    expect(correctionFor({ ...stats, input_tp: 0, input_lra: 11 }, podcast)).toBe("limited");
+    // A limiter cannot narrow the range; loudnorm can.
+    expect(correctionFor({ ...stats, input_tp: 0, input_lra: 11.1 }, podcast)).toBe("dynamic");
+  });
+});
+
 describe("parseOutputSampleRate — what was WRITTEN, not what was read", () => {
   /*
     The exact complement of `parseSourceSampleRate`: that one stops AT the
@@ -360,6 +376,16 @@ describe("normaliser argv builders", () => {
   it("applies one plain gain when the peaks have room", () => {
     const argv = normalizeArgs("/in.wav", "out.wav", podcast, roomy, 44100, wav);
     expect(valueAfter(argv, "-af")).toBe("volume=0.8dB");
+  });
+
+  it("holds a few dB of peaks down with a limiter at twice the SOURCE rate", () => {
+    const close = { ...peaky, input_i: -20 };
+    // 48 kHz is what MP3 will be written at; the limiter still works on 96 kHz × 2.
+    const argv = normalizeArgs("/in.wav", "out.mp3", podcast, close, 48000, wav, 96000);
+    expect(valueAfter(argv, "-af")).toBe(
+      "volume=4dB,aresample=192000,alimiter=limit=0.8318:level=0:attack=5:release=50:latency=1",
+    );
+    expect(valueAfter(argv, "-ar")).toBe("48000");
   });
 
   it("hands loudnorm the measurement when one gain would break the ceiling", () => {

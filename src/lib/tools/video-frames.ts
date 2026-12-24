@@ -110,19 +110,6 @@ const EXTENSION_BY_FRAME_FORMAT: Record<FrameImageFormat, string> = {
 export const UNREADABLE_DURATION_MESSAGE =
   "Couldn't read how long this clip is, and frames can only be spaced out once its length is known. Converting it to MP4 first usually fixes this.";
 
-/**
- * The sentence for a file the tab's own decoder will not open AT ALL — a
- * container it has no demuxer for, or a codec it cannot decode.
- *
- * Deliberately NOT `UNREADABLE_DURATION_MESSAGE`: that one blames the clip's
- * LENGTH, which is the wrong diagnosis for a file whose first byte the browser
- * refused. Both pages wire this to their `<video>`'s `error` event, because the
- * alternative — the only button greyed out with nothing on screen — is the
- * silent dead end these tools exist not to have.
- */
-export const UNPLAYABLE_SOURCE_MESSAGE =
-  "This browser could not open this video. Frames are taken with the browser's own decoder, so a container or codec it has no support for cannot be read on this page at all — convert the clip to MP4 first and it will open.";
-
 /** Mirrors the same guard in video-to-gif.ts: an empty run must never look like a success. */
 const NO_FRAMES_MESSAGE = "No frames were captured from this clip.";
 

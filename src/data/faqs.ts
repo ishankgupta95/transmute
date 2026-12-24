@@ -3485,7 +3485,7 @@ export const faqs: ToolFAQs = {
     {
       question: "What video formats are supported?",
       answer:
-        "MP4, WebM, and MOV — whatever your browser can play back natively, since the tool uses the browser's own video decoders rather than shipping one.",
+        "MP4, MOV, WebM and MKV. The picture is decoded by your browser, so an unusual codec inside one of those may not open; the page tells you when that happens.",
     },
     {
       question: "Why is my GIF so large?",

@@ -2249,7 +2249,7 @@ export const tools: Tool[] = [
     keywords: ["video to gif", "mp4 to gif", "convert video to gif", "gif maker", "gif converter online"],
     h1: "Convert Video to GIF Online — Free GIF Maker",
     subtitle: "Upload a video, select a clip range, and download an animated GIF — all in your browser.",
-    acceptFormats: ".mp4,.webm,.mov",
+    acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
   },
   {
     name: "GIF to MP4",
@@ -2326,7 +2326,7 @@ export const tools: Tool[] = [
     keywords: ["compress video", "reduce video size", "video compressor", "compress mp4", "video for whatsapp"],
     h1: "Compress Video Online — Free Video Compressor",
     subtitle: "Shrink video files with presets optimized for WhatsApp, Email, or Web sharing.",
-    acceptFormats: ".mp4,.webm,.mov",
+    acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
     // Same engine and the same measurement as webm-to-mp4 above.
     practicalLimitNote: toolLimits["compress-video"].practicalLimitNote,
   },
@@ -2340,7 +2340,7 @@ export const tools: Tool[] = [
     keywords: ["compress video to 25mb", "compress video to size", "video under 10mb for discord", "compress video for whatsapp", "target size video compressor"],
     h1: "Compress a Video to a Target Size — 25, 16 or 10 MB",
     subtitle: "Give the compressor a size to aim at. It solves for a bitrate from your clip's length, then reports the size it actually produced.",
-    acceptFormats: ".mp4,.webm,.mov",
+    acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
     // 25 MB in KB — the email ceiling, the widest of the three presets. A SEED
     // for the MB field (`CompressVideoUI` divides it back by 1024), not a lock:
     // the field stays editable, exactly as the image compressor's KB seeds do.

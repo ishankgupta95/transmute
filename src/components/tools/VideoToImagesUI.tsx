@@ -28,7 +28,7 @@ import { formatFileSize } from "@/lib/utils/file-helpers";
 import { videoMeta, type Dimensions } from "@/lib/utils/canvas-meta";
 import { CANVAS_COLUMN, STAGE_GROW, STAGE_MEDIA } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { resolveDuration } from "@/lib/tools/video-utils";
+import { readClip } from "@/lib/tools/clip-info";
 import {
   DEFAULT_MAX_FRAMES,
   extractVideoFrames,
@@ -36,8 +36,6 @@ import {
   formatFrameTimestamp,
   framesZipName,
   planFrameTimes,
-  UNPLAYABLE_SOURCE_MESSAGE,
-  UNREADABLE_DURATION_MESSAGE,
   type ExtractedFrame,
   type ExtractFramesResult,
   type FrameImageFormat,
@@ -134,6 +132,8 @@ function plannedCapNotice(plan: FramePlan): string {
 
 export function VideoToImagesUI() {
   const [file, setFile] = useState<File | null>(null);
+  /** The file on screen, so a slow answer about an earlier one is dropped. */
+  const currentFileRef = useRef<File | null>(null);
   // The hook revokes on unmount and on swap, so navigating away cannot pin the
   // source blob for the tab.
   const videoUrl = useObjectUrl(file);
@@ -153,7 +153,6 @@ export function VideoToImagesUI() {
   const [frameCount, setFrameCount] = useState(12);
   const [format, setFormat] = useState<FrameImageFormat>("png");
   const [quality, setQuality] = useState(0.85);
-  const videoRef = useRef<HTMLVideoElement>(null);
 
   const processFn = useCallback(
     async (f: File, _options: void, ctx: FileProcessorContext) =>
@@ -202,6 +201,7 @@ export function VideoToImagesUI() {
       if (!f) return;
       reset();
       setFile(f);
+      currentFileRef.current = f;
       setDuration(0);
       setVideoDims(null);
       setLoadError(null);
@@ -209,38 +209,18 @@ export function VideoToImagesUI() {
     [reset],
   );
 
-  /*
-    Duration comes off the <video> already on screen. A screen recording made
-    by this site's own /screen-recorder declares no duration at all, so the
-    shared `resolveDuration` probe (not `v.duration`) is what makes those files
-    plannable.
-  */
-  const handleVideoLoadedMetadata = useCallback(async () => {
-    const v = videoRef.current;
-    if (!v) return;
-    if (v.videoWidth > 0 && v.videoHeight > 0) {
-      setVideoDims({ w: v.videoWidth, h: v.videoHeight });
+  const readSource = useCallback(async (player: HTMLVideoElement | null) => {
+    const f = currentFileRef.current;
+    if (!f) return;
+    try {
+      const { seconds, dims } = await readClip(f, player);
+      if (currentFileRef.current !== f) return;
+      setLoadError(null);
+      setVideoDims(dims);
+      setDuration(seconds);
+    } catch (err) {
+      if (currentFileRef.current === f) setLoadError(err instanceof Error ? err.message : "Couldn't read this video.");
     }
-    const seconds = await resolveDuration(v);
-    if (!Number.isFinite(seconds) || seconds <= 0) {
-      // The metadata arrived but the length did not, so the plan cannot be
-      // built. This is the case UNREADABLE_DURATION_MESSAGE was written for,
-      // and until now it could only be thrown where nobody could see it.
-      setLoadError(UNREADABLE_DURATION_MESSAGE);
-      return;
-    }
-    setLoadError(null);
-    setDuration(seconds);
-  }, []);
-
-  /*
-    The element refused the file outright — no `loadedmetadata`, so
-    `handleVideoLoadedMetadata` never runs and nothing else would ever speak.
-  */
-  const handleVideoError = useCallback(() => {
-    setDuration(0);
-    setVideoDims(null);
-    setLoadError(UNPLAYABLE_SOURCE_MESSAGE);
   }, []);
 
   /*
@@ -269,6 +249,7 @@ export function VideoToImagesUI() {
   const handleReset = useCallback(() => {
     reset();
     setFile(null);
+    currentFileRef.current = null;
     setDuration(0);
     setVideoDims(null);
     setLoadError(null);
@@ -315,11 +296,10 @@ export function VideoToImagesUI() {
           videoUrl && (
             <CanvasStage className={cn(STAGE_GROW, "flex items-center justify-center bg-black")}>
               <video
-                ref={videoRef}
                 src={videoUrl}
                 controls
-                onLoadedMetadata={handleVideoLoadedMetadata}
-                onError={handleVideoError}
+                onLoadedMetadata={(e) => readSource(e.currentTarget)}
+                onError={() => readSource(null)}
                 className={cn(STAGE_MEDIA, "bg-black")}
               />
             </CanvasStage>

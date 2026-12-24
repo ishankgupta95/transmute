@@ -309,14 +309,10 @@ describe("split-video copy matches the planner", () => {
 
 describe("the two frame tools accept only what the browser can demux", () => {
   /*
-    Both preview the clip in a <video>, as `video-to-gif` does, so the page
-    can only offer what that element opens. Measured across Chromium, Firefox and
-    WebKit, the repo's own sample-video.avi fails with
-    DEMUXER_ERROR_COULD_NOT_OPEN and `canPlayType("video/x-msvideo")` is empty
-    everywhere; MKV plays in Chromium and Firefox but not WebKit and rides out
-    with it so the three tools sharing one walk share one accept list.
+    All three decode in the browser: MP4, MOV, WebM and MKV, but never AVI,
+    which nothing in the browser opens.
   */
-  const SHARED = ".mp4,.webm,.mov";
+  const SHARED = ".mp4,.webm,.mov,.m4v,.mkv";
 
   for (const slug of ["video-to-images", "video-thumbnail"]) {
     it(`${slug} declares exactly video-to-gif's accept list`, () => {
@@ -325,9 +321,9 @@ describe("the two frame tools accept only what the browser can demux", () => {
     });
 
     it(`${slug} names no container it cannot open, anywhere it renders`, () => {
-      expect(allCopy(slug)).not.toMatch(/\bavi\b|\bmkv\b|matroska/);
-      expect(tool(slug).acceptFormats).not.toMatch(/avi|mkv/);
-      expect(tool(slug).practicalLimitNote ?? "").not.toMatch(/\bavi\b|\bmkv\b/i);
+      expect(allCopy(slug)).not.toMatch(/\bavi\b/);
+      expect(tool(slug).acceptFormats).not.toMatch(/avi/);
+      expect(tool(slug).practicalLimitNote ?? "").not.toMatch(/\bavi\b/i);
     });
 
     it(`${slug}'s workspace ACCEPTS label agrees with its file picker`, () => {

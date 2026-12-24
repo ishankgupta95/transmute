@@ -55,12 +55,12 @@ export const toolLimits = {
       "Nothing is enforced, and the clip is read from disk a piece at a time. The new MP4 is held whole in this tab until you save it, so aiming for a very large file can still run out of memory.",
   },
   "video-to-images": {
-    acceptFormats: ".mp4,.webm,.mov",
+    acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
     practicalLimitNote:
       "Nothing is enforced, but the clip is decoded by this tab and each frame is kept in memory as its own image until the ZIP is built, so a long run at full resolution is what exhausts the tab rather than a big input.",
   },
   "video-thumbnail": {
-    acceptFormats: ".mp4,.webm,.mov",
+    acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
     practicalLimitNote:
       "Nothing is enforced, but the frame is decoded and drawn at the clip's full size in this tab, so what binds is the memory a browser gives one page rather than anything measured about the file.",
   },

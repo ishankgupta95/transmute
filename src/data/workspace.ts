@@ -338,13 +338,13 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   { slug: "wav-to-flac", name: "WAV to FLAC", cat: "AUDIO", route: "WAV → FLAC", kind: "audio", engine: "FFMPEG · WEB AUDIO", accept: "WAV" },
   { slug: "mp3-converter", name: "MP3 Converter", cat: "AUDIO", route: "AUDIO → MP3", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "MP3 WAV M4A AAC FLAC OGG OPUS WMA" },
   { slug: "wma-to-mp3", name: "WMA to MP3", cat: "AUDIO", route: "WMA → MP3", kind: "audio", engine: "FFMPEG · LAME", accept: "WMA" },
-  { slug: "video-to-gif", name: "Video to GIF", cat: "VIDEO", route: "MP4 → GIF", kind: "gif", engine: "GIFENC", accept: "MP4 WEBM MOV" },
+  { slug: "video-to-gif", name: "Video to GIF", cat: "VIDEO", route: "MP4 → GIF", kind: "gif", engine: "GIFENC", accept: "MP4 WEBM MOV M4V MKV" },
   { slug: "gif-to-mp4", name: "GIF to MP4", cat: "VIDEO", route: "GIF → MP4", kind: "transcode", engine: "WEBCODECS", accept: "GIF" },
   { slug: "video-trimmer", name: "Video Trimmer", cat: "VIDEO", route: "MP4 → MP4", kind: "video", engine: "FFMPEG WASM", accept: "MP4 WEBM MOV AVI MKV" },
   { slug: "mp4-to-mp3", name: "MP4 to MP3", cat: "VIDEO", route: "MP4 → MP3", kind: "extract", engine: "FFMPEG WASM", accept: "MP4 WEBM MOV AVI MKV" },
   { slug: "webm-to-mp4", name: "WebM to MP4", cat: "VIDEO", route: "WEBM → MP4", kind: "transcode", engine: "WEBCODECS", accept: "WEBM" },
-  { slug: "compress-video", name: "Compress Video", cat: "VIDEO", route: "MP4 → MP4", kind: "transcode", engine: "WEBCODECS", accept: "MP4 WEBM MOV" },
-  { slug: "compress-video-to-size", name: "Compress Video to Size", cat: "VIDEO", route: "VIDEO → MP4", kind: "transcode", engine: "WEBCODECS", accept: "MP4 WEBM MOV" },
+  { slug: "compress-video", name: "Compress Video", cat: "VIDEO", route: "MP4 → MP4", kind: "transcode", engine: "WEBCODECS", accept: "MP4 WEBM MOV M4V MKV" },
+  { slug: "compress-video-to-size", name: "Compress Video to Size", cat: "VIDEO", route: "VIDEO → MP4", kind: "transcode", engine: "WEBCODECS", accept: "MP4 WEBM MOV M4V MKV" },
   { slug: "screen-recorder", name: "Screen Recorder", cat: "VIDEO", route: "⏺ → WEBM", kind: "record", engine: "MEDIARECORDER", accept: "SCREEN TAB WINDOW" },
   { slug: "webcam-recorder", name: "Webcam Recorder", cat: "VIDEO", route: "⏺ → WEBM · MP4", kind: "record", engine: "MEDIARECORDER", accept: "CAMERA MIC" },
   /*
@@ -353,8 +353,8 @@ const rawWorkspaceTools: WorkspaceTool[] = [
     names both and the single-still tool names only the canvas — naming an
     engine neither downloads would be the drift this field exists to stop.
   */
-  { slug: "video-to-images", name: "Video to Images", cat: "VIDEO", route: "VIDEO → PNG · JPG · WEBP", kind: "frames", engine: "CANVAS · JSZIP", accept: "MP4 WEBM MOV" },
-  { slug: "video-thumbnail", name: "Video Thumbnail", cat: "VIDEO", route: "VIDEO → JPG · PNG · WEBP", kind: "frames", engine: "CANVAS", accept: "MP4 WEBM MOV" },
+  { slug: "video-to-images", name: "Video to Images", cat: "VIDEO", route: "VIDEO → PNG · JPG · WEBP", kind: "frames", engine: "CANVAS · JSZIP", accept: "MP4 WEBM MOV M4V MKV" },
+  { slug: "video-thumbnail", name: "Video Thumbnail", cat: "VIDEO", route: "VIDEO → JPG · PNG · WEBP", kind: "frames", engine: "CANVAS", accept: "MP4 WEBM MOV M4V MKV" },
   // Both are `-c copy` stream copies, so both sit on "video": ["Remux"] with
   // the container tools rather than on a chip list that would imply a decode.
   { slug: "split-video", name: "Split Video", cat: "VIDEO", route: "VIDEO → ZIP OF PARTS", kind: "video", engine: "FFMPEG WASM", accept: "MP4 WEBM MOV AVI MKV" },

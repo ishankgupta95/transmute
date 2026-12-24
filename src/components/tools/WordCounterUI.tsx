@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { ErrorMessage } from "@/components/tools/ErrorMessage";
+import { useOpenTextFile } from "@/components/tools/OpenTextFile";
+import { countText } from "@/lib/tools/word-count";
 import {
   ToolActions,
   ToolAside,
@@ -18,32 +21,11 @@ import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { useCopied } from "@/hooks/useCopied";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 
-interface Stats {
-  characters: number;
-  charactersNoSpaces: number;
-  words: number;
-  sentences: number;
-  paragraphs: number;
-  readingTime: string;
-}
-
-function computeStats(text: string): Stats {
-  const characters = text.length;
-  const charactersNoSpaces = text.replace(/\s/g, "").length;
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-  const sentences = text.trim() ? (text.match(/[.!?]+\s|[.!?]+$/g) || []).length || (words > 0 ? 1 : 0) : 0;
-  const paragraphs = text.trim() ? text.split(/\n\s*\n/).filter((p) => p.trim()).length || (words > 0 ? 1 : 0) : 0;
-
-  const mins = Math.ceil(words / 225);
-  const readingTime = mins < 1 ? "< 1 min" : `${mins} min`;
-
-  return { characters, charactersNoSpaces, words, sentences, paragraphs, readingTime };
-}
-
 export function WordCounterUI() {
   const [input, setInput] = useState("");
   const { copied, copy } = useCopied();
-  const stats = useMemo(() => computeStats(input), [input]);
+  const open = useOpenTextFile(setInput, { accept: ".txt,.md,.csv,.log,text/*" });
+  const stats = useMemo(() => countText(input), [input]);
 
   const handleCopy = useCallback(() => {
     void copy(input);
@@ -58,9 +40,11 @@ export function WordCounterUI() {
             label="Enter or paste your text"
             lines={lineCount(input)}
             size={formatFileSize(new Blob([input]).size)}
+            action={open.button}
           >
             <textarea
               value={input}
+              {...open.dropProps}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Start typing or paste your text here..."
               aria-label="Text to count"
@@ -69,6 +53,7 @@ export function WordCounterUI() {
           </TextPane>
         </TextPanes>
 
+        {open.error && <ErrorMessage message={open.error} />}
         <CanvasFootnote>COUNTED IN THIS TAB · NOTHING UPLOADED</CanvasFootnote>
       </div>
 
@@ -104,7 +89,7 @@ export function WordCounterUI() {
                   {stat.label}
                 </p>
                 <p className="text-2xl font-medium text-text-primary font-mono leading-none">
-                  {stat.value}
+                  {stat.value.toLocaleString()}
                 </p>
               </div>
             ))}

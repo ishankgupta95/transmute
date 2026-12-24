@@ -208,13 +208,13 @@ export interface CompressVideoUIProps {
   mode?: CompressVideoMode;
   /** Registry seed for the MB field in target mode. A starting point, not a lock. */
   defaultTargetSizeKb?: number;
-  acceptFormats?: string;
+  acceptFormats: string;
 }
 
 export function CompressVideoUI({
   mode = "preset",
   defaultTargetSizeKb,
-  acceptFormats = ".mp4,.webm,.mov",
+  acceptFormats,
 }: CompressVideoUIProps) {
   const targetMode = mode === "target-size";
   // Read only after mount so the static export can't bake the build

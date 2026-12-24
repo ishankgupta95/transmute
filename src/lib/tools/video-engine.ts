@@ -324,6 +324,8 @@ function canvasContext(
 ): OffscreenCanvasRenderingContext2D {
   const ctx = new OffscreenCanvas(width, height).getContext("2d", options);
   if (!ctx) throw new Error("This browser wouldn't give the page a 2D canvas to draw frames on.");
+  // The default skips source pixels when shrinking and leaves jagged edges.
+  ctx.imageSmoothingQuality = "high";
   return ctx;
 }
 

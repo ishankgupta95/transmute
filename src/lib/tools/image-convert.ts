@@ -67,6 +67,7 @@ export async function convertImage(
   // JPEG/BMP have no alpha channel: paint white first so transparent regions
   // flatten to white instead of black.
   if (!mimeSupportsAlpha(mimeType)) fillBackground(ctx, outWidth, outHeight);
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, 0, 0, outWidth, outHeight);
 
   const blob = await canvasToBlob(canvas, mimeType, quality);

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { diffLines, diffWords } from "diff";
 import {
   ToolActions,
   ToolAside,
@@ -10,6 +9,7 @@ import {
   ToolOutput,
 } from "@/components/tools/ToolAside";
 import {
+  CanvasFootnote,
   lineCount,
   TEXT_PANE_BODY,
   TextPane,
@@ -18,6 +18,11 @@ import {
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { cn } from "@/lib/utils/cn";
+import { ErrorMessage } from "@/components/tools/ErrorMessage";
+import { useOpenTextFile } from "@/components/tools/OpenTextFile";
+import { ToolProgress } from "@/components/tools/ToolControls";
+import { useTextJob } from "@/hooks/useTextJob";
+import { diffTexts, type DiffMode, type DiffPart } from "@/lib/tools/text-diff";
 
 /**
  * Focus ring for the keyboard-focusable text panes below. It cannot live in
@@ -29,35 +34,30 @@ import { cn } from "@/lib/utils/cn";
 const PANE_FOCUS =
   "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
-/*
-  The chips name the GRANULARITY, which is all this control has ever changed.
-  They used to read "Inline" / "Side-by-Side" while both modes rendered the
-  same single full-width combined pane — a labelled promise of a layout that
-  was never built. Renaming is the honest fix; a real two-column diff is a
-  feature, not a defect.
-*/
-type DiffMode = "words" | "lines";
+const TEXT_ACCEPT = ".txt,.md,.csv,.json,.yaml,.yml,.log,text/*";
+const DIFF_INLINE_LIMIT = 10_000;
+/** Each piece is its own element, and tens of thousands of them stall the page. */
+const MAX_DRAWN_PARTS = 5_000;
+const NO_DIFF: DiffPart[] = [];
 
 export function TextDiffUI() {
   const [left, setLeft] = useState("");
   const [right, setRight] = useState("");
   const [mode, setMode] = useState<DiffMode>("words");
 
-  const diff = useMemo(() => {
-    if (!left && !right) return [];
-    /*
-      `ignoreNewlineAtEof`: jsdiff keeps each line's "\n" in its token, so a
-      last line with no newline ("gamma") and the same line followed by more
-      text ("gamma\n") are different tokens — "alpha\nbeta\ngamma" against
-      "alpha\nBETA\ngamma\ndelta" showed the untouched "gamma" as removed and
-      re-added (found 2026-11-11, pinned in e2e/dev/utilities-correctness).
-      The cost: texts that differ ONLY by a final newline compare equal, the
-      usual behaviour for a pasted-text diff.
-    */
-    return mode === "lines"
-      ? diffLines(left, right, { ignoreNewlineAtEof: true })
-      : diffWords(left, right);
-  }, [left, right, mode]);
+  // A diff costs far more than its length, so it leaves the page sooner.
+  const options = useMemo(() => ({ right, mode }), [right, mode]);
+  const { value, working, error } = useTextJob(
+    "diffTexts",
+    diffTexts,
+    left,
+    options,
+    right.length > DIFF_INLINE_LIMIT ? -1 : DIFF_INLINE_LIMIT,
+  );
+  const diff = value ?? NO_DIFF;
+  const openLeft = useOpenTextFile(setLeft, { accept: TEXT_ACCEPT });
+  const openRight = useOpenTextFile(setRight, { accept: TEXT_ACCEPT });
+  const problem = openLeft.error || openRight.error || error;
 
   const handleSwap = useCallback(() => {
     setLeft(right);
@@ -76,8 +76,10 @@ export function TextDiffUI() {
             label="Original"
             lines={lineCount(left)}
             size={formatFileSize(new Blob([left]).size)}
+            action={openLeft.button}
           >
             <textarea
+              {...openLeft.dropProps}
               value={left}
               onChange={(e) => setLeft(e.target.value)}
               placeholder="Paste original text..."
@@ -89,8 +91,10 @@ export function TextDiffUI() {
             label="Modified"
             lines={lineCount(right)}
             size={formatFileSize(new Blob([right]).size)}
+            action={openRight.button}
           >
             <textarea
+              {...openRight.dropProps}
               value={right}
               onChange={(e) => setRight(e.target.value)}
               placeholder="Paste modified text..."
@@ -99,6 +103,8 @@ export function TextDiffUI() {
             />
           </TextPane>
         </TextPanes>
+
+        {problem && <ErrorMessage message={problem} />}
 
         {diff.length > 0 && (left || right) && (
           <TextPanes columns={1}>
@@ -117,7 +123,7 @@ export function TextDiffUI() {
                 aria-label="Diff output"
                 className={cn(TEXT_PANE_BODY, PANE_FOCUS)}
               >
-                {diff.map((part, i) => (
+                {diff.slice(0, MAX_DRAWN_PARTS).map((part, i) => (
                   <span
                     key={i}
                     className={
@@ -135,16 +141,25 @@ export function TextDiffUI() {
             </TextPane>
           </TextPanes>
         )}
+        {diff.length > MAX_DRAWN_PARTS && (
+          <CanvasFootnote>
+            SHOWING THE FIRST {MAX_DRAWN_PARTS.toLocaleString()} OF {diff.length.toLocaleString()}{" "}
+            PIECES
+          </CanvasFootnote>
+        )}
       </div>
 
       {/* ── Controls: the doc's right-hand rail / bottom sheet ── */}
       <ToolAside
         footer={
-          <ToolActions
-            primaryLabel="Swap"
-            onPrimary={handleSwap}
-            primaryDisabled={!left && !right}
-          />
+          <>
+            {working && <ToolProgress phase="COMPARING" percent={null} label="Comparing" />}
+            <ToolActions
+              primaryLabel="Swap"
+              onPrimary={handleSwap}
+              primaryDisabled={!left && !right}
+            />
+          </>
         }
       >
         <ToolAsideSection label="GRANULARITY">

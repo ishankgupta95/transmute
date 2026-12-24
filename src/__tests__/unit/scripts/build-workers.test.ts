@@ -82,6 +82,7 @@ describe("buildPoolWorkers", () => {
       "qpdf.worker.js",
       "regex.worker.js",
       "hash.worker.js",
+      "text.worker.js",
       "video.worker.js",
       "raster.worker.js",
     ];

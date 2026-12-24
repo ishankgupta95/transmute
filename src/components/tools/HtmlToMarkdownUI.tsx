@@ -4,6 +4,12 @@ import { useCallback, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import TurndownService from "turndown";
 import {
+  CutNote,
+  cutPreview,
+  ResultActions,
+  useOpenTextFile,
+} from "@/components/tools/OpenTextFile";
+import {
   ToolActions,
   ToolAside,
   ToolAsideSection,
@@ -16,7 +22,6 @@ import {
   TextPanes,
 } from "@/components/tools/ToolCanvas";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
-import { useCopied } from "@/hooks/useCopied";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { cn } from "@/lib/utils/cn";
 
@@ -36,7 +41,14 @@ export function HtmlToMarkdownUI() {
   const [input, setInput] = useState("");
   const [output, setOutput] = useState("");
   const [error, setError] = useState("");
-  const { copied, copy } = useCopied();
+  const [name, setName] = useState("page");
+  const open = useOpenTextFile(
+    (text, fileName) => {
+      setInput(text);
+      setName(fileName.replace(/\.[^.]+$/, ""));
+    },
+    { accept: ".html,.htm,.txt,text/html" },
+  );
 
   const handleConvert = useCallback(() => {
     setError("");
@@ -49,10 +61,6 @@ export function HtmlToMarkdownUI() {
     }
   }, [input]);
 
-  const handleCopy = useCallback(() => {
-    void copy(output);
-  }, [copy, output]);
-
   return (
     <>
       {/* ── Canvas: the doc's two-up IN / OUT panes ────────── */}
@@ -62,9 +70,11 @@ export function HtmlToMarkdownUI() {
             label="Input HTML"
             lines={lineCount(input)}
             size={formatFileSize(new Blob([input]).size)}
+            action={open.button}
           >
             <textarea
               value={input}
+              {...open.dropProps}
               onChange={(e) => setInput(e.target.value)}
               placeholder={"<h1>Hello World</h1>\n<p>This is <strong>bold</strong> and <em>italic</em>.</p>"}
               aria-label="Input HTML"
@@ -78,14 +88,7 @@ export function HtmlToMarkdownUI() {
               label="Markdown Output"
               lines={lineCount(output)}
               size={formatFileSize(new Blob([output]).size)}
-              action={
-                <button
-                  onClick={handleCopy}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
-                >
-                  {copied ? "Copied!" : "Copy"}
-                </button>
-              }
+              action={<ResultActions text={output} fileName={`${name}.md`} type="text/markdown" />}
             >
               <pre
                 tabIndex={0}
@@ -93,13 +96,14 @@ export function HtmlToMarkdownUI() {
                 className={cn(TEXT_PANE_BODY, PANE_FOCUS)}
                 aria-label="Markdown output"
               >
-                {output}
+                {cutPreview(output)}
               </pre>
             </TextPane>
           )}
         </TextPanes>
 
-        {error && <ErrorMessage message={error} />}
+        <CutNote shown={cutPreview(output).length} total={output.length} />
+        {(open.error || error) && <ErrorMessage message={open.error || error} />}
       </div>
 
       <ToolAside

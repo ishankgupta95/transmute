@@ -3,6 +3,8 @@
 import { useCallback, useState } from "react";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
+import { ErrorMessage } from "@/components/tools/ErrorMessage";
+import { ResultActions, useOpenTextFile } from "@/components/tools/OpenTextFile";
 import {
   ToolActions,
   ToolAside,
@@ -33,7 +35,15 @@ const PANE_FOCUS =
 
 export function MarkdownToHtmlUI() {
   const [input, setInput] = useState("");
-  const { copied, copy } = useCopied();
+  const [name, setName] = useState("page");
+  const open = useOpenTextFile(
+    (text, fileName) => {
+      setInput(text);
+      setName(fileName.replace(/\.[^.]+$/, ""));
+    },
+    { accept: ".md,.markdown,.txt,text/markdown" },
+  );
+  const { copy } = useCopied();
   const [view, setView] = useState<"preview" | "html">("preview");
 
   // Raw HTML is the tool's actual output (shown in the HTML view / copied).
@@ -55,9 +65,11 @@ export function MarkdownToHtmlUI() {
             label="Markdown"
             lines={lineCount(input)}
             size={formatFileSize(new Blob([input]).size)}
+            action={open.button}
           >
             <textarea
               value={input}
+              {...open.dropProps}
               onChange={(e) => setInput(e.target.value)}
               placeholder={"# Hello World\n\nThis is **bold** and *italic*.\n\n- Item 1\n- Item 2"}
               aria-label="Markdown"
@@ -72,12 +84,7 @@ export function MarkdownToHtmlUI() {
             size={formatFileSize(new Blob([html]).size)}
             action={
               html ? (
-                <button
-                  onClick={handleCopy}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
-                >
-                  {copied ? "Copied!" : "Copy"}
-                </button>
+                <ResultActions text={html} fileName={`${name}.html`} type="text/html" />
               ) : undefined
             }
           >
@@ -105,6 +112,7 @@ export function MarkdownToHtmlUI() {
             )}
           </TextPane>
         </TextPanes>
+        {open.error && <ErrorMessage message={open.error} />}
       </div>
 
       <ToolAside

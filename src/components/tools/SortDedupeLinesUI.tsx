@@ -20,9 +20,10 @@ import {
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
-import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
+import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { useCopied } from "@/hooks/useCopied";
+import { useTextJob } from "@/hooks/useTextJob";
 import { cn } from "@/lib/utils/cn";
 import {
   countLineEndings,
@@ -94,21 +95,12 @@ export function SortDedupeLinesUI() {
 
   const source = mode === "paste" ? pasted : fileText;
 
-  const result = useMemo(
-    () =>
-      source
-        ? sortDedupeLines(source, {
-            sort,
-            caseSensitive,
-            trim,
-            removeBlank,
-            dedupe,
-            reverse,
-            stripBom,
-          })
-        : null,
-    [source, sort, caseSensitive, trim, removeBlank, dedupe, reverse, stripBom],
+  const options = useMemo(
+    () => ({ sort, caseSensitive, trim, removeBlank, dedupe, reverse, stripBom }),
+    [sort, caseSensitive, trim, removeBlank, dedupe, reverse, stripBom],
   );
+  const job = useTextJob("sortDedupeLines", sortDedupeLines, source, options);
+  const result = source ? job.value : null;
 
   const counts = useMemo(() => countLineEndings(source), [source]);
   const output = result?.text ?? "";
@@ -239,6 +231,7 @@ export function SortDedupeLinesUI() {
             )}
 
             {readError && <ErrorMessage message={readError} />}
+            {job.error && <ErrorMessage message={job.error} />}
 
             {result?.hadBom && (
               <WarningMessage
@@ -343,6 +336,7 @@ export function SortDedupeLinesUI() {
       <ToolAside
         footer={
           <>
+            {job.working && <ToolProgress phase="CONVERTING" percent={null} label="Sorting" />}
             {output && (
               <DownloadButton
                 blob={blob}

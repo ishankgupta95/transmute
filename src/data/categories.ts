@@ -207,11 +207,8 @@ export const categories: Category[] = [
     // chips either: someone holding a PNG is looking for the image hub, and a
     // chip here would send them to the wrong half of the site.
     //
-    // XML, SQL, HTML and JWT are the four chips with no DropZone behind them —
-    // /xml-formatter, /sql-formatter, /html-to-markdown and /jwt-decoder all
-    // take pasted text. They are honest under "I HAVE A…" (you do have an XML
-    // file; you paste it) but they are not accept-checkable, so the chip test
-    // exempts exactly those four by name rather than skipping this whole hub.
+    // JWT is the one chip with no file behind it: /jwt-decoder takes a pasted
+    // token, so the chip test exempts it by name.
     formats: [
       "JSON",
       "YAML",

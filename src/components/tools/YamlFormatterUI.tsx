@@ -20,20 +20,20 @@ import {
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
-import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
+import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { useCopied } from "@/hooks/useCopied";
+import { useTextJob } from "@/hooks/useTextJob";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import {
-  describeYamlFailure,
-  formatYaml,
   KEY_KIND_LABEL,
   swapExtension,
+  tryFormatYaml,
   YAML_ACCEPT,
   type Indent,
   type LineWidth,
-  type ParseFailure,
   type YamlFormatResult,
+  type YamlFormatRun,
 } from "@/lib/tools/yaml-tools";
 import { cn } from "@/lib/utils/cn";
 
@@ -122,6 +122,8 @@ function formatNotes(result: YamlFormatResult, sorted: boolean): string[] {
   return notes;
 }
 
+const NOTHING: YamlFormatRun = { result: null, failure: null };
+
 export function YamlFormatterUI() {
   const [mode, setMode] = useState<"file" | "paste">("file");
   const [file, setFile] = useState<File | null>(null);
@@ -135,20 +137,9 @@ export function YamlFormatterUI() {
 
   const sourceText = mode === "paste" ? pasted : fileText;
 
-  const run = useMemo((): {
-    result: YamlFormatResult | null;
-    failure: ParseFailure | null;
-  } => {
-    if (!sourceText.trim()) return { result: null, failure: null };
-    try {
-      return {
-        result: formatYaml(sourceText, { indent, sortKeys, lineWidth }),
-        failure: null,
-      };
-    } catch (err) {
-      return { result: null, failure: describeYamlFailure(err) };
-    }
-  }, [sourceText, indent, sortKeys, lineWidth]);
+  const options = useMemo(() => ({ indent, sortKeys, lineWidth }), [indent, sortKeys, lineWidth]);
+  const job = useTextJob("tryFormatYaml", tryFormatYaml, sourceText, options);
+  const run = job.value ?? NOTHING;
 
   const { result, failure } = run;
   const outputText = result?.yaml ?? "";
@@ -227,6 +218,7 @@ export function YamlFormatterUI() {
             )}
 
             {readError && <ErrorMessage message={readError} />}
+            {job.error && <ErrorMessage message={job.error} />}
             {failure && (
               <ErrorMessage
                 message={`This is not valid YAML: ${failure.message}${
@@ -332,6 +324,7 @@ export function YamlFormatterUI() {
       <ToolAside
         footer={
           <>
+            {job.working && <ToolProgress phase="CONVERTING" percent={null} label="Formatting" />}
             {outputText && (
               <DownloadButton blob={blob} fileName={fileName} className="w-full justify-center" />
             )}

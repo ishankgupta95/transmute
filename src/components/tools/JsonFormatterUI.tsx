@@ -14,8 +14,12 @@ import {
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
-import { formatJson, minifyJson } from "@/lib/tools/json-format";
+import { rewriteJson } from "@/lib/tools/json-format";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
+import { CutNote, cutPreview, ResultActions, useOpenTextFile } from "@/components/tools/OpenTextFile";
+import { ToolProgress } from "@/components/tools/ToolControls";
+import { useTextJob } from "@/hooks/useTextJob";
+import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { useCopied } from "@/hooks/useCopied";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { cn } from "@/lib/utils/cn";
@@ -56,36 +60,22 @@ function locateError(
 
 export function JsonFormatterUI() {
   const [input, setInput] = useState("");
-  const [output, setOutput] = useState("");
-  const [error, setError] = useState("");
   const [mode, setMode] = useState<"format" | "minify">("format");
   const { copied, copy } = useCopied();
 
-  const handleFormat = useCallback(
-    (text: string, m: "format" | "minify") => {
-      setInput(text);
-      setError("");
-      setOutput("");
-      if (!text.trim()) return;
-      try {
-        // Parse for VALIDITY only. The output is a whitespace-only rewrite of
-        // the raw text, so a 64-bit id survives as the digits the user pasted
-        // instead of the nearest double (see lib/tools/json-format.ts).
-        JSON.parse(text);
-        setOutput(m === "format" ? formatJson(text) : minifyJson(text));
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Invalid JSON");
-      }
-    },
-    [],
-  );
+  const options = useMemo(() => ({ mode }), [mode]);
+  const job = useTextJob("rewriteJson", rewriteJson, input, options);
+  const output = job.value?.output ?? "";
+  const error = job.error ?? job.value?.error ?? "";
+  const preview = cutPreview(output);
 
-  const handleModeChange = useCallback(
-    (m: "format" | "minify") => {
-      setMode(m);
-      if (input.trim()) handleFormat(input, m);
+  const [name, setName] = useState("data.json");
+  const open = useOpenTextFile(
+    (text, fileName) => {
+      setInput(text);
+      setName(fileName);
     },
-    [input, handleFormat],
+    { accept: ".json,.txt,application/json" },
   );
 
   const handleCopy = useCallback(() => {
@@ -125,10 +115,12 @@ export function JsonFormatterUI() {
             label="Input JSON"
             lines={lineCount(input)}
             size={formatFileSize(new Blob([input]).size)}
+            action={open.button}
           >
             <textarea
               value={input}
-              onChange={(e) => handleFormat(e.target.value, mode)}
+              {...open.dropProps}
+              onChange={(e) => setInput(e.target.value)}
               placeholder='{"name": "John", "age": 30}'
               aria-label="Input JSON"
               className={TEXT_PANE_BODY}
@@ -141,14 +133,7 @@ export function JsonFormatterUI() {
               label="Output"
               lines={lineCount(output)}
               size={formatFileSize(new Blob([output]).size)}
-              action={
-                <button
-                  onClick={handleCopy}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
-                >
-                  {copied ? "Copied!" : "Copy"}
-                </button>
-              }
+              action={<ResultActions text={output} fileName={name} type="application/json" />}
             >
               <pre
                 tabIndex={0}
@@ -156,7 +141,7 @@ export function JsonFormatterUI() {
                 className={cn(TEXT_PANE_BODY, PANE_FOCUS)}
                 aria-label="Formatted JSON"
               >
-                {output}
+                {preview}
               </pre>
             </TextPane>
           )}
@@ -220,11 +205,15 @@ export function JsonFormatterUI() {
             </TextPane>
           )}
         </TextPanes>
+        {open.error && <ErrorMessage message={open.error} />}
+        <CutNote shown={preview.length} total={output.length} />
       </div>
 
       <ToolAside
         footer={
-          output ? (
+          job.working ? (
+            <ToolProgress phase="FORMATTING" percent={null} label="Formatting" />
+          ) : output ? (
             <ToolActions
               primaryLabel={copied ? "Copied to clipboard" : "Copy output"}
               onPrimary={handleCopy}
@@ -237,7 +226,7 @@ export function JsonFormatterUI() {
             label="Output mode"
             fill
             value={mode}
-            onChange={handleModeChange}
+            onChange={setMode}
             options={[
               { value: "format" as const, label: "Format" },
               { value: "minify" as const, label: "Minify" },
@@ -253,7 +242,7 @@ export function JsonFormatterUI() {
             rows={[
               ["In", `${input.length} chars`],
               ["Out", output ? `${output.length} chars` : "—"],
-              ["Valid", input ? (error ? "No" : "Yes") : "—"],
+              ["Valid", error ? "No" : output ? "Yes" : "—"],
             ]}
           />
         </ToolAsideSection>

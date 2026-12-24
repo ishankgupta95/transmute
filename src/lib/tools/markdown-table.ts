@@ -142,3 +142,34 @@ export function rowsToCsv(rows: readonly (readonly string[])[]): string {
     .map((r) => r.map((c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(","))
     .join("\r\n");
 }
+
+export interface TableRun {
+  output: string;
+  rows: number;
+  columns: number;
+  error: string | null;
+}
+
+/** CSV to a Markdown table, or back. */
+export function convertTable(
+  input: string,
+  { toMarkdown, align, pad }: { toMarkdown: boolean; align: Alignment; pad: boolean },
+): TableRun {
+  try {
+    if (!input.trim()) return { output: "", rows: 0, columns: 0, error: null };
+    const parsed = toMarkdown ? parseCsv(input) : markdownToRows(input);
+    return {
+      output: toMarkdown ? rowsToMarkdown(parsed, { align, pad }) : rowsToCsv(parsed),
+      rows: parsed.length,
+      columns: parsed.reduce((most, row) => Math.max(most, row.length), 0),
+      error: null,
+    };
+  } catch (err) {
+    return {
+      output: "",
+      rows: 0,
+      columns: 0,
+      error: err instanceof Error ? err.message : "Could not read that",
+    };
+  }
+}

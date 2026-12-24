@@ -336,7 +336,7 @@ export function ToolClient({ tool }: { tool: Tool }) {
     case "webm-to-mp4":
       return <WebmToMp4Client />;
     case "compress-video":
-      return <CompressVideoClient />;
+      return <CompressVideoClient tool={tool} />;
     /*
       Same encoder as the case above, asked a size instead of a preset. It
       takes `tool` because the registry carries the seed for the MB field

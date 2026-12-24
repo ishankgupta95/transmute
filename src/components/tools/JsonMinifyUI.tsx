@@ -20,10 +20,11 @@ import {
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
-import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
+import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { useCopied } from "@/hooks/useCopied";
-import { minifyJson } from "@/lib/tools/json-format";
+import { useTextJob } from "@/hooks/useTextJob";
+import { rewriteJson } from "@/lib/tools/json-format";
 import {
   readUtf8Text,
   splitLines,
@@ -79,6 +80,8 @@ function cutPreview(text: string): string {
 */
 const lines = (text: string) => splitLines(text).length;
 
+const MINIFY = { mode: "minify" } as const;
+
 export function JsonMinifyUI() {
   const [mode, setMode] = useState<"file" | "paste">("file");
   const [file, setFile] = useState<File | null>(null);
@@ -93,21 +96,9 @@ export function JsonMinifyUI() {
   const bomDropped = hasBom && dropBom;
   const source = bomDropped ? raw.slice(1) : raw;
 
-  const { output, error } = useMemo(() => {
-    if (!source.trim()) return { output: "", error: "" };
-    try {
-      /*
-        Parse for VALIDITY only, exactly as JsonFormatterUI does. The output is
-        `minifyJson`, which rewrites whitespace over the RAW text — so a 64-bit
-        id, a trailing `.0` and a duplicate key all survive as the characters
-        you gave it instead of being round-tripped through a double.
-      */
-      JSON.parse(source);
-      return { output: minifyJson(source), error: "" };
-    } catch (e) {
-      return { output: "", error: e instanceof Error ? e.message : "Invalid JSON" };
-    }
-  }, [source]);
+  const job = useTextJob("rewriteJson", rewriteJson, source, MINIFY);
+  const output = job.value?.output ?? "";
+  const error = job.error ?? job.value?.error ?? "";
 
   const bytesIn = useMemo(() => utf8ByteLength(raw), [raw]);
   const bytesOut = useMemo(() => utf8ByteLength(output), [output]);
@@ -303,6 +294,7 @@ export function JsonMinifyUI() {
       <ToolAside
         footer={
           <>
+            {job.working && <ToolProgress phase="CONVERTING" percent={null} label="Minifying" />}
             {output && (
               <DownloadButton
                 blob={blob}

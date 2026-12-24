@@ -40,7 +40,7 @@ import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/** The eight pool-worker entry points, in the order they were added. */
+/** The pool-worker entry points, in the order they were added. */
 export const WORKER_ENTRY_POINTS = [
   "src/lib/workers/image.worker.ts",
   "src/lib/workers/audio-encode.worker.ts",
@@ -49,6 +49,7 @@ export const WORKER_ENTRY_POINTS = [
   "src/lib/workers/qpdf.worker.ts",
   "src/lib/workers/regex.worker.ts",
   "src/lib/workers/hash.worker.ts",
+  "src/lib/workers/text.worker.ts",
   "src/lib/workers/video.worker.ts",
 ].map((p) => path.join(root, p));
 

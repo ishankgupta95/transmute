@@ -4603,9 +4603,9 @@ export const faqs: ToolFAQs = {
         "LUFS measures average loudness over time, weighted the way hearing is, rather than the tallest sample in the file. Two files can both peak at 0 dBFS and still sound a long way apart. Peak normalisation only guarantees that nothing clips; a LUFS target is what actually makes two tracks sound like they belong together.",
     },
     {
-      question: "Does it really run two passes?",
+      question: "Does it change the dynamics of my recording?",
       answer:
-        "It does when it can, and it tells you when it did not. The first pass measures the whole file with loudnorm and prints the numbers; the second feeds them back and asks for one linear gain. If that measurement comes back unusable — a digitally silent file reports an infinite loudness, which cannot be fed back — the run falls back to loudnorm's single-pass mode and says so on screen. The pass count is read off the filtergraph that actually executed, and the gain is read off what the second pass reported doing: loudnorm rides the gain instead of applying one whenever a single gain would break the true-peak ceiling, and the page names whichever it did.",
+        "Only when it has to. The whole file is measured first, and if one gain reaches the target, that is the only change: quiet and loud passages keep their distance. If one gain would push the peaks past the ceiling, the level is adjusted across the file instead, which brings quiet and loud closer together. The page tells you which one happened.",
     },
     {
       question: "Which target should I pick?",
@@ -4615,12 +4615,12 @@ export const faqs: ToolFAQs = {
     {
       question: "Why did my 96 kHz file come out at 48 kHz?",
       answer:
-        "Only on MP3 export. Loudnorm negotiates a 192 kHz internal rate, so the output rate is pinned back explicitly — to the source's rate for WAV and FLAC, and for MP3 to one of the nine rates it can actually carry, which tops out at 48 kHz. A rate off that list is rounded up rather than to the nearest, so no part of the band is thrown away. The page says so when it happens. Choose WAV or FLAC to keep the original rate.",
+        "Because MP3 cannot carry more. It allows nine sample rates and tops out at 48 kHz, so a higher rate is brought down to that. A lower rate off the list is rounded up rather than to the nearest, so no part of the band is thrown away. The page says so when it happens. Choose WAV or FLAC to keep the original rate.",
     },
     {
       question: "How long does it take, and what happens to my tags?",
       answer:
-        "The measuring pass costs about 22 milliseconds per second of audio, so a five-minute file spends roughly seven seconds being measured before anything is written; the second pass is the usual encode on top of that. Tags and cover art are not carried over — the audio stream is taken out and written on its own.",
+        "A few seconds for a song, and well under a minute for most hour-long recordings. It takes longer when the level has to be adjusted across the file rather than once. Tags and cover art are not carried over — the audio stream is taken out and written on its own.",
     },
   ],
   "change-audio-volume": [

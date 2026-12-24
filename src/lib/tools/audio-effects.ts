@@ -22,22 +22,22 @@ import { MAX_MP3_SAMPLE_RATE, foldChannelsToStereo } from "./audio-pcm";
  * (`volume` 25 ms, `areverse` 8 ms on a 2 s stereo WAV) and are deliberately
  * not used.
  *
- * ⚠ THE ONE TRAP THIS FILE EXISTS TO NEUTRALISE: `loudnorm` RESAMPLES TO
- * 192 kHz. Measured 2026-09-05 against the shipped `public/ffmpeg-core.wasm`
- * (FFmpeg n5.1.4) in headless Chromium, on a 44 100 Hz stereo 2 s WAV
- * (352 844 B):
+ * HOW NORMALISING WORKS: MEASURE, THEN PICK ONE OF TWO CORRECTIONS
+ *   1. `ebur128` measures loudness, range and true peak.
+ *   2. If one gain reaches the target without pushing the true peak past the
+ *      ceiling, `volume` applies exactly that gain. The dynamics are untouched.
+ *   3. Otherwise `loudnorm` rides the gain across the file.
  *
- *   -af loudnorm=… -c:a pcm_s16le o.wav              pcm_s16le 192000 Hz  1 536 102 B
- *   -af loudnorm=… -ar 44100 -c:a pcm_s16le o.wav    pcm_s16le  44100 Hz    352 878 B
- *   -af "loudnorm=…,aresample=44100" …               EXIT 1, 0 bytes
+ *   `loudnorm` can do all three jobs and used to, but it works at 192 kHz.
+ *   MEASURED 2026-12-24 on two minutes of 44.1 kHz stereo, shipped core:
+ *     measure   loudnorm 2,734 ms   ebur128 494 ms   (same numbers to 0.1)
+ *     one gain  loudnorm   324 ms   volume   49 ms   (WAV)
+ *   An hour-long file took minutes and now takes seconds.
  *
- * `loudnorm` is a double-precision filter that negotiates 192 kHz on its output
- * link, so without an explicit `-ar` the user gets a 4.35x larger file at a rate
- * they never asked for and were never told about. The in-filtergraph
- * `aresample` form does not work at all. The fix is the OUTPUT option `-ar`,
- * pinned to the source rate, and `loudnormPass2Args` is the only place that can
- * put it there — which is why it is exported and unit-tested.
- * (`silenceremove` does NOT do this: its output stayed 44 100 Hz, measured.)
+ * ⚠ `loudnorm` RESAMPLES TO 192 kHz, so its argv must pin `-ar` to the source
+ * rate or the file comes out 4.35x larger at a rate nobody asked for. An
+ * `aresample` inside the filtergraph does not work (exit 1); it has to be the
+ * output option. `loudnormArgs` is the only place that builds one.
  *
  * ⚠ AND THE SECOND HALF OF THE SAME TRAP: `-ar <sourceRate>` BREAKS MP3 ABOVE
  * 48 kHz. Measured on a 96 000 Hz source:
@@ -52,52 +52,12 @@ import { MAX_MP3_SAMPLE_RATE, foldChannelsToStereo } from "./audio-pcm";
  * MP3 can actually carry for MP3 — see `mp3SafeSampleRate`. The result reports
  * whichever rate was written, and the caller says so when it differs.
  *
- * TWO PASSES, AND HOW THE CLAIM IS KEPT HONEST
- *   Pass 1 runs `loudnorm=…:print_format=json -f null -`, which measures the
- *   programme loudness and prints it as JSON on stderr — there is no output
- *   file, so the ONLY way to reach it is the scoped log sink added to
- *   `ffmpeg-loader.ts` for this. Pass 2 feeds those measurements back as
- *   `measured_*` and ASKS for a linear gain with `linear=true`. Measured
- *   cost of pass 1, freshly booted core, every point EXIT 0 with JSON present:
- *   2 s → 40 ms, 8 s → 171 ms, 30 s → 663 ms, 60 s → 1 353 ms, 120 s → 2 707 ms.
- *   That is ≈22.5 ms per second of audio, so a five-minute podcast pays ~6.8 s
- *   for the analysis — which is why progress is reported across both passes.
+ * WHEN THE MEASUREMENT IS UNUSABLE (digital silence measures −inf) the run is
+ * loudnorm alone, and `twoPass` is false.
  *
- *   When pass 1 produces nothing parseable the run FALLS BACK to single-pass
- *   and `twoPass` is false. This is not hypothetical: a digitally silent input
- *   prints `"input_i" : "-inf"` and `"target_offset" : "inf"` (measured), which
- *   cannot be fed back as `measured_I`. `twoPass` is derived from the argv that
- *   actually executed, not from a flag set alongside it, so no caller can
- *   print "analysed in two passes" over a run that was not.
- *
- * ⚠ `linear=true` IS A REQUEST, NOT A GUARANTEE — AND THE REFUSAL IS SILENT.
- *   Measured against the shipped core: loudnorm abandons linear mode and rides
- *   a time-varying gain whenever the linear offset would push the true peak
- *   past the target's TP ceiling — i.e. whenever the source's peak-to-loudness
- *   ratio exceeds `TP - I` (13 LU on Streaming, 14.5 on Podcast, 21 on
- *   Broadcast). That covers most unmastered speech and music, so it is the
- *   COMMON path, not an edge. Measured examples, all EXIT 0: a 20 s quiet voice
- *   memo went dynamic on all three presets and its loudness range fell from
- *   7.30 LU to 3.50 LU; a quiet bed with one transient landed at −17.11 LUFS
- *   against a −16 target. It prints NO warning at any log level — dumping all
- *   29 log lines of a fallback run found only the empty `[Parsed_loudnorm_0]`
- *   banner, and `strings` over the wasm finds no fallback message at all.
- *
- *   The ONLY way to see it is `print_format=json` on PASS 2, which prints
- *   `normalization_type` and does not disturb the written file (measured: the
- *   outputs hit the target either way). So pass 2 carries it, the log sink
- *   stays armed for pass 2 into a SEPARATE array — `parseLoudnormStats` takes
- *   the LAST object it finds, and a shared array would hand the caller pass 2's
- *   post-correction numbers as "measured" — and `normalizationType` is read off
- *   the run rather than assumed from the argv. Pass 1's own
- *   `normalization_type` is NOT a substitute: measured, a file reporting
- *   `dynamic` in pass 1 ran LINEAR in pass 2 and vice versa.
- *
- * `Aborted()` IS THE LAST LOG LINE OF EVERY `-f null -` RUN AND IS BENIGN.
- * Measured: exit code still 0, the JSON still present, and the same instance
- * ran 15+ further jobs afterwards. It is not a wasm trap and must never be
- * added to `WASM_TRAP_SIGNATURES`. `parseLoudnormStats` simply has to survive
- * it — hence the test that feeds it the captured log verbatim.
+ * `Aborted()` IS THE LAST LOG LINE OF EVERY `-f null -` RUN AND IS BENIGN: the
+ * exit code is still 0 and the instance runs on. It must never be added to
+ * `WASM_TRAP_SIGNATURES`.
  *
  * SIZE: `validateFFmpegInput` is deliberately NOT called here, for the reason
  * spelled out in `audio-convert.ts` — it caps only the `stream-copy` shape and
@@ -156,107 +116,48 @@ export const NORMALIZE_TARGETS: Record<NormalizeTargetKey, NormalizeTarget> = {
 };
 
 /**
- * Which gain loudnorm ACTUALLY applied, as it reports it in `normalization_type`.
- *
- * `linear` is one measured gain across the file and leaves the loudness range
- * alone; `dynamic` rides the gain and does not. `linear=true` only ASKS — see
- * the file header for the measured refusal condition.
+ * `linear`: one gain across the file, which leaves the dynamics alone.
+ * `dynamic`: loudnorm rode the gain, because one would have clipped.
  */
 export type LoudnormMode = "linear" | "dynamic";
 
-/** What pass 1 measured about the INPUT, plus the offset pass 2 needs. */
+/** What the first pass measured about the INPUT. */
 export interface LoudnessStats {
   input_i: number;
   input_tp: number;
   input_lra: number;
   input_thresh: number;
-  target_offset: number;
 }
 
 // ── Log parsing ───────────────────────────────────────────────────
 
 /**
- * Every field arrives as a JSON *string* (`"input_i" : "-9.56"`), and a silent
- * stretch arrives as `"-inf"` / `"inf"`, which `Number` turns into NaN. Both
- * are rejected here rather than downstream: a `measured_I=NaN` in the pass-2
- * filtergraph is a failed run, and a `measured_I=-inf` is a lie about the
- * input.
+ * Read the summary `ebur128` prints when it finishes. It comes one line at a
+ * time, and "Threshold" appears under loudness and again under range.
+ *
+ * Returns null when there is nothing to work from: no summary, or a silent
+ * file, which reads as −70 LUFS (the gate) with a peak of −inf.
  */
-function finiteFrom(value: unknown): number | null {
-  const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
-  return Number.isFinite(n) ? n : null;
+export function parseLoudnessSummary(logLines: readonly string[]): LoudnessStats | null {
+  const text = logLines.join("\n");
+  const at = text.lastIndexOf("Integrated loudness:");
+  if (at === -1) return null;
+  const summary = text.slice(at);
+  const read = (pattern: RegExp) => Number(pattern.exec(summary)?.[1] ?? NaN);
+  const stats = {
+    input_i: read(/\bI:\s*(\S+)\s+LUFS/),
+    input_thresh: read(/\bThreshold:\s*(\S+)\s+LUFS/),
+    input_lra: read(/\bLRA:\s*(\S+)\s+LU\b/),
+    input_tp: read(/\bPeak:\s*(\S+)\s+dBFS/),
+  };
+  if (!Object.values(stats).every(Number.isFinite) || stats.input_i <= -70) return null;
+  return stats;
 }
 
-/**
- * Pull `loudnorm`'s `print_format=json` object out of collected log lines.
- *
- * The lines arrive ONE PER LINE from `@ffmpeg/ffmpeg`'s log event — the object
- * is split across thirteen of them, preceded by a
- * `[Parsed_loudnorm_0 @ 0x…] ` banner and followed by `Aborted()` — so the join
- * has to happen here before anything can be parsed. The brace class excludes
- * `{`/`}` on purpose: the object has no nested braces, and a greedy `[\s\S]*`
- * over a 40-line log is a backtracking hazard for nothing.
- *
- * Returns null when the object is absent or unusable, which is the single
- * trigger for the single-pass fallback.
- */
-export function parseLoudnormStats(logLines: readonly string[]): LoudnessStats | null {
-  const matches = logLines.join("\n").match(/\{[^{}]*"target_offset"[^{}]*\}/g);
-  if (!matches || matches.length === 0) return null;
-
-  // The LAST one: a caller that collects across both passes would otherwise be
-  // handed the analysis of a run that has already been corrected.
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(matches[matches.length - 1]);
-  } catch {
-    return null;
-  }
-  if (typeof parsed !== "object" || parsed === null) return null;
-
-  const raw = parsed as Record<string, unknown>;
-  const input_i = finiteFrom(raw.input_i);
-  const input_tp = finiteFrom(raw.input_tp);
-  const input_lra = finiteFrom(raw.input_lra);
-  const input_thresh = finiteFrom(raw.input_thresh);
-  const target_offset = finiteFrom(raw.target_offset);
-  if (
-    input_i === null ||
-    input_tp === null ||
-    input_lra === null ||
-    input_thresh === null ||
-    target_offset === null
-  ) {
-    return null;
-  }
-  return { input_i, input_tp, input_lra, input_thresh, target_offset };
-}
-
-/**
- * Which gain mode loudnorm reports it used, out of a run's own log.
- *
- * Read from PASS 2 and nowhere else. Pass 1 prints the same field, and using it
- * would be wrong in both directions: measured, `sample-audio-gaps.wav` reports
- * `dynamic` in pass 1 and runs LINEAR in pass 2, while other sources do the
- * reverse. Pass 1 has no `measured_tp` to test the linear offset against, so
- * its answer is about a different run.
- *
- * Returns null when the field is absent or is a value this module has never
- * seen — the caller then says nothing rather than guessing, which is the only
- * honest third state.
- */
-export function parseNormalizationType(logLines: readonly string[]): LoudnormMode | null {
-  const matches = logLines.join("\n").match(/\{[^{}]*"normalization_type"[^{}]*\}/g);
-  if (!matches || matches.length === 0) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(matches[matches.length - 1]);
-  } catch {
-    return null;
-  }
-  if (typeof parsed !== "object" || parsed === null) return null;
-  const value = (parsed as Record<string, unknown>).normalization_type;
-  return value === "linear" || value === "dynamic" ? value : null;
+/** The single gain in dB that reaches the target, or null when it would break the peak ceiling. */
+export function singleGainFor(s: LoudnessStats, t: NormalizeTarget): number | null {
+  const gain = t.I - s.input_i;
+  return s.input_tp + gain <= t.TP ? Math.round(gain * 100) / 100 : null;
 }
 
 /**
@@ -404,42 +305,29 @@ function codecArgsFor(format: AudioOutputFormat, bitrate: number): string[] {
 }
 
 /**
- * Pass 1: measure, write nothing.
+ * Measure, write nothing: the answer arrives in the log. `framelog=verbose`
+ * hides the line it would otherwise print every 100 ms.
  *
- * `-f null -` is the whole output; the answer arrives on stderr. `-map 0:a:0`
- * and `-vn` are the house pair (`audio-convert.ts` explains why): the default
- * stream selection picks the "best" audio stream, not necessarily the first,
- * and every statement this module makes is about the FIRST one.
+ * `-map 0:a:0` and `-vn` are the house pair (`audio-convert.ts` explains why).
  */
-export function loudnormPass1Args(inputPath: string, t: NormalizeTarget): string[] {
+export function loudnessMeasureArgs(inputPath: string): string[] {
   return [
     "-i", inputPath,
     "-map", "0:a:0",
     "-vn",
-    "-af", `loudnorm=I=${t.I}:TP=${t.TP}:LRA=${t.LRA}:print_format=json`,
+    "-af", "ebur128=peak=true:framelog=verbose",
     "-f", "null", "-",
   ];
 }
 
 /**
- * Pass 2: apply. With `s`, this is a linear correction against measured
- * loudness; without it, `loudnorm`'s own single-pass dynamic mode.
+ * Write the corrected file: `volume` for one gain, `loudnorm` otherwise.
  *
- * `-ar ${sampleRate}` IS NOT OPTIONAL — see the 192 kHz measurement in the file
- * header. It is placed as an OUTPUT option (after `-af`, before the codec)
- * because the in-filtergraph `aresample` form exits 1.
- *
- * `print_format=json` IS NOT OPTIONAL EITHER, and it is here for a different
- * reason: it is the only thing that makes `linear=true` checkable. Measured, it
- * costs nothing — the written file is byte-for-byte the job it would have been
- * — and it buys `normalization_type`, without which this module would be
- * asserting a mode it cannot see. See the file header.
- *
- * `-map_metadata -1` makes the page's "tags and cover art are not carried over"
- * true. Without it FFmpeg's default `-map_metadata 0` copies every global tag
- * straight through; measured, ID3 title/artist/album/comment all survived.
+ * `-ar` is an OUTPUT option after `-af`: see the 192 kHz note in the header.
+ * `-map_metadata -1` makes the page's "tags are not carried over" true, since
+ * FFmpeg copies every global tag by default.
  */
-export function loudnormPass2Args(
+export function normalizeArgs(
   inputPath: string,
   outputName: string,
   t: NormalizeTarget,
@@ -447,16 +335,20 @@ export function loudnormPass2Args(
   sampleRate: number,
   codecArgs: readonly string[],
 ): string[] {
-  const base = `loudnorm=I=${t.I}:TP=${t.TP}:LRA=${t.LRA}`;
-  const measured = s
-    ? `${base}:measured_I=${s.input_i}:measured_LRA=${s.input_lra}:measured_TP=${s.input_tp}:measured_thresh=${s.input_thresh}:offset=${s.target_offset}:linear=true`
-    : base;
+  const gain = s && singleGainFor(s, t);
+  const filter =
+    gain !== null
+      ? `volume=${gain}dB`
+      : `loudnorm=I=${t.I}:TP=${t.TP}:LRA=${t.LRA}` +
+        (s
+          ? `:measured_I=${s.input_i}:measured_LRA=${s.input_lra}:measured_TP=${s.input_tp}:measured_thresh=${s.input_thresh}`
+          : "");
   return [
     "-i", inputPath,
     "-map", "0:a:0",
     "-vn",
     "-map_metadata", "-1",
-    "-af", `${measured}:print_format=json`,
+    "-af", filter,
     "-ar", String(Math.round(sampleRate)),
     ...codecArgs,
     outputName,
@@ -552,13 +444,8 @@ function bandedProgress(report: ((progress: number) => void) | undefined) {
   };
 }
 
-/**
- * Pass 1 is analysis only and pass 2 does the encode, but measured they cost
- * about the same (2 s stereo source: 40 ms analysing, 44 ms writing WAV, 65 ms
- * writing MP3). 40/60 is that, rounded in the direction that never lets the bar
- * sit still at the handover.
- */
-const PASS1_PROGRESS_SHARE = 40;
+/** Measuring is quick; encoding is most of the wait. */
+const MEASURE_PROGRESS_SHARE = 25;
 
 // ── normalize-audio ───────────────────────────────────────────────
 
@@ -569,24 +456,13 @@ export interface NormalizeAudioOptions {
 }
 
 export interface NormalizeAudioResult extends ProcessedResult {
-  /**
-   * TRUE only when pass 1 produced parseable stats AND pass 2 ran with them.
-   * Single source of the "two-pass" claim — the UI must never assert it
-   * independently.
-   */
+  /** TRUE only when the file was measured and that measurement was used. */
   twoPass: boolean;
   measured: LoudnessStats | null;
   target: NormalizeTarget;
   /** The sample rate pinned onto the output via `-ar`. See the file header. */
   sampleRate: number;
-  /**
-   * Which gain loudnorm REPORTED it applied, read out of pass 2's own JSON.
-   *
-   * The single source of the "one linear gain / the dynamics were left alone"
-   * claim. `null` means pass 2 printed nothing this module could read, and the
-   * caller must then say nothing about the mode rather than assume the better
-   * one — `twoPass` says how many passes ran and says nothing about this.
-   */
+  /** Which correction ran. Null when the file could not be measured. */
   normalizationType: LoudnormMode | null;
 }
 
@@ -616,17 +492,9 @@ export async function normalizeAudio(
   const outputName = `normalized.${spec.ext}`;
   const codecArgs = codecArgsFor(options.format, options.bitrate ?? DEFAULT_MP3_BITRATE);
 
-  /*
-    TWO ARRAYS, NOT ONE. The sink is armed for the whole task and switched
-    between them, because the two passes answer different questions and must
-    not be able to answer each other's: `parseLoudnormStats` takes the LAST
-    object it finds, so pass 2's post-correction numbers in a shared array would
-    be handed back as what the INPUT measured. `null` between the passes keeps
-    the mount/unmount chatter out of both.
-  */
-  const pass1Lines: string[] = [];
-  const pass2Lines: string[] = [];
-  let sink: string[] | null = null;
+  const measureLines: string[] = [];
+  /** Open only while measuring, so nothing else can be read as the answer. */
+  let listening = false;
   const progress = bandedProgress(ctx.onProgress);
 
   const run = await runFFmpegTask(
@@ -640,25 +508,23 @@ export async function normalizeAudio(
           /* nothing there yet */
         });
 
-        progress.band(0, PASS1_PROGRESS_SHARE);
-        const pass1 = loudnormPass1Args(inputPath, target);
-        assertSafeFFmpegAudioArgs(pass1);
-        sink = pass1Lines;
-        const ret1 = await ffmpeg.exec(pass1);
-        sink = null;
+        progress.band(0, MEASURE_PROGRESS_SHARE);
+        const measure = loudnessMeasureArgs(inputPath);
+        assertSafeFFmpegAudioArgs(measure);
+        listening = true;
+        const ret1 = await ffmpeg.exec(measure);
+        listening = false;
 
-        // A failed analysis is NOT a failed job: `loudnorm` still normalises in
-        // its single-pass dynamic mode, so the run continues and the result
-        // says which mode it used. Throwing here would turn a working tool into
-        // an error page over a measurement nobody asked for by name.
-        const measured = ret1 === 0 ? parseLoudnormStats(pass1Lines) : null;
+        // A failed measurement is not a failed job: loudnorm can still work
+        // as it goes, and the result says that is what happened.
+        const measured = ret1 === 0 ? parseLoudnessSummary(measureLines) : null;
 
         throwIfAborted(ctx.signal);
 
         /*
           FFMPEG'S OWN ANSWER FIRST, THE HEADER SNIFF SECOND. `-ar` exists to
-          pin the rate of the stream `loudnorm` is filtering, and that is the
-          DECODER's output rate — which is exactly what pass 1's `Stream #0:0`
+          pin the rate of the stream being filtered, and that is the
+          DECODER's output rate — which is exactly what the first run's `Stream #0:0`
           line reports, after FFmpeg has demuxed and decoded the file. The sniff
           reads a container header, which is a different number whenever the two
           can disagree: measured on an HE-AAC ADTS file built with
@@ -674,22 +540,13 @@ export async function normalizeAudio(
           returns null and the order stops mattering.
         */
         const sourceRate =
-          parseSourceSampleRate(pass1Lines) ?? sniffedRate ?? FALLBACK_SAMPLE_RATE;
+          parseSourceSampleRate(measureLines) ?? sniffedRate ?? FALLBACK_SAMPLE_RATE;
         const sampleRate = outputSampleRateFor(options.format, sourceRate);
 
-        progress.band(PASS1_PROGRESS_SHARE, 100 - PASS1_PROGRESS_SHARE);
-        const pass2 = loudnormPass2Args(
-          inputPath,
-          outputName,
-          target,
-          measured,
-          sampleRate,
-          codecArgs,
-        );
-        assertSafeFFmpegAudioArgs(pass2);
-        sink = pass2Lines;
-        const ret2 = await ffmpeg.exec(pass2);
-        sink = null;
+        progress.band(MEASURE_PROGRESS_SHARE, 100 - MEASURE_PROGRESS_SHARE);
+        const apply = normalizeArgs(inputPath, outputName, target, measured, sampleRate, codecArgs);
+        assertSafeFFmpegAudioArgs(apply);
+        const ret2 = await ffmpeg.exec(apply);
         if (ret2 !== 0) {
           throw new Error(
             `Could not normalise ${file.name || "this file"}. It may be damaged, or it may hold no audio at all.`,
@@ -702,24 +559,14 @@ export async function normalizeAudio(
           measured,
           sampleRate,
           sourceRate,
-          /*
-            DERIVED FROM THE ARGV THAT ACTUALLY RAN, not from a flag set beside
-            it. `measured_I=` is in the filtergraph if and only if pass 1
-            produced usable numbers and pass 2 was built with them, so this
-            cannot drift away from the truth the way a second boolean can.
-          */
-          twoPass: pass2.some((arg) => arg.includes("measured_I=")),
-          /*
-            AND THE MODE, READ OFF THE RUN — the same discipline as `twoPass`,
-            applied to the one thing the argv genuinely cannot establish.
-            `linear=true` in the filtergraph proves linear was REQUESTED;
-            `normalization_type` in pass 2's JSON is what loudnorm did with the
-            request. See the file header for the measured refusal condition.
-          */
-          normalizationType: parseNormalizationType(pass2Lines),
+          twoPass: measured !== null,
+          normalizationType:
+            measured === null
+              ? null
+              : ((singleGainFor(measured, target) !== null ? "linear" : "dynamic") as LoudnormMode),
         };
       } finally {
-        sink = null;
+        listening = false;
         await unmountInputFile(ffmpeg);
         await ffmpeg.deleteFile(outputName).catch(() => {
           /* never written */
@@ -730,7 +577,7 @@ export async function normalizeAudio(
       signal: ctx.signal,
       onProgress: progress.onProgress,
       onLog: (line) => {
-        sink?.push(line);
+        if (listening) measureLines.push(line);
       },
     },
   );
@@ -738,19 +585,12 @@ export async function normalizeAudio(
   const warnings: string[] = [];
   if (!run.twoPass) {
     warnings.push(
-      "The analysis pass produced no usable loudness measurement, so this file was normalised in a single pass instead. Single-pass loudnorm adjusts as it goes rather than applying one measured gain, so the result lands near the target rather than on it.",
+      "This file's loudness could not be measured, so it was adjusted as it was read instead. The result lands near the target rather than on it.",
     );
   }
-  /*
-    The two-pass run that did NOT get the linear gain it asked for. Only ever
-    raised on `run.normalizationType === "dynamic"` — the value loudnorm itself
-    printed — so a run whose JSON was unreadable says nothing instead of
-    guessing. See the file header for why this is the common path rather than
-    an edge, and for the measurement behind the sentence.
-  */
-  if (run.twoPass && run.normalizationType === "dynamic") {
+  if (run.normalizationType === "dynamic") {
     warnings.push(
-      `Loudnorm did not apply one measured gain to this file. A single gain big enough to reach ${target.I} LUFS would have pushed the true peak past the ${target.TP} dBTP ceiling, so it rode the gain across the file instead — the loudness range inside the recording was changed, and the result lands near ${target.I} LUFS rather than exactly on it. A source with more headroom above its peaks gets the linear correction.`,
+      `One gain could not reach ${target.I} LUFS without pushing the peaks past ${target.TP} dBTP, so the level was adjusted across the file instead. Quiet and loud passages are now closer together, and the result lands near ${target.I} LUFS rather than exactly on it.`,
     );
   }
   if (run.sampleRate !== run.sourceRate) {

@@ -14,6 +14,7 @@ import {
 } from "@/components/tools/ToolAside";
 import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
 import {
+  CanvasFootnote,
   CanvasHeader,
   CodeBlock,
   lineCount,
@@ -27,6 +28,9 @@ import { useCopied } from "@/hooks/useCopied";
 interface ImageToBase64UIProps {
   acceptFormats: string;
 }
+
+/** A text box lays out every character it holds, and a photo is millions. */
+const SHOWN_CHARS = 200_000;
 
 export function ImageToBase64UI({ acceptFormats }: ImageToBase64UIProps) {
   const [file, setFile] = useState<File | null>(null);
@@ -100,12 +104,19 @@ export function ImageToBase64UI({ acceptFormats }: ImageToBase64UIProps) {
           >
             <textarea
               readOnly
-              value={output}
+              value={output.slice(0, SHOWN_CHARS)}
               aria-label={outputMode === "datauri" ? "Data URI output" : "Raw Base64 output"}
               className={TEXT_PANE_BODY}
             />
           </TextPane>
         </TextPanes>
+
+        {output.length > SHOWN_CHARS && (
+          <CanvasFootnote>
+            SHOWING THE FIRST {SHOWN_CHARS.toLocaleString()} OF {output.length.toLocaleString()}{" "}
+            CHARACTERS — COPY CARRIES ALL OF IT
+          </CanvasFootnote>
+        )}
 
         {outputMode === "datauri" && dataUri && (
           <CodeBlock label="Usage in HTML">

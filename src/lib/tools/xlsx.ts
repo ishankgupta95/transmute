@@ -358,6 +358,19 @@ function byLocalName(root: Element | Document, local: string): Element[] {
   return out;
 }
 
+/**
+ * Direct children only. A worksheet has a `<c>` per cell with its `<v>` right
+ * inside, and searching every descendant of every cell is most of the time a
+ * big sheet takes.
+ */
+function childrenNamed(parent: Element, local: string): Element[] {
+  const out: Element[] = [];
+  for (let el = parent.firstElementChild; el; el = el.nextElementSibling) {
+    if (el.localName === local) out.push(el);
+  }
+  return out;
+}
+
 /** `r:id`, whether the writer declared the relationship namespace or not. */
 function relationshipId(el: Element): string | null {
   return el.getAttributeNS(REL_NS, "id") ?? el.getAttribute("r:id");
@@ -484,14 +497,14 @@ export function parseWorksheet(
     autoRow = rowIndex;
 
     let autoCol = -1;
-    for (const cell of byLocalName(row, "c")) {
+    for (const cell of childrenNamed(row, "c")) {
       const ref = cell.getAttribute("r") ?? "";
       const fromRef = columnIndexFromRef(ref);
       const colIndex = fromRef >= 0 ? fromRef : autoCol + 1;
       autoCol = colIndex;
 
       const type = cell.getAttribute("t") ?? "n";
-      if (byLocalName(cell, "f").length > 0) formulaCells++;
+      if (childrenNamed(cell, "f").length > 0) formulaCells++;
 
       const { text: value, unresolvedSharedString } = cellText(cell, type, sharedStrings);
       if (unresolvedSharedString) unresolvedSharedStrings++;
@@ -555,11 +568,11 @@ const plainCell = (text: string): CellValue => ({ text, unresolvedSharedString: 
  */
 function cellText(cell: Element, type: string, sharedStrings: string[]): CellValue {
   if (type === "inlineStr") {
-    const is = byLocalName(cell, "is")[0];
+    const is = childrenNamed(cell, "is")[0];
     return plainCell(is ? sharedStringText(is) : "");
   }
 
-  const v = byLocalName(cell, "v")[0];
+  const v = childrenNamed(cell, "v")[0];
   const raw = v?.textContent ?? "";
   // An empty `<v>` is an empty cell, not a pointer that failed to resolve.
   if (raw === "") return plainCell("");

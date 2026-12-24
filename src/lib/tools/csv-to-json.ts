@@ -172,3 +172,20 @@ export function csvToJson(input: string, separator: CsvDelimiter | "auto" = "aut
     notes,
   };
 }
+
+export interface CsvJsonRun {
+  result: CsvJsonResult | null;
+  error: string;
+}
+
+export function tryCsvToJson(
+  text: string,
+  { separator }: { separator: CsvDelimiter | "auto" },
+): CsvJsonRun {
+  if (!text.trim()) return { result: null, error: "" };
+  try {
+    return { result: csvToJson(text, separator), error: "" };
+  } catch (e) {
+    return { result: null, error: e instanceof Error ? e.message : "Invalid CSV" };
+  }
+}

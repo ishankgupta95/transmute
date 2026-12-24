@@ -20,28 +20,27 @@ import {
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
-import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
+import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { getToolBySlug } from "@/data/tools";
 import { useCopied } from "@/hooks/useCopied";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { currentToolSlug } from "@/lib/utils/recent-outputs";
 import {
-  describeJsonFailure,
-  describeYamlFailure,
+  convertYamlJson,
   JSON_ACCEPT,
-  jsonToYaml,
   KEY_KIND_LABEL,
   swapExtension,
   YAML_ACCEPT,
-  yamlToJson,
   type Indent,
   type JsonToYamlResult,
   type LineWidth,
   type ParseFailure,
+  type YamlJsonRun,
   type YamlToJsonResult,
 } from "@/lib/tools/yaml-tools";
 import { cn } from "@/lib/utils/cn";
+import { useTextJob } from "@/hooks/useTextJob";
 
 /**
  * Focus ring for the keyboard-focusable text panes below. It cannot live in
@@ -168,6 +167,8 @@ function failureLine(failure: ParseFailure): string {
   return `${failure.message}${where}`;
 }
 
+const NOTHING: YamlJsonRun = { yaml: null, json: null, failure: null };
+
 export function YamlJsonConverterUI() {
   // Read once, on the first client render: the URL cannot change under a
   // mounted tool page, and re-reading it every render would make `swapped`
@@ -186,30 +187,9 @@ export function YamlJsonConverterUI() {
   const toJson = direction === "yaml-to-json";
   const sourceText = mode === "paste" ? pasted : fileText;
 
-  const run = useMemo((): {
-    yaml: YamlToJsonResult | null;
-    json: JsonToYamlResult | null;
-    failure: ParseFailure | null;
-  } => {
-    if (!sourceText.trim()) return { yaml: null, json: null, failure: null };
-    try {
-      return toJson
-        ? { yaml: yamlToJson(sourceText, indent), json: null, failure: null }
-        : {
-            yaml: null,
-            json: jsonToYaml(sourceText, { indent, lineWidth }),
-            failure: null,
-          };
-    } catch (err) {
-      return {
-        yaml: null,
-        json: null,
-        failure: toJson
-          ? describeYamlFailure(err)
-          : describeJsonFailure(err, sourceText),
-      };
-    }
-  }, [sourceText, toJson, indent, lineWidth]);
+  const options = useMemo(() => ({ toJson, indent, lineWidth }), [toJson, indent, lineWidth]);
+  const job = useTextJob("convertYamlJson", convertYamlJson, sourceText, options);
+  const run = job.value ?? NOTHING;
 
   const outputText = toJson ? (run.yaml?.json ?? "") : (run.json?.yaml ?? "");
   const notes = run.yaml ? yamlLossNotes(run.yaml) : run.json ? jsonLossNotes(run.json) : [];
@@ -301,6 +281,7 @@ export function YamlJsonConverterUI() {
               />
             )}
             {readError && <ErrorMessage message={readError} />}
+            {job.error && <ErrorMessage message={job.error} />}
             {run.failure && (
               <ErrorMessage
                 message={`${toJson ? "YAML" : "JSON"} parse error: ${failureLine(run.failure)}. Nothing was converted — fix the source and the output returns.`}
@@ -385,6 +366,7 @@ export function YamlJsonConverterUI() {
       <ToolAside
         footer={
           <>
+            {job.working && <ToolProgress phase="CONVERTING" percent={null} label="Converting" />}
             {outputText && (
               <DownloadButton blob={blob} fileName={fileName} className="w-full justify-center" />
             )}

@@ -397,6 +397,8 @@ export function drawEdit(
   const srcH = positiveInt(source.height);
   const outW = positiveInt(ctx.canvas.width);
   const outH = positiveInt(ctx.canvas.height);
+  // The default skips source pixels when shrinking and leaves jagged edges.
+  ctx.imageSmoothingQuality = "high";
 
   switch (edit.kind) {
     case "rotate": {

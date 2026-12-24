@@ -4,6 +4,12 @@ import { useCallback, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { format as formatSql } from "sql-formatter";
 import {
+  CutNote,
+  cutPreview,
+  ResultActions,
+  useOpenTextFile,
+} from "@/components/tools/OpenTextFile";
+import {
   ToolActions,
   ToolAside,
   ToolChoice,
@@ -16,7 +22,6 @@ import {
 } from "@/components/tools/ToolCanvas";
 import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
-import { useCopied } from "@/hooks/useCopied";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { cn } from "@/lib/utils/cn";
 
@@ -49,7 +54,14 @@ export function SqlFormatterUI() {
   const [error, setError] = useState("");
   const [dialect, setDialect] = useState<Dialect>("sql");
   const [uppercase, setUppercase] = useState(true);
-  const { copied, copy } = useCopied();
+  const [name, setName] = useState("query");
+  const open = useOpenTextFile(
+    (text, fileName) => {
+      setInput(text);
+      setName(fileName.replace(/\.[^.]+$/, ""));
+    },
+    { accept: ".sql,.txt" },
+  );
 
   /*
     Parameterised so DIALECT and STYLE can re-run it the moment they change:
@@ -72,10 +84,6 @@ export function SqlFormatterUI() {
     }
   }, []);
 
-  const handleCopy = useCallback(() => {
-    void copy(output);
-  }, [copy, output]);
-
   return (
     <>
       {/* ── Canvas: the doc's two-up IN / OUT panes ────────── */}
@@ -85,9 +93,11 @@ export function SqlFormatterUI() {
             label="Input SQL"
             lines={lineCount(input)}
             size={formatFileSize(new Blob([input]).size)}
+            action={open.button}
           >
             <textarea
               value={input}
+              {...open.dropProps}
               onChange={(e) => setInput(e.target.value)}
               placeholder="SELECT id, name FROM users WHERE age > 18 ORDER BY name ASC"
               aria-label="Input SQL"
@@ -101,14 +111,7 @@ export function SqlFormatterUI() {
               label="Formatted SQL"
               lines={lineCount(output)}
               size={formatFileSize(new Blob([output]).size)}
-              action={
-                <button
-                  onClick={handleCopy}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
-                >
-                  {copied ? "Copied!" : "Copy"}
-                </button>
-              }
+              action={<ResultActions text={output} fileName={`${name}.sql`} type="application/sql" />}
             >
               <pre
                 tabIndex={0}
@@ -116,13 +119,14 @@ export function SqlFormatterUI() {
                 className={cn(TEXT_PANE_BODY, PANE_FOCUS)}
                 aria-label="Formatted SQL"
               >
-                {output}
+                {cutPreview(output)}
               </pre>
             </TextPane>
           )}
         </TextPanes>
 
-        {error && <ErrorMessage message={error} />}
+        <CutNote shown={cutPreview(output).length} total={output.length} />
+        {(open.error || error) && <ErrorMessage message={open.error || error} />}
       </div>
 
       <ToolAside

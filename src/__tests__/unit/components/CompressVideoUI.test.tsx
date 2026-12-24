@@ -22,20 +22,20 @@ afterEach(() => {
 
 describe("CompressVideoUI — WebCodecs pre-flight", () => {
   it("warns before any upload when the browser can't encode video", () => {
-    render(<CompressVideoUI />);
+    render(<CompressVideoUI acceptFormats=".mp4" />);
 
     expect(screen.getByRole("alert")).toHaveTextContent(/WebCodecs/);
   });
 
   it("keeps the drop zone so the page holds its shape on an unsupported browser", () => {
-    const { container } = render(<CompressVideoUI />);
+    const { container } = render(<CompressVideoUI acceptFormats=".mp4" />);
 
     expect(container.querySelector('input[type="file"]')).not.toBeNull();
   });
 
   it("renders no banner when the encode APIs are all present", () => {
     stubWebCodecs();
-    render(<CompressVideoUI />);
+    render(<CompressVideoUI acceptFormats=".mp4" />);
 
     expect(screen.queryByRole("alert")).toBeNull();
     expect(document.querySelector('input[type="file"]')).not.toBeNull();

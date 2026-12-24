@@ -73,8 +73,8 @@ export function WebmToMp4Client() {
   return <WebmToMp4UI />;
 }
 
-export function CompressVideoClient() {
-  return <CompressVideoUI />;
+export function CompressVideoClient({ tool }: { tool: Tool }) {
+  return <CompressVideoUI acceptFormats={tool.acceptFormats} />;
 }
 
 /**

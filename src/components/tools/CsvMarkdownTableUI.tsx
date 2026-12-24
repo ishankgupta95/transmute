@@ -16,18 +16,18 @@ import { useCopied } from "@/hooks/useCopied";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { cn } from "@/lib/utils/cn";
 import type { Alignment } from "@/lib/tools/markdown-table";
-import {
-  markdownToRows,
-  parseCsv,
-  rowsToCsv,
-  rowsToMarkdown,
-} from "@/lib/tools/markdown-table";
+import { convertTable } from "@/lib/tools/markdown-table";
+import { useOpenTextFile } from "@/components/tools/OpenTextFile";
+import { ToolProgress } from "@/components/tools/ToolControls";
+import { useTextJob } from "@/hooks/useTextJob";
 
 /** Matches the other text panes; see the note in PdfToTextUI for `outline-solid`. */
 const PANE_FOCUS =
   "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 const SAMPLE = "name,role,joined\nAda Lovelace,Analyst,1843\nGrace Hopper,Engineer,1944";
+
+const NOTHING = { output: "", rows: 0, columns: 0 };
 
 export function CsvMarkdownTableUI() {
   const [input, setInput] = useState(SAMPLE);
@@ -36,26 +36,11 @@ export function CsvMarkdownTableUI() {
   const [pad, setPad] = useState(true);
   const { copied, copy } = useCopied();
 
-  const { output, rows, columns, error } = useMemo(() => {
-    try {
-      if (!input.trim()) return { output: "", rows: 0, columns: 0, error: null };
-      const parsed = toMarkdown ? parseCsv(input) : markdownToRows(input);
-      const text = toMarkdown ? rowsToMarkdown(parsed, { align, pad }) : rowsToCsv(parsed);
-      return {
-        output: text,
-        rows: parsed.length,
-        columns: parsed.length ? Math.max(...parsed.map((r) => r.length)) : 0,
-        error: null,
-      };
-    } catch (err) {
-      return {
-        output: "",
-        rows: 0,
-        columns: 0,
-        error: err instanceof Error ? err.message : "Could not read that",
-      };
-    }
-  }, [align, input, pad, toMarkdown]);
+  const options = useMemo(() => ({ toMarkdown, align, pad }), [toMarkdown, align, pad]);
+  const run = useTextJob("convertTable", convertTable, input, options);
+  const { output, rows, columns } = run.value ?? NOTHING;
+  const open = useOpenTextFile(setInput, { accept: ".csv,.tsv,.md,.txt,text/*" });
+  const error = open.error || (run.error ?? run.value?.error);
 
   const blob = useMemo(
     () => new Blob([output], { type: toMarkdown ? "text/markdown" : "text/csv" }),
@@ -78,8 +63,10 @@ export function CsvMarkdownTableUI() {
             label={toMarkdown ? "CSV" : "Markdown table"}
             lines={lineCount(input)}
             size={formatFileSize(new Blob([input]).size)}
+            action={open.button}
           >
             <textarea
+              {...open.dropProps}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               spellCheck={false}
@@ -119,7 +106,9 @@ export function CsvMarkdownTableUI() {
 
       <ToolAside
         footer={
-          output ? (
+          run.working ? (
+            <ToolProgress phase="CONVERTING" percent={null} label="Converting" />
+          ) : output ? (
             <DownloadButton
               blob={blob}
               fileName={toMarkdown ? "table.md" : "table.csv"}

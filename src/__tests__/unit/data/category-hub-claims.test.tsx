@@ -384,15 +384,10 @@ describe("the I HAVE A… chips", () => {
      under a heading that says "I HAVE A…". Skipping the hub meant a wrong chip
      there was the one wrong chip on the site nothing would catch.
 
-     So the exclusion is now per-CHIP rather than per-CATEGORY, and it is four
-     names long. Each of these four is a real tool reached by pasting rather
-     than by dropping, so there is no `acceptFormats` to check them against —
-     but they are still true things to say you have.
+     So the exclusion is per-CHIP rather than per-CATEGORY, and it is one name
+     long: a JWT is a token you paste, so there is no `acceptFormats` to check.
   */
   const PASTED_TEXT_CHIPS: Record<string, string> = {
-    XML: "/xml-formatter takes pasted XML",
-    SQL: "/sql-formatter takes pasted SQL",
-    HTML: "/html-to-markdown takes pasted HTML",
     JWT: "/jwt-decoder takes a pasted token",
   };
 

@@ -21,9 +21,10 @@ import {
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
-import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
+import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { useCopied } from "@/hooks/useCopied";
+import { useTextJob } from "@/hooks/useTextJob";
 import {
   convertLineEndings,
   EOL_NAME,
@@ -94,13 +95,12 @@ export function CrlfLfUI() {
 
   const source = mode === "paste" ? pasted : fileText;
 
-  const result = useMemo(
-    () =>
-      source
-        ? convertLineEndings(source, { target, ensureTrailingNewline, stripBom })
-        : null,
-    [source, target, ensureTrailingNewline, stripBom],
+  const options = useMemo(
+    () => ({ target, ensureTrailingNewline, stripBom }),
+    [target, ensureTrailingNewline, stripBom],
   );
+  const job = useTextJob("convertLineEndings", convertLineEndings, source, options);
+  const result = source ? job.value : null;
 
   const output = result?.text ?? "";
   const before = result?.before;
@@ -219,6 +219,7 @@ export function CrlfLfUI() {
             )}
 
             {readError && <ErrorMessage message={readError} />}
+            {job.error && <ErrorMessage message={job.error} />}
 
             {mode === "paste" && (
               <WarningMessage
@@ -336,6 +337,7 @@ export function CrlfLfUI() {
       <ToolAside
         footer={
           <>
+            {job.working && <ToolProgress phase="CONVERTING" percent={null} label="Converting" />}
             {output && (
               <DownloadButton
                 blob={blob}

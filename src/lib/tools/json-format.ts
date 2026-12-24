@@ -102,3 +102,25 @@ export function formatJson(text: string, indent = 2): string {
 export function minifyJson(text: string): string {
   return scan(text, null);
 }
+
+export interface JsonRewrite {
+  output: string;
+  error: string;
+}
+
+/**
+ * Format or minify, refusing invalid JSON.
+ *
+ * Parsed for VALIDITY only. The output is a whitespace-only rewrite of the raw
+ * text, so a 64-bit id, a trailing `.0` and a duplicate key all survive as the
+ * characters the user gave.
+ */
+export function rewriteJson(text: string, { mode }: { mode: "format" | "minify" }): JsonRewrite {
+  if (!text.trim()) return { output: "", error: "" };
+  try {
+    JSON.parse(text);
+    return { output: mode === "format" ? formatJson(text) : minifyJson(text), error: "" };
+  } catch (e) {
+    return { output: "", error: e instanceof Error ? e.message : "Invalid JSON" };
+  }
+}

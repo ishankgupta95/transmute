@@ -146,8 +146,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function loadFile(props: Parameters<typeof CompressVideoUI>[0] = {}) {
-  render(<CompressVideoUI {...props} />);
+function loadFile(props: Partial<Parameters<typeof CompressVideoUI>[0]> = {}) {
+  render(<CompressVideoUI acceptFormats=".mp4" {...props} />);
   fireEvent.click(screen.getByText("drop"));
 }
 
@@ -247,7 +247,7 @@ describe("CompressVideoUI — the size-target rail", () => {
     // The Wave-0 guard. Without it Safari and Firefox get a raw internal error
     // minutes into an encode that was never going to work.
     vi.unstubAllGlobals();
-    render(<CompressVideoUI mode="target-size" />);
+    render(<CompressVideoUI acceptFormats=".mp4" mode="target-size" />);
 
     expect(screen.getByRole("alert")).toHaveTextContent(/WebCodecs/);
   });
@@ -496,7 +496,7 @@ describe("the WebCodecs pre-flight — asked of the codecs, before anything star
   it("puts the probe's own sentence on screen before a file is ever dropped", async () => {
     stubBrowser({ aac: false });
     compressVideo.mockResolvedValue(resultOf(9 * MB, plan()));
-    render(<CompressVideoUI mode="target-size" />);
+    render(<CompressVideoUI acceptFormats=".mp4" mode="target-size" />);
 
     // The drop state: no file, no click, and the banner is already there.
     expect(await screen.findByRole("alert")).toHaveTextContent(/doesn't support AAC/);
@@ -505,7 +505,7 @@ describe("the WebCodecs pre-flight — asked of the codecs, before anything star
   it("disables Compress on the refused browser, on BOTH slugs", async () => {
     for (const mode of ["target-size", "preset"] as const) {
       stubBrowser({ decoderConfig: false });
-      const view = render(<CompressVideoUI mode={mode} />);
+      const view = render(<CompressVideoUI acceptFormats=".mp4" mode={mode} />);
 
       await screen.findByRole("alert");
       fireEvent.click(screen.getByText("drop"));
@@ -519,7 +519,7 @@ describe("the WebCodecs pre-flight — asked of the codecs, before anything star
 
   it("says nothing extra on a browser the probe cleared", async () => {
     stubBrowser({});
-    render(<CompressVideoUI mode="target-size" />);
+    render(<CompressVideoUI acceptFormats=".mp4" mode="target-size" />);
 
     await waitFor(() => expect(screen.getByText("drop")).toBeInTheDocument());
     expect(screen.queryByRole("alert")).toBeNull();

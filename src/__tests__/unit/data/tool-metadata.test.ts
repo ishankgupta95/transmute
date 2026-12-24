@@ -107,7 +107,6 @@ const OVER_CEILING_WAIVERS = [
   "recompress-pdf-images",
   "extract-pdf-pages",
   "merge-video",
-  "normalize-audio",
   "compress-video-to-size",
   "subtitle-converter",
   "change-pdf-page-size",

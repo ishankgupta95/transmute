@@ -159,6 +159,7 @@ function encodeImage(
   // Formats without alpha need an opaque backdrop, otherwise transparent
   // pixels flatten to black.
   if (!mimeSupportsAlpha(mime)) fillBackground(ctx, width, height);
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, 0, 0, width, height);
   return new Promise((resolve, reject) => {
     canvas.toBlob(

@@ -6,7 +6,7 @@ import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
 import { encodeIcoAsync } from "@/lib/tools/ico-encode";
 import { loadImage } from "@/lib/tools/canvas-utils";
-import { drawContained } from "@/lib/tools/image-draw";
+import { iconCanvas } from "@/lib/tools/image-draw";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { useImageDimensions } from "@/hooks/useImageDimensions";
 import { imageMeta } from "@/lib/utils/canvas-meta";
@@ -52,16 +52,8 @@ export function PngToIcoUI({ acceptFormats }: PngToIcoUIProps) {
     setError(null);
 
     try {
-      const img = await loadImage(file);
-      const images = ICO_SIZES.map((size) => {
-        const canvas = document.createElement("canvas");
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("Canvas 2D context not available");
-        drawContained(ctx, img, size);
-        return { canvas, size };
-      });
+      const source = await loadImage(file);
+      const images = ICO_SIZES.map((size) => ({ canvas: iconCanvas(source, size), size }));
 
       const icoBlob = await encodeIcoAsync(images);
       const baseName = file.name.replace(/\.[^.]+$/, "");

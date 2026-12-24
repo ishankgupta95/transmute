@@ -91,23 +91,13 @@ const allCopy = (slug: string): string => `${registryCopy(slug)}\n${faqCopy(slug
 
 // ── normalize-audio ────────────────────────────────────────────────
 
-describe("normalize-audio copy follows the loudnorm run", () => {
-  /*
-    The engine asks for `linear=true` and loudnorm refuses it whenever a single
-    gain would breach the true-peak ceiling — measured, that is most unmastered
-    speech and music. `parseNormalizationType` reads which one happened out of
-    pass 2's own JSON, so the page can no longer promise the better one.
-  */
-  it("does not promise the dynamics are left alone, and names the ride", () => {
+describe("normalize-audio copy follows the run", () => {
+  // One gain is only possible when the peaks have room, so the page may not
+  // promise that the dynamics are always left alone.
+  it("says the level sometimes has to vary across the file", () => {
     const copy = allCopy("normalize-audio");
-    expect(copy).toContain("rides the gain");
-    expect(copy).not.toContain("applies a single, linear gain, so the dynamics inside the file are left alone");
-    expect(copy).not.toContain("the second feeds them back and applies one linear gain");
-  });
-
-  it("the mode the copy promises to report is actually derived from the run", () => {
-    expect(AUDIO_EFFECTS).toContain("normalizationType: parseNormalizationType(");
-    expect(AUDIO_EFFECTS).toContain('run.normalizationType === "dynamic"');
+    expect(copy).toContain("adjusted across the file");
+    expect(copy).toContain("only when it has to");
   });
 
   /*
@@ -140,7 +130,7 @@ describe("normalize-audio copy follows the loudnorm run", () => {
   });
 
   it("the metadata really is dropped rather than copied, on BOTH FFmpeg argvs", () => {
-    // Counted, not searched: `loudnormPass2Args` and `removeSilence` each build
+    // Counted, not searched: `normalizeArgs` and `removeSilence` each build
     // their own argv and each page makes the tag claim, so a `toContain` here
     // stays green while one of the two silently goes back to FFmpeg's copying
     // `-map_metadata 0` default. Measured: it did.

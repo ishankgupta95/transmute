@@ -190,7 +190,7 @@ test.describe("audio effects — real filters, real samples", () => {
    * THE 192 kHz TRAP.
    *
    * `loudnorm` is a double-precision filter that negotiates 192 kHz on its
-   * output link. Delete the `-ar` from `loudnormPass2Args` and this run still
+   * output link. Delete the `-ar` from `normalizeArgs` and this run still
    * exits 0, still produces a perfectly valid WAV, and still offers a download
    * — at 4.35x the size and a rate the user never chose. WAV output is used
    * deliberately: the MP3 arm caps at 48 kHz, so it cannot tell the two apart.
@@ -249,18 +249,11 @@ test.describe("audio effects — real filters, real samples", () => {
     */
     await expect(surface).not.toContainText("192.0 kHz");
 
-    /*
-      And the two-pass claim, which is derived from the argv that ran rather
-      than asserted by the page. A single-pass fallback renders "One pass" here
-      and raises a warning; the measurement says this file analyses cleanly, so
-      "Two passes" is the honest answer and anything else is a regression.
-    */
-    await expect(surface).toContainText("Two passes");
-    await expect(surface).not.toContainText("One pass");
-    await expect(surface).toContainText("Analysed in two passes");
+    // The source peaks well under the ceiling, so one gain is the right answer.
+    await expect(surface).toContainText("One gain, whole file");
     expect(
       await toolError(page),
-      "a clean two-pass normalise raises nothing",
+      "a normalise with room above the peaks raises nothing",
     ).toBeNull();
   });
 

@@ -3,6 +3,12 @@
 import { useCallback, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import {
+  CutNote,
+  cutPreview,
+  ResultActions,
+  useOpenTextFile,
+} from "@/components/tools/OpenTextFile";
+import {
   ToolActions,
   ToolAside,
   ToolAsideSection,
@@ -16,7 +22,6 @@ import {
 } from "@/components/tools/ToolCanvas";
 import { formatXml, minifyXml } from "@/lib/tools/xml-format";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
-import { useCopied } from "@/hooks/useCopied";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { cn } from "@/lib/utils/cn";
 
@@ -35,7 +40,14 @@ export function XmlFormatterUI() {
   const [output, setOutput] = useState("");
   const [error, setError] = useState("");
   const [mode, setMode] = useState<"format" | "minify">("format");
-  const { copied, copy } = useCopied();
+  const [name, setName] = useState("data");
+  const open = useOpenTextFile(
+    (text, fileName) => {
+      setInput(text);
+      setName(fileName.replace(/\.[^.]+$/, ""));
+    },
+    { accept: ".xml,.svg,.rss,.xsd,.xsl,.txt,text/xml" },
+  );
 
   /*
     Takes its inputs as parameters so the MODE chip can re-run it immediately,
@@ -54,10 +66,6 @@ export function XmlFormatterUI() {
     }
   }, []);
 
-  const handleCopy = useCallback(() => {
-    void copy(output);
-  }, [copy, output]);
-
   return (
     <>
       {/* ── Canvas: the doc's two-up IN / OUT panes ────────── */}
@@ -67,9 +75,11 @@ export function XmlFormatterUI() {
             label="Input XML"
             lines={lineCount(input)}
             size={formatFileSize(new Blob([input]).size)}
+            action={open.button}
           >
             <textarea
               value={input}
+              {...open.dropProps}
               onChange={(e) => setInput(e.target.value)}
               placeholder='<root><item id="1"><name>Test</name></item></root>'
               aria-label="Input XML"
@@ -83,14 +93,7 @@ export function XmlFormatterUI() {
               label="Output"
               lines={lineCount(output)}
               size={formatFileSize(new Blob([output]).size)}
-              action={
-                <button
-                  onClick={handleCopy}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
-                >
-                  {copied ? "Copied!" : "Copy"}
-                </button>
-              }
+              action={<ResultActions text={output} fileName={`${name}.xml`} type="application/xml" />}
             >
               <pre
                 tabIndex={0}
@@ -98,13 +101,14 @@ export function XmlFormatterUI() {
                 className={cn(TEXT_PANE_BODY, PANE_FOCUS)}
                 aria-label="Formatted XML"
               >
-                {output}
+                {cutPreview(output)}
               </pre>
             </TextPane>
           )}
         </TextPanes>
 
-        {error && <ErrorMessage message={error} />}
+        <CutNote shown={cutPreview(output).length} total={output.length} />
+        {(open.error || error) && <ErrorMessage message={open.error || error} />}
       </div>
 
       <ToolAside

@@ -7,7 +7,7 @@ import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
 import { encodeIcoAsync } from "@/lib/tools/ico-encode";
 import { canvasToBlob, loadImage } from "@/lib/tools/canvas-utils";
-import { drawContained } from "@/lib/tools/image-draw";
+import { iconCanvas } from "@/lib/tools/image-draw";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { useImageDimensions } from "@/hooks/useImageDimensions";
 import { imageMeta } from "@/lib/utils/canvas-meta";
@@ -89,32 +89,14 @@ export function FaviconGeneratorUI({ acceptFormats }: { acceptFormats: string })
     setError(null);
 
     try {
-      const img = await loadImage(file);
+      const source = await loadImage(file);
       const zip = new JSZip();
 
-      // Generate each size as PNG
       for (const { size, name } of FAVICON_SIZES) {
-        const canvas = document.createElement("canvas");
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("Canvas 2D context not available");
-        drawContained(ctx, img, size);
-        const blob = await canvasToBlob(canvas, "image/png");
-        zip.file(name, blob);
+        zip.file(name, await canvasToBlob(iconCanvas(source, size), "image/png"));
       }
 
-      // Generate ICO (16, 32, 48)
-      const icoSizes = [16, 32, 48];
-      const icoImages = icoSizes.map((size) => {
-        const canvas = document.createElement("canvas");
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("Canvas 2D context not available");
-        drawContained(ctx, img, size);
-        return { canvas, size };
-      });
+      const icoImages = [16, 32, 48].map((size) => ({ canvas: iconCanvas(source, size), size }));
       const icoBlob = await encodeIcoAsync(icoImages);
       zip.file("favicon.ico", icoBlob);
       zip.file("site.webmanifest", WEB_MANIFEST);

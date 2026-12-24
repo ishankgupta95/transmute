@@ -181,6 +181,8 @@ function draw(
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, width, height);
   }
+  // The default skips source pixels when shrinking and leaves jagged edges.
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(bitmap, 0, 0, width, height);
   return canvas;
 }

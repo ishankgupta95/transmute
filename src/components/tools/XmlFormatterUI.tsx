@@ -7,6 +7,7 @@ import {
   cutPreview,
   ResultActions,
   useOpenTextFile,
+  TextInput,
 } from "@/components/tools/OpenTextFile";
 import {
   ToolActions,
@@ -77,10 +78,10 @@ export function XmlFormatterUI() {
             size={formatFileSize(new Blob([input]).size)}
             action={open.button}
           >
-            <textarea
+            <TextInput
               value={input}
               {...open.dropProps}
-              onChange={(e) => setInput(e.target.value)}
+              onValue={setInput}
               placeholder='<root><item id="1"><name>Test</name></item></root>'
               aria-label="Input XML"
               className={TEXT_PANE_BODY}

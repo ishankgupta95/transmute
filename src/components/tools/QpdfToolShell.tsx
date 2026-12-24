@@ -668,7 +668,7 @@ export function QpdfToolShell({
               {result.warnings.map((warning) => (
                 <li
                   key={warning}
-                  className="font-mono text-[11px] leading-[1.5] break-words text-warning"
+                  className="font-mono text-[12px] leading-[1.5] break-words text-warning"
                 >
                   {warning}
                 </li>
@@ -738,7 +738,7 @@ export function QpdfToolShell({
                 onPrimary={handleRun}
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >

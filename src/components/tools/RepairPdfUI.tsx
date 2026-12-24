@@ -103,7 +103,7 @@ export function RepairPdfUI() {
         if (!result) {
           return (
             <CanvasFootnote>
-              A REPAIR IS A FULL RE-READ AND REWRITE. IT CANNOT PUT BACK BYTES THAT ARE MISSING.
+              A repair is a full re-read and rewrite. It cannot put back bytes that are missing.
             </CanvasFootnote>
           );
         }
@@ -115,8 +115,8 @@ export function RepairPdfUI() {
           */
           return (
             <CanvasFootnote>
-              THIS FILE PARSED CLEANLY — NOTHING NEEDED REPAIRING. THE DOWNLOAD IS THE SAME
-              DOCUMENT, WRITTEN BACK OUT BY QPDF.
+              This file parsed cleanly — nothing needed repairing. The download is the same
+              document, written back out by qpdf.
             </CanvasFootnote>
           );
         }
@@ -125,8 +125,8 @@ export function RepairPdfUI() {
           // worth showing. Say both halves rather than inventing a diagnosis.
           return (
             <CanvasFootnote>
-              QPDF DID NOT READ THIS FILE CLEANLY AND REBUILT WHAT IT COULD, BUT PRINTED NO DETAIL
-              ABOUT WHAT WAS WRONG.
+              qpdf did not read this file cleanly and rebuilt what it could, but printed no detail
+              about what was wrong.
             </CanvasFootnote>
           );
         }
@@ -149,28 +149,28 @@ export function RepairPdfUI() {
           </ToolAsideSection>
 
           <ToolAsideSection label="WHAT THIS DOES">
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               qpdf reads the whole file and writes a fresh one. A broken cross-reference table, a
               damaged object stream or a file truncated part-way through a save are the cases it
               usually gets past, because it scans for the objects rather than trusting the index
               that is broken.
             </span>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               It cannot rebuild a file with no trailer dictionary at all — there is nothing left
               to tell it where the document begins — and it is not an undelete: bytes that are
               missing stay missing, and the pages that were in them stay gone.
             </span>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               It cannot open an encrypted document either. A repair is a full re-read, and a PDF
               that needs a password has to be unlocked before anything can read it — that is not
               damage, and Unlock PDF handles it. This page has no password field for that reason.
             </span>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               A file that was already fine comes back fine, and this tool says so rather than
               claiming a rescue. When something genuinely was wrong, qpdf&apos;s own report of
               what it found is printed on the canvas.
             </span>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               The rebuild happens in this tab. Nothing is uploaded.
             </span>
           </ToolAsideSection>

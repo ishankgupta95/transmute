@@ -236,7 +236,7 @@ describe("compress-video-to-size says what the engine does", () => {
 
   it("discloses the memory ceiling it shares with compress-video", () => {
     // Both slugs mount CompressVideoUI, which reads the note per slug; the
-    // absent field would print "NO SIZE CAP" over a whole-file decode.
+    // absent field would print "No size limit" over a whole-file decode.
     expect(t.practicalLimitNote).toBeTruthy();
     expect(t.maxSizeMB).toBeUndefined();
     expect(COMPRESS_VIDEO_UI).toContain('toolLimits["compress-video-to-size"].practicalLimitNote');

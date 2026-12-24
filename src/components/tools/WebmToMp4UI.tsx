@@ -142,7 +142,7 @@ export function WebmToMp4UI() {
               onLoadedMetadata={readSourceMeta}
               className={cn(STAGE_MEDIA, "bg-black")}
             />
-            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] text-accent-300">
+            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300">
               MP4
             </span>
           </CanvasStage>
@@ -224,7 +224,7 @@ export function WebmToMp4UI() {
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "CONVERT ANOTHER" : "CANCEL"}
+                label="Start over"
               />
             )}
           </>
@@ -238,7 +238,7 @@ export function WebmToMp4UI() {
               ["Progress", status === "processing" ? `${progress}%` : status === "done" ? "100%" : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Video is re-encoded to H.264 and audio to AAC so the file plays anywhere.
           </span>
         </ToolAsideSection>

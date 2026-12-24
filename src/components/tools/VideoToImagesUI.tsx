@@ -76,7 +76,7 @@ const ACCEPT = toolLimits["video-to-images"].acceptFormats;
  * `size-claims.test.ts` scans this file's raw source for
  * `toolLimits["…"].practicalLimitNote` and checks the registry really
  * carries a note for that slug — the gate that stops this line silently
- * rendering "NO SIZE CAP" if the registry entry ever loses its note. Hiding the
+ * rendering "No size limit" if the registry entry ever loses its note. Hiding the
  * slug behind a constant would slip past the scan.
  */
 const PRACTICAL_LIMIT_NOTE = toolLimits["video-to-images"].practicalLimitNote;
@@ -324,8 +324,8 @@ export function VideoToImagesUI() {
 
         {frames && frames.frames.length > PREVIEW_LIMIT && (
           <CanvasFootnote>
-            SHOWING THE FIRST {PREVIEW_LIMIT} OF {frames.frames.length}{" "}
-            FRAMES — THE ZIP CARRIES ALL OF THEM
+            Showing the first {PREVIEW_LIMIT} of {frames.frames.length}{" "}
+            frames — the ZIP carries all of them
           </CanvasFootnote>
         )}
 
@@ -378,7 +378,7 @@ export function VideoToImagesUI() {
             {!busy && (
               <ToolResetLink
                 onClick={handleReset}
-                label={frames ? "EXTRACT FROM ANOTHER" : "CHANGE FILE"}
+                label="Start over"
               />
             )}
           </>
@@ -404,7 +404,7 @@ export function VideoToImagesUI() {
                 onChange={touch(setIntervalSeconds)}
                 options={INTERVALS}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 The first frame is taken at the very start of the clip, then one
                 every {intervalSeconds} s until the end.
               </span>
@@ -418,7 +418,7 @@ export function VideoToImagesUI() {
                 onChange={touch(setFrameCount)}
                 options={COUNTS}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 Evenly spaced, each taken from the middle of its slice — so the
                 first one is a picture rather than the black leader most clips
                 open on.
@@ -434,7 +434,7 @@ export function VideoToImagesUI() {
               onChange={touch(setFormat)}
               options={FORMATS}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {FORMAT_NOTE[format]}
             </span>
           </ToolControl>
@@ -464,7 +464,7 @@ export function VideoToImagesUI() {
               ["Size", frames ? formatFileSize(frames.newSize) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Always a ZIP, even for a single frame, so the name above is what the
             download is called either way. Each file inside is named with its
             position in the run and the exact moment it came from — {" "}
@@ -474,7 +474,7 @@ export function VideoToImagesUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label={`THE ${DEFAULT_MAX_FRAMES}-FRAME CEILING`}>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {/*
               `{DEFAULT_MAX_FRAMES}{" "}frames` and not `{DEFAULT_MAX_FRAMES} frames`.
               MEASURED 2026-09-05 in the running app: the second form rendered
@@ -493,7 +493,7 @@ export function VideoToImagesUI() {
             ceiling is there to stop a long run exhausting the tab&rsquo;s
             memory.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Time is the other cost, and it does not track the number of frames.
             The clip is played through the decoder up to the last moment in the
             plan, near enough to normal speed, so a run takes about as long as
@@ -501,7 +501,7 @@ export function VideoToImagesUI() {
             lecture walk nearly the whole lecture, while 300 frames one second
             apart walk only the first five minutes.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             When the ceiling bites, the run stops there and says so on this page
             — with the number it asked for and the point in the clip it reached.
             It never quietly hands back a shorter set.
@@ -509,13 +509,13 @@ export function VideoToImagesUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="HOW THE FRAMES ARE TAKEN">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The clip is played through the browser&rsquo;s own video decoder and
             each presented frame is drawn onto a canvas — the same walk this
             site&rsquo;s GIF and compression tools use. Nothing is uploaded, and
             no conversion engine is downloaded for it.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             A video only has frames where it has frames. Asking for one every
             0.5 s from a clip shot at 1 fps cannot invent the ones in between,
             so the saved frame carries the time it really came from and the run
@@ -553,12 +553,12 @@ function FrameTile({ frame }: { frame: ExtractedFrame }) {
         )}
       </div>
       <figcaption className="flex flex-col gap-1">
-        <span className="truncate font-mono text-[9.5px] leading-none text-text-muted">
+        <span className="truncate font-mono text-[11px] leading-[1.4] text-text-muted">
           {frame.fileName}
         </span>
         {/* The time the picture REALLY came from, which is what the filename
             carries — not the moment the plan asked for. */}
-        <span className="font-mono text-[9.5px] leading-none text-accent-300">
+        <span className="font-mono text-[11px] leading-none text-accent-300">
           {formatTime(frame.timeSeconds)} · {formatFileSize(frame.blob.size)}
         </span>
       </figcaption>

@@ -119,7 +119,7 @@ export function UrlEncodeDecodeUI() {
               { value: "decode" as const, label: "Decode" },
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Converts as you type — nothing to run.
           </span>
         </ToolAsideSection>

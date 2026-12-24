@@ -23,13 +23,13 @@ import type { RemuxPlan, RemuxResult } from "@/lib/tools/video-remux";
 
 /** Rendered from the PLAN, before a run. Future tense. */
 const COPY_PLAN_NOTE =
-  "NOTHING WILL BE RE-ENCODED — THE VIDEO AND AUDIO ARE COPIED ACROSS BIT FOR BIT, WHICH TAKES MILLISECONDS.";
+  "Nothing will be re-encoded — the video and audio are copied across bit for bit, which takes milliseconds.";
 /** Rendered from `RemuxResult.streamCopied === true`, after a run. Past tense. */
 const COPIED_RESULT_NOTE =
-  "NOTHING WAS RE-ENCODED — THE VIDEO AND AUDIO WERE COPIED ACROSS BIT FOR BIT.";
+  "Nothing was re-encoded — the video and audio were copied across bit for bit.";
 /** Rendered from `RemuxResult.streamCopied === false`. */
 const TRANSCODED_RESULT_NOTE =
-  "THIS RUN RE-ENCODED THE VIDEO TO H.264 — THE PICTURE IN THE DOWNLOAD IS A NEW ENCODE, NOT YOUR ORIGINAL.";
+  "This run re-encoded the video to H.264 — the picture in the download is a new encode, not your original.";
 
 const deferred = <T,>() => {
   let resolve!: (v: T) => void;
@@ -250,7 +250,7 @@ describe("VideoRemuxUI — a superseded run binds nothing", () => {
     // before the first handler has resumed at all, and the test would be
     // measuring vitest's module resolution rather than the fence.
     await waitFor(() => expect(probeMedia).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByRole("button", { name: "CHANGE FILE" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start over" }));
     fireEvent.click(screen.getByText("drop second"));
 
     /*

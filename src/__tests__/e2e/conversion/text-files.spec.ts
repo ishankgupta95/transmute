@@ -46,7 +46,7 @@ test("json-formatter opens, formats and saves a big file", async ({ page }) => {
   const out = await save(page);
   expect(out.name).toBe("people.json");
   expect(out.text).toBe(JSON.stringify(people, null, 2));
-  await expect(page.locator("[data-tool-surface]")).toContainText("SHOWING THE FIRST");
+  await expect(page.locator("[data-tool-surface]")).toContainText("Showing the first");
 });
 
 test("csv-to-json opens, converts and saves a big file", async ({ page }) => {
@@ -100,4 +100,34 @@ test("a file that is not text is refused in words", async ({ page }) => {
     buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 1, 0, 2]),
   });
   await expect(page.locator("[data-tool-surface] [role=alert]")).toBeVisible();
+});
+
+test("a file too long to edit is shown in part, used in full, and can be cleared", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { longest: number };
+    w.longest = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) w.longest = Math.max(w.longest, entry.duration);
+    }).observe({ type: "longtask", buffered: true });
+  });
+  await page.goto("/csv-to-json");
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => ((window as unknown as { longest: number }).longest = 0));
+
+  await open(page, "csv-to-json", "people.csv", csv);
+  const surface = page.locator("[data-tool-surface]");
+  const box = surface.getByRole("textbox").first();
+  await expect(box).toHaveAttribute("readonly", "");
+  expect((await box.inputValue()).length).toBeLessThan(csv.length);
+  await expect(surface).toContainText(`All ${csv.length.toLocaleString("en-US")} characters are used`);
+  const out = await save(page);
+  expect(JSON.parse(out.text)).toHaveLength(ROWS);
+  // Drawing the whole file in the box held the page for most of a second.
+  const longest = await page.evaluate(() => (window as unknown as { longest: number }).longest);
+  console.log(`csv-to-json longest pause: ${Math.round(longest)} ms`);
+  expect(longest).toBeLessThan(500);
+
+  await surface.getByRole("button", { name: "Clear" }).first().click();
+  await expect(box).toHaveValue("");
+  await expect(box).toBeEditable();
 });

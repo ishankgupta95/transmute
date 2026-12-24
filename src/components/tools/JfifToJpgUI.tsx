@@ -92,9 +92,9 @@ export function JfifToJpgUI({ acceptFormats }: JfifToJpgUIProps) {
             // eslint-disable-next-line @next/next/no-img-element -- blob: URL, nothing for next/image to optimise
             <img src={previewUrl} alt="" className={STAGE_MEDIA} />
           ) : (
-            <span className="px-6 text-center font-mono text-[10.5px] leading-[1.6] text-text-muted">
+            <span className="px-6 text-center font-mono text-[12px] leading-[1.6] text-text-muted">
               {status === "error"
-                ? "NOTHING TO PREVIEW — THE BYTES ARE NOT A JPEG"
+                ? "Nothing to preview — the bytes are not a JPEG"
                 : "CHECKING THE BYTES…"}
             </span>
           )}
@@ -136,7 +136,7 @@ export function JfifToJpgUI({ acceptFormats }: JfifToJpgUIProps) {
             )}
             <ToolResetLink
               onClick={handleReset}
-              label={result ? "RENAME ANOTHER" : "CANCEL"}
+              label="Start over"
             />
           </>
         }
@@ -149,7 +149,7 @@ export function JfifToJpgUI({ acceptFormats }: JfifToJpgUIProps) {
               ["Size", formatFileSize(file.size)],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             A .jfif already is a JPEG, so the download is byte-identical —
             nothing is re-encoded, quality cannot change, and EXIF stays
             exactly as it was. The tool only verifies the bytes really are

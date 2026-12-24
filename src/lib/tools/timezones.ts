@@ -227,6 +227,40 @@ export interface ZoneList {
 }
 
 /**
+ * Chromium still lists cities under names the IANA database retired: it reports
+ * "Asia/Calcutta" and never mentions "Asia/Kolkata". Left alone, a search for
+ * "Kolkata" or "Kyiv" found nothing, and a visitor in India got the same zone
+ * twice under two names.
+ */
+const RENAMED_ZONES: Readonly<Record<string, string>> = {
+  "Africa/Asmera": "Africa/Asmara",
+  "America/Buenos_Aires": "America/Argentina/Buenos_Aires",
+  "America/Catamarca": "America/Argentina/Catamarca",
+  "America/Coral_Harbour": "America/Atikokan",
+  "America/Cordoba": "America/Argentina/Cordoba",
+  "America/Godthab": "America/Nuuk",
+  "America/Indianapolis": "America/Indiana/Indianapolis",
+  "America/Jujuy": "America/Argentina/Jujuy",
+  "America/Louisville": "America/Kentucky/Louisville",
+  "America/Mendoza": "America/Argentina/Mendoza",
+  "Asia/Calcutta": "Asia/Kolkata",
+  "Asia/Katmandu": "Asia/Kathmandu",
+  "Asia/Rangoon": "Asia/Yangon",
+  "Asia/Saigon": "Asia/Ho_Chi_Minh",
+  "Atlantic/Faeroe": "Atlantic/Faroe",
+  "Europe/Kiev": "Europe/Kyiv",
+  "Pacific/Enderbury": "Pacific/Kanton",
+  "Pacific/Ponape": "Pacific/Pohnpei",
+  "Pacific/Truk": "Pacific/Chuuk",
+};
+
+/** The current name of a renamed zone, if this engine accepts it. */
+export function modernZone(zone: string): string {
+  const current = RENAMED_ZONES[zone];
+  return current && isValidZone(current) ? current : zone;
+}
+
+/**
  * Every zone this engine will accept, or the curated fallback.
  *
  * `supportedValuesOf` is feature-detected rather than assumed, and its result
@@ -240,9 +274,9 @@ export function listTimeZones(): ZoneList {
   ).supportedValuesOf;
   if (typeof supported === "function") {
     try {
-      const zones = supported.call(Intl, "timeZone");
+      const zones = supported.call(Intl, "timeZone").map(modernZone);
       if (Array.isArray(zones) && zones.length > 0) {
-        const usable = zones.filter(isValidZone);
+        const usable = Array.from(new Set(zones)).filter(isValidZone).sort();
         if (usable.length > 0) {
           if (!usable.includes("UTC")) usable.unshift("UTC");
           return { zones: usable, source: "intl" };
@@ -259,7 +293,7 @@ export function listTimeZones(): ZoneList {
 export function localZone(): string {
   try {
     const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return zone && isValidZone(zone) ? zone : "UTC";
+    return zone && isValidZone(zone) ? modernZone(zone) : "UTC";
   } catch {
     return "UTC";
   }

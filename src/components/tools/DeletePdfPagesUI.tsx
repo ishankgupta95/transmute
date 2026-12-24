@@ -219,7 +219,7 @@ export function DeletePdfPagesUI() {
           file={file.name}
           meta={`${pageCount} PAGE${pageCount !== 1 ? "S" : ""} · ${formatFileSize(file.size)}`}
           // Not "SELECTED" — the word that matters is what happens to them.
-          trailing={`${removedCount} PAGES WILL BE REMOVED`}
+          trailing={`${removedCount} PAGE${removedCount === 1 ? "" : "S"} WILL BE REMOVED`}
         />
 
         <PdfPageDeck
@@ -268,8 +268,8 @@ export function DeletePdfPagesUI() {
           split state.
         */}
         <CanvasFootnote>
-          THE PAGES YOU KEEP ARE COPIED WHOLE — FONTS, IMAGES AND FORMATTING SURVIVE EXACTLY ·
-          BOOKMARKS AND THE DOCUMENT OUTLINE ARE NOT CARRIED OVER
+          The pages you keep are copied whole — fonts, images and formatting survive exactly ·
+          bookmarks and the document outline are not carried over
         </CanvasFootnote>
 
         {error && <ErrorMessage message={error} />}
@@ -310,7 +310,7 @@ export function DeletePdfPagesUI() {
                 }
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -331,7 +331,7 @@ export function DeletePdfPagesUI() {
               Deselect all
             </button>
           </div>
-          <p className="m-0 font-body text-[11px] leading-[1.4] text-text-muted">
+          <p className="m-0 font-body text-[12px] leading-[1.4] text-text-muted">
             Pages you pick are the ones taken out. Everything else stays, in its original order.
           </p>
           <ToolOutput

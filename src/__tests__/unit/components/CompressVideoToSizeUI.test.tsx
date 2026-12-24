@@ -261,8 +261,8 @@ describe("CompressVideoUI — the verdict describes the file that exists", () =>
     fireEvent.click(screen.getByRole("button", { name: /Discord/ }));
     fireEvent.click(screen.getByRole("button", { name: "Compress" }));
 
-    expect(await screen.findByText(/UNDER THE 10 MB CEILING/)).toBeInTheDocument();
-    expect(screen.getByText(/UNDER THE 10 MB CEILING/)).toHaveTextContent(/9\.3 MB/);
+    expect(await screen.findByText(/UNDER THE 10 MB CEILING/i)).toBeInTheDocument();
+    expect(screen.getByText(/UNDER THE 10 MB CEILING/i)).toHaveTextContent(/9\.3 MB/);
   });
 
   it("NEVER presents an overshoot as a success", async () => {
@@ -277,8 +277,8 @@ describe("CompressVideoUI — the verdict describes the file that exists", () =>
     fireEvent.click(screen.getByRole("button", { name: /Discord/ }));
     fireEvent.click(screen.getByRole("button", { name: "Compress" }));
 
-    expect(await screen.findByText(/MISSED THE 10 MB CEILING/)).toBeInTheDocument();
-    expect(screen.queryByText(/UNDER THE 10 MB CEILING/)).toBeNull();
+    expect(await screen.findByText(/MISSED THE 10 MB CEILING/i)).toBeInTheDocument();
+    expect(screen.queryByText(/UNDER THE 10 MB CEILING/i)).toBeNull();
     // …and the download is still offered, because the closest file is the
     // honest thing to hand back.
     expect(screen.getByRole("button", { name: /^Download / })).toBeInTheDocument();
@@ -293,7 +293,7 @@ describe("CompressVideoUI — the verdict describes the file that exists", () =>
     fireEvent.click(screen.getByRole("button", { name: /Discord/ }));
     fireEvent.click(screen.getByRole("button", { name: "Compress" }));
 
-    expect(await screen.findByText(/COULD NOT REACH 10 MB/)).toBeInTheDocument();
+    expect(await screen.findByText(/Could not reach 10 MB/)).toBeInTheDocument();
   });
 
   it("discloses that a lean clip was not padded out to fill the ceiling", async () => {
@@ -303,8 +303,8 @@ describe("CompressVideoUI — the verdict describes the file that exists", () =>
     fireEvent.click(screen.getByRole("button", { name: /Discord/ }));
     fireEvent.click(screen.getByRole("button", { name: "Compress" }));
 
-    expect(await screen.findByText(/ALREADY SPENDS LESS THAN 10 MB/)).toHaveTextContent(
-      /DOES NOT INFLATE A FILE TO FILL A CEILING/,
+    expect(await screen.findByText(/ALREADY SPENDS LESS THAN 10 MB/i)).toHaveTextContent(
+      /DOES NOT INFLATE A FILE TO FILL A CEILING/i,
     );
   });
 
@@ -327,10 +327,10 @@ describe("CompressVideoUI — the verdict describes the file that exists", () =>
     fireEvent.click(screen.getByRole("button", { name: /Discord/ }));
     fireEvent.click(screen.getByRole("button", { name: "Compress" }));
 
-    const footnote = await screen.findByText(/ALREADY SPENDS LESS THAN 10 MB/);
-    expect(footnote).not.toHaveTextContent(/DOES NOT INFLATE/);
-    expect(footnote).toHaveTextContent(/LARGER THAN THE 80.0 MB YOU STARTED WITH/);
-    expect(footnote).toHaveTextContent(/KEEP YOUR ORIGINAL/);
+    const footnote = await screen.findByText(/ALREADY SPENDS LESS THAN 10 MB/i);
+    expect(footnote).not.toHaveTextContent(/DOES NOT INFLATE/i);
+    expect(footnote).toHaveTextContent(/LARGER THAN THE 80.0 MB YOU STARTED WITH/i);
+    expect(footnote).toHaveTextContent(/KEEP YOUR ORIGINAL/i);
   });
 
   it("prints no verdict at all on the preset page", async () => {
@@ -348,7 +348,7 @@ describe("CompressVideoUI — the verdict describes the file that exists", () =>
 describe("targetOutcomeText", () => {
   it("leads with the measured hit", () => {
     expect(targetOutcomeText(plan({ met: true }), 9_800_000, "10 MB", 120)).toMatch(
-      /^UNDER THE 10 MB CEILING — THIS FILE IS/,
+      /^UNDER THE 10 MB ceiling — this file is/i,
     );
   });
 
@@ -359,7 +359,7 @@ describe("targetOutcomeText", () => {
       would be as wrong as calling an overshoot a success.
     */
     expect(targetOutcomeText(plan({ met: true, atFloor: true }), 1_000, "10 MB", 120)).toMatch(
-      /^UNDER THE/,
+      /^UNDER THE/i,
     );
   });
 
@@ -371,9 +371,9 @@ describe("targetOutcomeText", () => {
       2530,
     );
 
-    expect(text).toMatch(/^COULD NOT REACH 10 MB/);
-    expect(text).toContain("120 KBPS");
-    expect(text).toContain("42:10.0 OF VIDEO");
+    expect(text).toMatch(/^Could not reach 10 MB/);
+    expect(text).toContain("120 kbps");
+    expect(text).toContain("42:10.0 of video");
   });
 
   it("still says something useful when the container declared no duration", () => {
@@ -386,16 +386,16 @@ describe("targetOutcomeText", () => {
       null,
     );
 
-    expect(text).toMatch(/^COULD NOT REACH 10 MB/);
-    expect(text).toContain("A CLIP THIS LONG");
+    expect(text).toMatch(/^Could not reach 10 MB/);
+    expect(text).toContain("a clip this long");
   });
 
   it("blames the encoder, not the floor, on a plain overshoot", () => {
     const text = targetOutcomeText(plan({ met: false }), 11 * MB, "10 MB", 120);
 
-    expect(text).toMatch(/^MISSED THE 10 MB CEILING/);
-    expect(text).toContain("789 KBPS SHOULD HAVE FIT");
-    expect(text).not.toMatch(/COULD NOT REACH/);
+    expect(text).toMatch(/^MISSED THE 10 MB CEILING/i);
+    expect(text).toContain("789 kbps should have fit");
+    expect(text).not.toMatch(/Could not reach/);
   });
 });
 
@@ -415,9 +415,9 @@ describe("sourceCappedText", () => {
       "10 MB",
     );
 
-    expect(text).toMatch(/^THIS CLIP ALREADY SPENDS LESS THAN 10 MB ALLOWS/);
-    expect(text).toContain("720 KBPS");
-    expect(text).toContain("THIS TOOL DOES NOT INFLATE A FILE TO FILL A CEILING");
+    expect(text).toMatch(/^This clip already spends less than 10 MB ALLOWS/i);
+    expect(text).toContain("720 kbps");
+    expect(text).toContain("this tool does not inflate a file to fill a ceiling");
   });
 
   it("withdraws it, with both numbers, when the floor made the file bigger", () => {
@@ -430,17 +430,17 @@ describe("sourceCappedText", () => {
       "25 MB",
     );
 
-    expect(text).not.toMatch(/DOES NOT INFLATE/);
-    expect(text).toContain("120 KBPS IS THE LOWEST THIS TOOL ENCODES");
+    expect(text).not.toMatch(/DOES NOT INFLATE/i);
+    expect(text).toContain("120 kbps is the lowest this tool encodes");
     expect(text).toContain("232.7 KB");
     expect(text).toContain("85.5 KB");
-    expect(text).toContain("KEEP YOUR ORIGINAL");
+    expect(text).toContain("Keep your original");
   });
 
   it("treats an exactly-equal re-encode as no saving, not as a win", () => {
     const text = sourceCappedText(plan({ sourceCapped: true }), 4 * MB, 4 * MB, "10 MB");
 
-    expect(text).not.toMatch(/DOES NOT INFLATE/);
+    expect(text).not.toMatch(/DOES NOT INFLATE/i);
   });
 });
 

@@ -17,10 +17,10 @@ export function RecentEntry({
   const known = getWorkspaceTool(output.slug);
   const body = (
     <>
-      <span className="max-w-[150px] truncate font-nocturne text-[11.5px] leading-[1.3] text-nocturne-neutral-300">
+      <span className="max-w-[150px] truncate font-nocturne text-[12.5px] leading-[1.3] text-nocturne-neutral-300">
         {output.name}
       </span>
-      <span className="font-nocturne-mono text-[9px] leading-none tracking-[0.04em] text-nocturne-neutral-500">
+      <span className="font-nocturne-mono text-[11px] leading-none tracking-[0.04em] text-nocturne-neutral-500">
         {formatFileSize(output.bytes)} · {relativeTime(output.at)}
       </span>
     </>

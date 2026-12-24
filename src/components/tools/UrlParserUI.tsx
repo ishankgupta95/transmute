@@ -186,19 +186,19 @@ export function UrlParserUI() {
                       key={part.key}
                       className="flex items-baseline gap-3 border-b border-border px-3.5 py-2 last:border-b-0"
                     >
-                      <span className="w-[74px] shrink-0 font-mono text-[10px] leading-none text-text-muted">
+                      <span className="w-[74px] shrink-0 font-mono text-[11px] leading-none text-text-muted">
                         {part.label}
                       </span>
                       {value === "" ? (
                         <span
-                          className="font-body text-[11.5px] leading-none text-text-muted italic"
+                          className="font-body text-[12.5px] leading-none text-text-muted italic"
                           title={part.note}
                         >
                           empty
                         </span>
                       ) : (
                         <code
-                          className="min-w-0 flex-1 font-mono text-[11.5px] leading-[1.5] break-all text-neutral-200"
+                          className="min-w-0 flex-1 font-mono text-[12.5px] leading-[1.5] break-all text-neutral-200"
                           title={part.note}
                         >
                           {value}
@@ -208,19 +208,19 @@ export function UrlParserUI() {
                   );
                 })}
                 {result.opaquePath && (
-                  <div className="px-3.5 py-2.5 font-body text-[11px] leading-[1.5] text-text-muted">
+                  <div className="px-3.5 py-2.5 font-body text-[12px] leading-[1.5] text-text-muted">
                     This scheme has no{" "}
-                    <code className="font-mono text-[11px] text-neutral-300">{"//"}</code>{" "}
+                    <code className="font-mono text-[12px] text-neutral-300">{"//"}</code>{" "}
                     authority, so
                     there is no host, no port and no origin — the whole payload sits in the path,
                     and the origin is the literal string{" "}
-                    <code className="font-mono text-[11px] text-neutral-300">null</code>.
+                    <code className="font-mono text-[12px] text-neutral-300">null</code>.
                   </div>
                 )}
                 {pathWasEncoded && (
-                  <div className="px-3.5 py-2.5 font-body text-[11px] leading-[1.5] text-text-muted">
+                  <div className="px-3.5 py-2.5 font-body text-[12px] leading-[1.5] text-text-muted">
                     Path decoded:{" "}
-                    <code className="font-mono text-[11px] break-all text-neutral-300">
+                    <code className="font-mono text-[12px] break-all text-neutral-300">
                       {decodedPath}
                     </code>
                   </div>
@@ -246,7 +246,7 @@ export function UrlParserUI() {
             >
               <div className="flex flex-col">
                 {rows.length === 0 && (
-                  <div className="px-3.5 py-3 font-body text-[12px] leading-[1.5] text-text-muted">
+                  <div className="px-3.5 py-3 font-body text-[12.5px] leading-[1.5] text-text-muted">
                     No query string. Add a parameter above and the rebuilt URL below picks it up.
                   </div>
                 )}
@@ -275,17 +275,17 @@ export function UrlParserUI() {
                           className={cn(FIELD_CLASS, "min-w-[10rem] flex-1")}
                         />
                         {source?.doubleEncoded && (
-                          <span className="rounded-[5px] border border-warning/40 px-1.5 py-0.5 font-mono text-[9px] leading-none text-warning">
+                          <span className="rounded-[5px] border border-warning/40 px-1.5 py-0.5 font-mono text-[11px] leading-none text-warning">
                             DOUBLE-ENCODED
                           </span>
                         )}
                         {source?.malformed && (
-                          <span className="rounded-[5px] border border-error/40 px-1.5 py-0.5 font-mono text-[9px] leading-none text-error">
+                          <span className="rounded-[5px] border border-error/40 px-1.5 py-0.5 font-mono text-[11px] leading-none text-error">
                             BAD ESCAPE
                           </span>
                         )}
                         {source?.valueless && (
-                          <span className="rounded-[5px] border border-border px-1.5 py-0.5 font-mono text-[9px] leading-none text-text-muted">
+                          <span className="rounded-[5px] border border-border px-1.5 py-0.5 font-mono text-[11px] leading-none text-text-muted">
                             NO =
                           </span>
                         )}
@@ -293,13 +293,13 @@ export function UrlParserUI() {
                           type="button"
                           onClick={() => handleRemoveParam(i)}
                           aria-label={`Remove parameter ${i + 1}`}
-                          className="flex-none cursor-pointer font-mono text-[11px] leading-none text-text-muted transition-colors hover:text-error"
+                          className="flex-none cursor-pointer font-mono text-[12px] leading-none text-text-muted transition-colors hover:text-error"
                         >
                           ✕
                         </button>
                       </div>
                       {showRaw && (
-                        <span className="font-mono text-[10px] leading-[1.5] break-all text-text-muted">
+                        <span className="font-mono text-[11px] leading-[1.5] break-all text-text-muted">
                           RAW {source.rawKey}={source.rawValue}
                         </span>
                       )}
@@ -318,7 +318,7 @@ export function UrlParserUI() {
               <button
                 onClick={handleApply}
                 aria-label="Put the rebuilt URL back in the input"
-                className="cursor-pointer font-body text-[10.5px] leading-none text-accent transition-colors hover:text-accent-hover"
+                className="cursor-pointer font-body text-[12px] leading-none text-accent transition-colors hover:text-accent-hover"
               >
                 Send it back up
               </button>
@@ -330,12 +330,12 @@ export function UrlParserUI() {
 
         <CanvasFootnote>
           {result.ok
-            ? `${rows.length} ${rows.length === 1 ? "PARAMETER" : "PARAMETERS"}${
+            ? `${rows.length} ${rows.length === 1 ? "parameter" : "parameters"}${
                 parsedParams.length !== new Set(parsedParams.map((p) => p.key)).size
-                  ? ` · ${parsedParams.length - new Set(parsedParams.map((p) => p.key)).size} REPEATED KEY${parsedParams.length - new Set(parsedParams.map((p) => p.key)).size === 1 ? "" : "S"} KEPT AS REPEATS`
+                  ? ` · ${parsedParams.length - new Set(parsedParams.map((p) => p.key)).size} repeated key${parsedParams.length - new Set(parsedParams.map((p) => p.key)).size === 1 ? "" : "s"} kept as repeats`
                   : ""
-              } · NOTHING IS REQUESTED — THIS ONLY READS THE STRING`
-            : "PARSED IN THIS TAB — NOTHING IS REQUESTED AND NOTHING IS SENT"}
+              } · nothing is requested — this only reads the string`
+            : "Parsed in this tab — nothing is requested and nothing is sent"}
         </CanvasFootnote>
       </div>
 
@@ -347,7 +347,7 @@ export function UrlParserUI() {
             onPrimary={handleCopy}
             primaryDisabled={!rebuilt}
             onReset={handleReset}
-            resetLabel="CLEAR"
+            resetLabel="Start over"
           />
         }
       >
@@ -361,14 +361,14 @@ export function UrlParserUI() {
               aria-label="Base URL"
               className={cn(FIELD_CLASS, "w-full")}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               For a reference that is not a whole URL —{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">/api/v1?page=2</code>,{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">
+              <code className="font-mono text-[12px] text-neutral-300">/api/v1?page=2</code>,{" "}
+              <code className="font-mono text-[12px] text-neutral-300">
                 {"//cdn.example.net/a.js"}
               </code>{" "}
               or{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">../b.png</code>. Left
+              <code className="font-mono text-[12px] text-neutral-300">../b.png</code>. Left
               empty, those are reported as relative rather than parsed. An absolute URL above
               ignores this field entirely.
             </span>
@@ -395,22 +395,22 @@ export function UrlParserUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT THIS DOES AND DOES NOT DO">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The decomposition is the browser&rsquo;s own{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">URL</code> parser, so it
+            <code className="font-mono text-[12px] text-neutral-300">URL</code> parser, so it
             agrees with what the browser would do with the same string — including the parts it
             rewrites on the way. Repeated keys are kept as repeats, because a server that reads
             the first and a server that reads the last will disagree about the URL and collapsing
             them hides that.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Editing the table rebuilds the query with standard percent-encoding: a space comes
             back as{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">+</code>, and a character
+            <code className="font-mono text-[12px] text-neutral-300">+</code>, and a character
             the original left literal may end up escaped. The result is an equivalent URL, not the
             same bytes.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Nothing is fetched, resolved or sent. No request is made to the host, no DNS lookup
             happens, and the URL never leaves this tab — this page only reads the string you typed.
           </span>

@@ -154,7 +154,7 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
 
   if (!file) {
     return (
-      <DropZone accept={acceptFormats} onFiles={handleFiles} label="Upload an image to resize" />
+      <DropZone accept={acceptFormats} onFiles={handleFiles} label="Drop an image to resize" />
     );
   }
 
@@ -256,10 +256,10 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
                 primaryDisabled={isProcessing || !plan || width < 1 || height < 1}
               />
             )}
-            {result && <ToolResetLink onClick={handleResize} label="RESIZE AGAIN" />}
+            {result && <ToolResetLink onClick={handleResize} label="Resize again" />}
             <ToolResetLink
               onClick={handleReset}
-              label={result ? "RESIZE ANOTHER" : "CLEAR"}
+              label="Start over"
             />
           </>
         }
@@ -311,7 +311,7 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
             <ToolControl label="DIMENSIONS">
               <div className="flex items-end gap-2">
                 <label className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="font-body text-[11px] text-text-muted">Width</span>
+                  <span className="font-body text-[12px] text-text-muted">Width</span>
                   <input
                     type="number"
                     min={1}
@@ -346,7 +346,7 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
                   )}
                 </button>
                 <label className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="font-body text-[11px] text-text-muted">Height</span>
+                  <span className="font-body text-[12px] text-text-muted">Height</span>
                   <input
                     type="number"
                     min={1}

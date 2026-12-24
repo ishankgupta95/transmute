@@ -8,6 +8,7 @@ import {
   cutPreview,
   ResultActions,
   useOpenTextFile,
+  TextInput,
 } from "@/components/tools/OpenTextFile";
 import {
   ToolActions,
@@ -95,10 +96,10 @@ export function SqlFormatterUI() {
             size={formatFileSize(new Blob([input]).size)}
             action={open.button}
           >
-            <textarea
+            <TextInput
               value={input}
               {...open.dropProps}
-              onChange={(e) => setInput(e.target.value)}
+              onValue={setInput}
               placeholder="SELECT id, name FROM users WHERE age > 18 ORDER BY name ASC"
               aria-label="Input SQL"
               className={TEXT_PANE_BODY}
@@ -155,7 +156,7 @@ export function SqlFormatterUI() {
           </ToolControl>
 
           <ToolControl label="STYLE">
-            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
               <input
                 type="checkbox"
                 checked={uppercase}

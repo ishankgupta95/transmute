@@ -370,7 +370,7 @@ export function ExtractArchiveUI() {
                 <div
                   className={cn(
                     ROW_GRID,
-                    "border-b border-border px-3.5 py-[9px] font-mono text-[9.5px] leading-none font-medium tracking-[0.1em] text-text-muted",
+                    "border-b border-border px-3.5 py-[9px] font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted",
                   )}
                 >
                   <span aria-hidden="true" />
@@ -401,18 +401,18 @@ export function ExtractArchiveUI() {
                           aria-label={`Select ${entry.path}`}
                           className="size-4 rounded-sm border-border accent-accent disabled:cursor-not-allowed"
                         />
-                        <span className="min-w-0 truncate text-neutral-300" title={entry.path}>
+                        <span className="min-w-0 truncate leading-[1.4] text-neutral-300" title={entry.path}>
                           {entry.path}
                           {entry.linkTarget ? (
                             <span className="text-text-muted">{" → "}{entry.linkTarget}</span>
                           ) : null}
                         </span>
-                        <span className="text-right font-mono text-[11px] text-text-muted">
+                        <span className="text-right font-mono text-[12px] text-text-muted">
                           {entry.kind === "file" ? formatFileSize(entry.size) : "—"}
                         </span>
                         <span
                           className={cn(
-                            "text-right font-mono text-[9.5px] leading-none font-medium tracking-[0.08em]",
+                            "text-right font-mono text-[11px] leading-none font-medium tracking-[0.08em]",
                             state.tone,
                           )}
                         >
@@ -427,16 +427,16 @@ export function ExtractArchiveUI() {
 
             {listing && listing.entries.length === 0 && (
               <CanvasFootnote>
-                THIS ARCHIVE IS EMPTY — THE ENGINE READ IT WITHOUT ERROR AND FOUND NO ENTRIES
+                This archive is empty — the engine read it without error and found no entries
               </CanvasFootnote>
             )}
 
             {result && result.files.length > 0 && (
               <CanvasFootnote>
-                WROTE {result.files.length}{" "}
-                {plural(result.files.length, "FILE", "FILES")} · {formatFileSize(result.bytes)}{" "}
-                MEASURED ·{" "}
-                {result.files.length === 1 ? "AS A SINGLE FILE" : "BUNDLED INTO ONE ZIP"}
+                Wrote {result.files.length}{" "}
+                {plural(result.files.length, "file", "files")} · {formatFileSize(result.bytes)}{" "}
+                measured ·{" "}
+                {result.files.length === 1 ? "as a single file" : "bundled into one ZIP"}
               </CanvasFootnote>
             )}
           </>
@@ -464,7 +464,7 @@ export function ExtractArchiveUI() {
                   onPrimary={() => void handleExtract()}
                   primaryDisabled={selectedCount === 0 || progress !== null}
                   onReset={handleReset}
-                  resetLabel="CHANGE FILE"
+                  resetLabel="Start over"
                 />
               ) : (
                 <ToolActions
@@ -472,7 +472,7 @@ export function ExtractArchiveUI() {
                   onPrimary={handleReRead}
                   primaryDisabled={reading || !bytes}
                   onReset={handleReset}
-                  resetLabel="CHANGE FILE"
+                  resetLabel="Start over"
                 />
               )}
             </>
@@ -509,7 +509,7 @@ export function ExtractArchiveUI() {
                     None
                   </button>
                 </div>
-                <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                   Folders and symbolic links are never ticked: a folder has no bytes, and a link
                   points at a path on the machine the archive came from. Two files or more download
                   as one ZIP, because a browser cancels a burst of separate downloads.
@@ -527,11 +527,11 @@ export function ExtractArchiveUI() {
                 autoComplete="off"
                 className={cn(FIELD_CLASS, "w-full")}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 Stays in this tab: it is passed to the engine running beside this page and is not
                 stored, remembered or sent anywhere. If the archive hides its own file list behind
                 the password, type it and press{" "}
-                <span className="font-mono text-[10.5px] text-neutral-300">
+                <span className="font-mono text-[12px] text-neutral-300">
                   Read this archive again
                 </span>
                 .
@@ -555,7 +555,7 @@ export function ExtractArchiveUI() {
               ]}
             />
             {ratio !== null && (
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 The archive on disk is {formatFileSize(file?.size ?? 0)} against{" "}
                 {formatFileSize(summary.declaredBytes)}{" "}
                 of members — {ratio}% of what it holds.
@@ -564,7 +564,7 @@ export function ExtractArchiveUI() {
               </span>
             )}
             {result && (
-              <span className="font-body text-[10.5px] leading-[1.5] text-success">
+              <span className="font-body text-[12px] leading-[1.5] text-success">
                 Extracted {result.files.length}{" "}
                 {plural(result.files.length, "file")} totalling {formatFileSize(result.bytes)}{" "}
                 in {(result.ms / 1000).toFixed(1)}{" "}s.
@@ -596,32 +596,32 @@ export function ExtractArchiveUI() {
             </span>
           </summary>
           <div className="-mx-4 flex animate-tm-drawer flex-col gap-3 border-t border-border bg-text-primary/3 px-4 py-3.5 motion-reduce:animate-none">
-            <span className="font-body text-[11.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12.5px] leading-[1.5] text-text-muted">
               This page runs libarchive, compiled to WebAssembly — 599 KB fetched from this site
               the first time something needs it, then cached by your browser. It is served from
               here rather than a CDN, so opening an archive makes no request to anyone. A bare
               .gz is the one case that never needs it: the browser&rsquo;s own decoder handles
               that file, and the engine is not fetched at all.
             </span>
-            <span className="font-body text-[11.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12.5px] leading-[1.5] text-text-muted">
               It cannot create archives, and that is a property of the build rather than a rule
               anyone imposed: the binary contains sixteen format READERS and not one format
               writer. There is nothing here to call. Packing files is what{" "}
-              <span className="font-mono text-[11px] text-neutral-300">/create-zip</span> does.
+              <span className="font-mono text-[12px] text-neutral-300">/create-zip</span> does.
             </span>
-            <span className="font-body text-[11.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12.5px] leading-[1.5] text-text-muted">
               For an ordinary .zip,{" "}
-              <span className="font-mono text-[11px] text-neutral-300">/unzip-files</span> is the
+              <span className="font-mono text-[12px] text-neutral-300">/unzip-files</span> is the
               lighter page — it uses JSZip, which is already in this site&rsquo;s JavaScript, so it
               fetches no engine at all. Come here for a .tar, .7z, .rar, a tar.gz/tar.xz/tar.bz2,
               or a ZIP whose entries are password-protected, which JSZip cannot decrypt at all.
             </span>
-            <span className="font-body text-[11.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12.5px] leading-[1.5] text-text-muted">
               Nothing is restored except the bytes: file permissions, ownership and modification
               times are not carried into what you download, because a browser download cannot set
               them.
             </span>
-            <span className="font-body text-[11.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12.5px] leading-[1.5] text-text-muted">
               Member checksums are not verified, and the counts above are a record of what was
               written rather than a clean bill of health. This build exposes no way to ask
               libarchive for the check and does not enforce one itself, so a member whose bytes
@@ -629,8 +629,8 @@ export function ExtractArchiveUI() {
               thing that is checked is length: a member that reads back shorter than the size its
               own archive declares is left out and named rather than written out short. If it
               matters,{" "}
-              <span className="font-mono text-[11px] text-neutral-300">unzip -t</span> or{" "}
-              <span className="font-mono text-[11px] text-neutral-300">7z t</span> is the check.
+              <span className="font-mono text-[12px] text-neutral-300">unzip -t</span> or{" "}
+              <span className="font-mono text-[12px] text-neutral-300">7z t</span> is the check.
             </span>
           </div>
         </details>

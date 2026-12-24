@@ -135,7 +135,7 @@ describe("UnlockPdfUI — the three pre-flight verdicts", () => {
       ).toBeInTheDocument(),
     );
     expect(
-      screen.getByText(/THE USAGE RESTRICTIONS ARE GONE/),
+      screen.getByText(/THE USAGE RESTRICTIONS ARE GONE/i),
     ).toBeInTheDocument();
   });
 
@@ -157,7 +157,7 @@ describe("UnlockPdfUI — the three pre-flight verdicts", () => {
         screen.getByRole("button", { name: "Download doc-unlocked.pdf" }),
       ).toBeInTheDocument(),
     );
-    expect(screen.getByText(/THE PASSWORD AND ANY USAGE RESTRICTIONS ARE GONE/)).toBeInTheDocument();
+    expect(screen.getByText(/THE PASSWORD AND ANY USAGE RESTRICTIONS ARE GONE/i)).toBeInTheDocument();
   });
 });
 
@@ -188,7 +188,7 @@ describe("UnlockPdfUI — the pre-flight is fenced like a run", () => {
     fireEvent.click(screen.getByText("drop"));
     await waitFor(() => expect(classifyPdfProtection).toHaveBeenCalledTimes(1));
 
-    fireEvent.click(screen.getByText("CHANGE FILE"));
+    fireEvent.click(screen.getByText("Start over"));
     await waitFor(() => expect(screen.getByText("drop")).toBeInTheDocument());
     fireEvent.click(screen.getByText("drop"));
     await waitFor(() => expect(classifyPdfProtection).toHaveBeenCalledTimes(2));

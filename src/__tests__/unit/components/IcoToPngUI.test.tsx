@@ -213,8 +213,8 @@ describe("IcoToPngUI — it reads the directory rather than trusting one decode"
   it("badges each entry by how it is stored, not by the file's extension", async () => {
     await drop("mixed");
 
-    expect(await screen.findByText("PNG · BYTE SLICE")).toBeInTheDocument();
-    expect(screen.getByText("BMP · RE-ENCODED")).toBeInTheDocument();
+    expect(await screen.findByText("PNG · copied")).toBeInTheDocument();
+    expect(screen.getByText("BMP · re-encoded")).toBeInTheDocument();
   });
 
   it("puts a sentence on screen when the bytes are not an icon at all", async () => {
@@ -233,7 +233,7 @@ describe("IcoToPngUI — the lossless claim is per entry, and comes off the pars
       expect(screen.getByText(/1 of 2 icons were stored as bitmaps/)).toBeInTheDocument(),
     );
     expect(
-      screen.queryByText(/EVERY ICON CAME OUT AS THE PNG ALREADY INSIDE THE FILE/),
+      screen.queryByText(/EVERY ICON CAME OUT AS THE PNG ALREADY INSIDE THE FILE/i),
     ).toBeNull();
   });
 
@@ -243,7 +243,7 @@ describe("IcoToPngUI — the lossless claim is per entry, and comes off the pars
 
     await waitFor(() =>
       expect(
-        screen.getByText(/EVERY ICON CAME OUT AS THE PNG ALREADY INSIDE THE FILE/),
+        screen.getByText(/EVERY ICON CAME OUT AS THE PNG ALREADY INSIDE THE FILE/i),
       ).toBeInTheDocument(),
     );
     expect(screen.queryByText(/were stored as bitmaps/)).toBeNull();
@@ -310,7 +310,7 @@ describe("IcoToPngUI — a partly broken container is disclosed, not papered ove
     // 6-byte ICONDIR + 4 × 16-byte rows. Counted off the survivor alone this
     // read "1 ENTRIES, 22 BYTES" — contradicting, in the same view, the
     // warning that says the directory declares MORE than the file holds.
-    expect(await screen.findByText("4 ENTRIES (1 READABLE), 70 BYTES")).toBeInTheDocument();
+    expect(await screen.findByText("4 entries (1 readable), 70 bytes")).toBeInTheDocument();
   });
 
   it("keeps every icon that came out when one entry fails mid-run", async () => {

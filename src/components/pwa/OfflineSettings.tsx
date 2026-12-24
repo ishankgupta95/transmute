@@ -64,14 +64,14 @@ import { cn } from "@/lib/utils/cn";
 */
 
 const H2 = "m-0 font-display text-[17px] leading-[1.25] font-medium text-text-primary";
-const BODY = "m-0 font-body text-[12.5px] leading-[1.65] text-neutral-400";
+const BODY = "m-0 font-body text-[13px] leading-[1.65] text-neutral-400";
 const RULE =
   "h-px bg-[linear-gradient(to_right,transparent,var(--color-border)_32px,var(--color-border)_calc(100%-32px),transparent)]";
 const EYEBROW =
-  "font-mono text-[9.5px] leading-none font-medium tracking-[0.1em] text-accent-300";
-const MONO_META = "font-mono text-[10px] leading-none tracking-[0.06em] text-text-muted";
+  "font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300";
+const MONO_META = "font-mono text-[11px] leading-none tracking-[0.06em] text-text-muted";
 const BUTTON =
-  "rounded-[7px] border px-3 py-2 font-mono text-[10px] leading-none tracking-[0.08em] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40";
+  "rounded-[7px] border px-3 py-2 font-mono text-[11px] leading-none tracking-[0.08em] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40";
 
 /** `1,361,547` — the site quotes exact counts on /privacy; so does this. */
 const exact = (bytes: number) => bytes.toLocaleString("en-US");
@@ -295,7 +295,7 @@ export function OfflineSettings() {
         </div>
 
         <div aria-live="polite" className="flex flex-col gap-2">
-          <p className={cn(BODY, "font-mono text-[11px] text-neutral-300")}>
+          <p className={cn(BODY, "font-mono text-[12px] text-neutral-300")}>
             {cached === null
               ? "Reading what is stored…"
               : storedCount === 0
@@ -303,7 +303,7 @@ export function OfflineSettings() {
                 : `${storedCount} of ${ENGINE_BUNDLES.length} engines stored · ${formatEngineBytes(storedBytes)} · ${exact(storedBytes)} bytes`}
           </p>
           {estimate && (
-            <p className={cn(BODY, "font-mono text-[11px]")}>
+            <p className={cn(BODY, "font-mono text-[12px]")}>
               Your browser reports {formatEngineBytes(estimate.usage)} used of{" "}
               {formatEngineBytes(estimate.quota)} granted to this site. That figure is the
               browser&rsquo;s, covers everything this origin holds, and is deliberately rounded —
@@ -340,7 +340,7 @@ export function OfflineSettings() {
         <p className={BODY}>
           That removes both caches this site owns: every engine you stored, and the copy of the
           site&rsquo;s own pages. It does not touch{" "}
-          <span className="font-mono text-[11px] text-neutral-300">transmute-recent-outputs</span>,
+          <span className="font-mono text-[12px] text-neutral-300">transmute-recent-outputs</span>,
           the single localStorage key that remembers the names of your last eight downloads — that
           is a different thing in a different store, and clearing site data in your browser is what
           removes it. It also leaves the service worker registered, so your next visit will keep
@@ -381,13 +381,13 @@ export function OfflineSettings() {
 function Stat({ label, value, meta }: { label: string; value: string; meta: string }) {
   return (
     <div className="flex flex-col gap-[7px] bg-bg-primary px-[18px] py-4">
-      <span className="font-mono text-[9.5px] leading-none font-medium tracking-[0.1em] text-text-muted">
+      <span className="font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted">
         {label}
       </span>
       <span className="font-display text-[19px] leading-none font-medium text-text-primary">
         {value}
       </span>
-      <span className="font-mono text-[10px] leading-[1.5] text-text-muted">{meta}</span>
+      <span className="font-mono text-[11px] leading-[1.5] text-text-muted">{meta}</span>
     </div>
   );
 }
@@ -396,7 +396,7 @@ function Note({ tone, children }: { tone: "warn" | "info"; children: React.React
   return (
     <div
       className={cn(
-        "rounded-[11px] border p-[18px] font-body text-[12.5px] leading-[1.65]",
+        "rounded-[11px] border p-[18px] font-body text-[13px] leading-[1.65]",
         tone === "warn"
           ? "border-[rgba(224,163,106,.32)] bg-[rgba(224,163,106,.06)] text-neutral-300"
           : "border-border bg-bg-secondary text-neutral-400",
@@ -439,10 +439,10 @@ function EngineRow({
               {bundle.toolCount === 1 ? "1 TOOL" : `${bundle.toolCount} TOOLS`}
             </span>
           </div>
-          <p className="m-0 font-body text-[11.5px] leading-[1.55] text-text-muted">
+          <p className="m-0 font-body text-[12.5px] leading-[1.55] text-text-muted">
             {bundle.handles}
           </p>
-          <p className="m-0 font-mono text-[10px] leading-[1.5] break-all text-neutral-700">
+          <p className="m-0 font-mono text-[11px] leading-[1.5] break-all text-neutral-700">
             {bundle.urls.join("  ")}
           </p>
         </div>
@@ -450,7 +450,7 @@ function EngineRow({
         <div className="flex flex-none items-center gap-2.5">
           <span
             className={cn(
-              "font-mono text-[9.5px] leading-none tracking-[0.1em]",
+              "font-mono text-[11px] leading-none tracking-[0.06em]",
               stored ? "text-success" : "text-text-muted",
             )}
           >
@@ -508,7 +508,7 @@ function EngineRow({
       )}
 
       {state.kind === "error" && (
-        <p className="m-0 font-mono text-[10.5px] leading-[1.5] text-warning">{state.message}</p>
+        <p className="m-0 font-mono text-[12px] leading-[1.5] text-warning">{state.message}</p>
       )}
     </li>
   );

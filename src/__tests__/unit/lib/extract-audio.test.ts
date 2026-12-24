@@ -335,7 +335,7 @@ describe("extractAudio — the job shape", () => {
   });
 });
 
-describe("the leaf rule that keeps /mp4-to-mp3's `NO SIZE CAP` honest", () => {
+describe("the leaf rule that keeps /mp4-to-mp3's `No size limit` honest", () => {
   /*
     `size-claims.test.ts` walks each UI's import closure for the four in-tab
     decode entry points, and /mp4-to-mp3 reaches this module. A static edge from

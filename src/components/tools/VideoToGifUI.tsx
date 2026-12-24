@@ -157,8 +157,8 @@ export function VideoToGifUI() {
   const readSource = useCallback(async (player: HTMLVideoElement | null) => {
     const f = currentFileRef.current;
     if (!f) return;
-    const { readClip } = await import("@/lib/tools/clip-info");
     try {
+      const { readClip } = await import("@/lib/tools/clip-info");
       const { seconds, dims } = await readClip(f, player);
       if (currentFileRef.current !== f) return;
       setLoadError(null);
@@ -214,7 +214,7 @@ export function VideoToGifUI() {
               onError={() => readSource(null)}
               className={cn(STAGE_MEDIA, "bg-black")}
             />
-            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] text-accent-300">
+            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300">
               GIF
             </span>
           </CanvasStage>
@@ -307,7 +307,7 @@ export function VideoToGifUI() {
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "CONVERT ANOTHER" : "CANCEL"}
+                label="Start over"
               />
             )}
           </>
@@ -330,7 +330,7 @@ export function VideoToGifUI() {
               disabled={status === "processing"}
               options={FPS_OPTIONS.map((f) => ({ value: f, label: String(f) }))}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               fps. Every frame is stored whole in a GIF, so this drives the file size hardest.
             </span>
           </ToolControl>
@@ -344,7 +344,7 @@ export function VideoToGifUI() {
               disabled={status === "processing"}
               options={WIDTH_OPTIONS.map((w) => ({ value: w, label: String(w) }))}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               px — height follows the source aspect ratio.
             </span>
           </ToolControl>
@@ -354,7 +354,7 @@ export function VideoToGifUI() {
         <ToolAdvanced
           rows={[
             ["Palette", "256 / FRAME (RGB444)"],
-            ["Dither", "NONE — NEAREST MATCH"],
+            ["Dither", "None — nearest match"],
             ["Loop", "INFINITE"],
           ]}
         />

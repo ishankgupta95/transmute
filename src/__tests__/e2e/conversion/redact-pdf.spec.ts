@@ -405,7 +405,7 @@ test.describe("redact-pdf", () => {
     await expect(shown).toBeVisible();
     await expect(page.getByAltText("Page 1 of the finished file")).toBeVisible();
     await goToPage(page, 4);
-    await page.getByRole("button", { name: "EDIT BOXES" }).click();
+    await page.getByRole("button", { name: "Edit boxes" }).click();
     await expect(downloadAffordance(page), "an outdated file must not stay downloadable").toHaveCount(0);
     await expect(primaryAction(page, /^Redact PDF$/)).toBeEnabled();
   });

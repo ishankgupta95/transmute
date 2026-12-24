@@ -34,7 +34,7 @@ export function RecentOutputs({ onPickTool }: { onPickTool?: (slug: string) => v
     <div className="border-t border-nocturne-divider px-3 pt-3 pb-3">
       <div className="flex items-baseline justify-between pb-[9px]">
         <span className={MONO_LABEL}>RECENT OUTPUT</span>
-        <span className="font-nocturne-mono text-[9.5px] leading-none text-nocturne-neutral-500">
+        <span className="font-nocturne-mono text-[11px] leading-none text-nocturne-neutral-500">
           THIS BROWSER
         </span>
       </div>

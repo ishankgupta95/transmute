@@ -24,10 +24,10 @@ import type { ProcessedResult } from "@/hooks/useFileProcessor";
 
 /** Rendered for `format === "mp3"`, whatever page you are on. */
 const MP3_QUALITY_NOTE =
-  "MP3 is a lossy format. This run decodes your file and encodes it again, and the encoder throws part of the sound away to make it small — a higher bitrate throws away less, but no bitrate makes it lossless.";
+  "MP3 is lossy: a higher bitrate keeps more of the sound and makes a bigger file.";
 /** The one arm of this component allowed to use the word lossless. */
 const FLAC_QUALITY_NOTE =
-  "FLAC compresses the decoded samples without discarding any of them, so this step is lossless — decode the FLAC and the same samples come back, at roughly half the size of WAV.";
+  "FLAC is lossless, at roughly half the size of WAV.";
 /*
   The WAV arm's note, which is NOT allowed to say "discards nothing". The engine
   behind this chip is `encodePcmToWav`, hard-wired to `BYTES_PER_SAMPLE = 2`
@@ -35,20 +35,20 @@ const FLAC_QUALITY_NOTE =
   per sample and comes back SMALLER — which the DELTA cell then paints green.
 */
 const WAV_QUALITY_NOTE =
-  "WAV stores the decoded samples uncompressed, so nothing is thrown away to make the file small. It is written at 16 bits per sample, though: a 24-bit or 32-bit-float source is reduced to 16-bit here, and that resolution does not come back. Nothing is compressed either — expect a file several times the size of a compressed source, and a smaller one than a 24-bit master.";
+  "WAV is uncompressed, so expect a much bigger file than an MP3. It is written at 16 bits per sample; a 24-bit or 32-bit source is reduced to that.";
 
 /** Derived from the LOADED FILE's extension, never from the page. */
 const OGG_TO_MP3_GENERATIONAL_NOTE =
-  "Your source is OGG, which is already lossy. What it dropped when it was made is gone, and encoding it to MP3 is a second lossy pass over what is left — it cannot come out sounding better than the file you started with.";
+  "Your source is OGG, which is already lossy. Encoding it again can only lose more.";
 /** The silent-loss disclosure for the two arms that decode to raw samples. */
 const DECODE_METADATA_NOTE =
-  "Only the sound comes across. The decode reduces your file to raw samples, so tags, cover art and chapter marks are not in the download.";
+  "Tags, cover art and chapter marks are not copied.";
 /** …and for the FFmpeg arm, which drops the picture and claims nothing else. */
 const FFMPEG_METADATA_NOTE =
-  "Cover art does not come across — the encoder is told to drop attached pictures. Tags are handed to FFmpeg along with the file and may survive; nothing here promises they will.";
+  "Cover art is not copied. Tags may be.";
 
 const OGG_TO_FLAC_GENERATIONAL_NOTE =
-  "Your source is OGG, which is already lossy. FLAC keeps exactly what is left of it, which is not the same as keeping the original recording — nothing here can bring back what the OGG encoder discarded.";
+  "Your source is OGG, which is already lossy. FLAC keeps what is left; it cannot bring back what OGG discarded.";
 
 const convertAudio = vi.fn();
 
@@ -224,7 +224,7 @@ describe("AudioConverterUI — what the page says it costs", () => {
     // page tells about a file it can see.
     expect(screen.queryByText(OGG_TO_MP3_GENERATIONAL_NOTE)).toBeNull();
 
-    fireEvent.click(chip("START OVER"));
+    fireEvent.click(chip("Start over"));
     fireEvent.click(screen.getByText("drop ogg"));
     expect(await screen.findByText(OGG_TO_MP3_GENERATIONAL_NOTE)).toBeInTheDocument();
   });
@@ -317,7 +317,7 @@ describe("AudioConverterUI — the header describes the file on screen", () => {
 
     // The long file, then a change of mind, then the short one.
     fireEvent.click(screen.getByText("drop wav"));
-    fireEvent.click(await screen.findByRole("button", { name: "START OVER" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Start over" }));
     fireEvent.click(screen.getByText("drop ogg"));
     expect(resolve).toHaveLength(2);
 
@@ -346,7 +346,7 @@ describe("AudioConverterUI — the header describes the file on screen", () => {
     render(<AudioConverterUI acceptFormats=".wav,.ogg" defaultFormat="mp3" />);
 
     fireEvent.click(screen.getByText("drop wav"));
-    fireEvent.click(await screen.findByRole("button", { name: "START OVER" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Start over" }));
     fireEvent.click(screen.getByText("drop ogg"));
 
     await act(async () => {
@@ -356,7 +356,7 @@ describe("AudioConverterUI — the header describes the file on screen", () => {
       resolvers[0].reject(new Error("no AudioContext in jsdom"));
     });
 
-    expect(screen.queryByText("PREVIEW UNAVAILABLE — CONVERSION STILL RUNS")).toBeNull();
+    expect(screen.queryByText("Preview unavailable — conversion still runs")).toBeNull();
     expect(screen.getByText("48 kHz · STEREO · 0:02 · 2.0 KB")).toBeInTheDocument();
   });
 });
@@ -375,9 +375,7 @@ describe("AudioConverterUI — the WAV arm names the depth its writer has", () =
     expect(screen.queryByText(/discards nothing/)).toBeNull();
     // The fact the old sentence hid, said out loud.
     expect(screen.getByText(/16 bits per sample/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/24-bit or 32-bit-float source is reduced to 16-bit/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/24-bit or 32-bit source is reduced/)).toBeInTheDocument();
   });
 
   it("keeps the word lossless on the FLAC arm, which really is one", async () => {

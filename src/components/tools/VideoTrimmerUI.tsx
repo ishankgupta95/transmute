@@ -169,8 +169,8 @@ export function VideoTrimmerUI() {
       const f = currentFileRef.current;
       if (!f) return;
       const current = () => currentFileRef.current === f;
-      const { readClip } = await import("@/lib/tools/clip-info");
       try {
+        const { readClip } = await import("@/lib/tools/clip-info");
         const { seconds } = await readClip(f, player);
         if (current()) applyDuration(seconds);
         return;
@@ -384,7 +384,7 @@ export function VideoTrimmerUI() {
               />
             )}
             {status !== "processing" && (
-              <ToolResetLink onClick={handleReset} label={result ? "TRIM ANOTHER" : "CANCEL"} />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             )}
           </>
         }
@@ -398,11 +398,11 @@ export function VideoTrimmerUI() {
             options={exactRefusal ? CUT_MODES.filter((m) => m.value === "fast") : CUT_MODES}
           />
           {exactRefusal && (
-            <span className="font-body text-[10.5px] leading-[1.5] text-warning">
+            <span className="font-body text-[12px] leading-[1.5] text-warning">
               Exact frame is not available here. {exactRefusal}
             </span>
           )}
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {cutMode === "fast"
               ? "Copies the video without re-encoding: near-instant and lossless, but it can only start on a keyframe, so it may begin a little before your start. If it does, you will be told where."
               : "Re-encodes from exactly your start frame to an MP4. Slower, and the picture is compressed again. The finished MP4 is held in this tab, so use Fast for a selection of an hour or more."}

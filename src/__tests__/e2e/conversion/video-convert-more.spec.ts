@@ -59,7 +59,7 @@ test.describe("more video conversions — real output", () => {
       expect(name).toMatch(/^sample-video\.mp4$/);
       assertMp4(bytes, { video: true, audio: true });
       expectVideoStreamCopied(original.buffer, bytes, `video-to-mp4 from ${src.label}`);
-      await expect(page.locator("[data-tool-surface]")).toContainText("NOTHING WAS RE-ENCODED");
+      await expect(page.locator("[data-tool-surface]")).toContainText(/nothing was re-encoded/i);
 
       const probe = await probeVideoInPage(page, bytes, "video/mp4");
       expect(probe.width).toBe(320);
@@ -89,7 +89,7 @@ test.describe("more video conversions — real output", () => {
     expect(bytes.toString("latin1", 4, 8), "first box is ftyp").toBe("ftyp");
     expect(bytes.toString("latin1", 8, 12), "the major brand is QuickTime's").toBe("qt  ");
     expectVideoStreamCopied(original.buffer, bytes, "mp4-to-mov");
-    await expect(page.locator("[data-tool-surface]")).toContainText("NOTHING WAS RE-ENCODED");
+    await expect(page.locator("[data-tool-surface]")).toContainText(/nothing was re-encoded/i);
 
     const { matches } = await compareVideoToSource(
       page,

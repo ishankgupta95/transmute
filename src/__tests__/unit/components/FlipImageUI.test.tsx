@@ -27,9 +27,9 @@ const VERTICAL_NOTE =
   "Top and bottom swap — the picture is reflected in its own horizon, not turned upside down.";
 
 const PNG_NOTE =
-  "PNG OUTPUT IS A LOSSLESS RE-ENCODE OF THE DECODED PIXELS — NO NEW COMPRESSION ARTEFACTS ARE ADDED, BUT THE ORIGINAL'S EXIF DOES NOT COME THROUGH.";
+  "PNG output is a lossless re-encode of the decoded pixels — no new compression artefacts are added, but the original's EXIF does not come through.";
 const JPEG_NOTE =
-  "JPEG OUTPUT RE-ENCODES EVERY PIXEL — THE DOWNLOAD IS ONE COMPRESSION GENERATION FURTHER ON THAN THE FILE YOU DROPPED.";
+  "JPEG output re-encodes every pixel — the download is one compression generation further on than the file you dropped.";
 
 const SOURCE_ALT = "Source image, previewed with the flip applied";
 const RESULT_ALT = "Flipped image";

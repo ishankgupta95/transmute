@@ -175,16 +175,16 @@ export function CrlfLfUI() {
     than the file has — hence the parenthetical. The source pane only draws a
     preview in file mode; the paste arm is a textarea bound to the whole string.
   */
-  const marked = showMarks ? " (␍␊ MARKS INCLUDED)" : "";
+  const marked = showMarks ? " (␍␊ marks included)" : "";
   const cuts: string[] = [];
   if (mode === "file" && sourcePreview.length < shownSource.length) {
     cuts.push(
-      `SOURCE SHOWS THE FIRST ${sourcePreview.length.toLocaleString()} OF ${shownSource.length.toLocaleString()} CHARACTERS${marked}`,
+      `Source shows the first ${sourcePreview.length.toLocaleString()} of ${shownSource.length.toLocaleString()} characters${marked}`,
     );
   }
   if (preview.length < shown.length) {
     cuts.push(
-      `OUTPUT SHOWS THE FIRST ${preview.length.toLocaleString()} OF ${shown.length.toLocaleString()} CHARACTERS${marked} — COPY AND DOWNLOAD CARRY ALL OF IT`,
+      `Output shows the first ${preview.length.toLocaleString()} of ${shown.length.toLocaleString()} characters${marked} — copy and download carry all of it`,
     );
   }
 
@@ -346,7 +346,7 @@ export function CrlfLfUI() {
               />
             )}
             {mode === "file" && file && (
-              <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             )}
           </>
         }
@@ -371,7 +371,7 @@ export function CrlfLfUI() {
               onChange={setTarget}
               options={TARGETS}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {EOL_NAME[target]} — {EOL_WHERE[target]}.
             </span>
           </ToolControl>
@@ -399,7 +399,7 @@ export function CrlfLfUI() {
             ].map((row) => (
               <label
                 key={row.id}
-                className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300"
+                className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300"
               >
                 <input
                   type="checkbox"
@@ -410,10 +410,10 @@ export function CrlfLfUI() {
                 {row.label}
               </label>
             ))}
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               The marks are drawn in the preview only — they are never written to the file
               you download. POSIX defines a line as ending in a newline, which is why{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">wc -l</code> and
+              <code className="font-mono text-[12px] text-neutral-300">wc -l</code> and
               a great many parsers miss the last line of a file that has none.
             </span>
           </ToolControl>
@@ -442,7 +442,7 @@ export function CrlfLfUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT CHANGES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Line endings, and the byte-order mark and final newline if you ask for them.
             Every other character is copied through untouched, so the byte figure above is
             fully accounted for: one byte per CRLF collapsed to LF, one gained per LF
@@ -450,7 +450,7 @@ export function CrlfLfUI() {
             what it already was, because a file that is not valid UTF-8 is refused rather
             than read with substitutions.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             A lone CR followed by an LF is one CRLF, never a CR plus an LF, so the three
             counts add up to the number of line breaks rather than over-reporting a
             Windows file as mixed.

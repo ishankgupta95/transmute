@@ -174,12 +174,12 @@ export function JsonMinifyUI() {
   const cuts: string[] = [];
   if (mode === "file" && sourcePreview.length < source.length) {
     cuts.push(
-      `SOURCE SHOWS THE FIRST ${sourcePreview.length.toLocaleString()} OF ${source.length.toLocaleString()} CHARACTERS`,
+      `Source shows the first ${sourcePreview.length.toLocaleString()} of ${source.length.toLocaleString()} characters`,
     );
   }
   if (preview.length < output.length) {
     cuts.push(
-      `MINIFIED SHOWS THE FIRST ${preview.length.toLocaleString()} OF ${output.length.toLocaleString()} CHARACTERS — COPY AND DOWNLOAD CARRY ALL OF IT`,
+      `Minified shows the first ${preview.length.toLocaleString()} of ${output.length.toLocaleString()} characters — copy and download carry all of it`,
     );
   }
 
@@ -303,7 +303,7 @@ export function JsonMinifyUI() {
               />
             )}
             {mode === "file" && file && (
-              <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             )}
           </>
         }
@@ -322,7 +322,7 @@ export function JsonMinifyUI() {
           </ToolControl>
 
           <ToolControl label="BYTE-ORDER MARK">
-            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
               <input
                 type="checkbox"
                 checked={dropBom}
@@ -331,7 +331,7 @@ export function JsonMinifyUI() {
               />
               Drop the leading byte-order mark
             </label>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {hasBom
                 ? "This input has one. Until this is ticked it stays, and the parser keeps refusing the file."
                 : "This input does not have one, so this changes nothing. It is here for the files written by Windows tools that do."}
@@ -354,18 +354,18 @@ export function JsonMinifyUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT CHANGES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Whitespace between tokens, and nothing else. The minifier walks the
             characters you gave it and copies every string, number and keyword
             through byte for byte — it never runs{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">JSON.parse</code>{" "}
+            <code className="font-mono text-[12px] text-neutral-300">JSON.parse</code>{" "}
             and re-serialises, which is the round trip that turns a 19-digit id into
             the nearest double,{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">1.0</code> into{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">1</code> and two
+            <code className="font-mono text-[12px] text-neutral-300">1.0</code> into{" "}
+            <code className="font-mono text-[12px] text-neutral-300">1</code> and two
             keys of the same name into one.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             So it does not shorten or rename keys, does not reorder anything, does not
             drop null or empty fields, and does not touch a byte-order mark unless you
             tick the box above. Parsing happens only to decide whether the input is

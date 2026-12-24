@@ -156,10 +156,10 @@ export function LoremIpsumGeneratorUI() {
                 </div>
               </TextPane>
             </TextPanes>
-            <CanvasFootnote>GENERATED LOCALLY · NOTHING LOGGED</CanvasFootnote>
+            <CanvasFootnote>Generated locally · nothing logged</CanvasFootnote>
           </>
         ) : (
-          <p className="py-10 text-center font-body text-[12.5px] leading-[1.5] text-text-muted">
+          <p className="py-10 text-center font-body text-[13px] leading-[1.5] text-text-muted">
             Choose a unit and a count, then generate.
           </p>
         )}

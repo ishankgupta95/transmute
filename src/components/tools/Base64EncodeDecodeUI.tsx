@@ -219,7 +219,7 @@ export function Base64EncodeDecodeUI() {
                   { value: "file" as const, label: "File" },
                 ]}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 A file is read as bytes and encoded whole — nothing leaves this device.
               </span>
             </ToolControl>

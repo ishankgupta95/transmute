@@ -50,7 +50,7 @@ import { CANVAS_COLUMN } from "@/components/workspace/shared";
   file for `toolLimits["…"].practicalLimitNote` and asserts the registry
   carries a sentence for the slug it finds. This tool reads the whole PNG into
   one ArrayBuffer and hands it to a worker, so the drop zone must say
-  MEMORY-BOUND rather than the default absolute "NO SIZE CAP".
+  Depends on memory rather than the default absolute "No size limit".
 */
 const PRACTICAL_LIMIT_NOTE = toolLimits["compress-png"].practicalLimitNote;
 
@@ -241,7 +241,7 @@ export function CompressPngUI({ acceptFormats }: CompressPngUIProps) {
           accept={acceptFormats}
           practicalLimitNote={PRACTICAL_LIMIT_NOTE}
           onFiles={handleFiles}
-          label="Upload a PNG to re-compress"
+          label="Drop a PNG to re-compress"
         />
       </>
     );
@@ -362,8 +362,8 @@ export function CompressPngUI({ acceptFormats }: CompressPngUIProps) {
         */}
         <CanvasFootnote>
           {optimiseAlpha
-            ? "LOSSLESS WHEREVER ANYTHING IS VISIBLE — THE ONLY PIXELS THAT CAN CHANGE ARE THE FULLY TRANSPARENT ONES"
-            : "LOSSLESS — EVERY PIXEL COMES OUT IDENTICAL. ONLY THE ENCODING CHANGES"}
+            ? "Lossless wherever anything is visible — the only pixels that can change are the fully transparent ones"
+            : "Lossless — every pixel comes out identical. Only the encoding changes"}
         </CanvasFootnote>
       </div>
 
@@ -394,9 +394,9 @@ export function CompressPngUI({ acceptFormats }: CompressPngUIProps) {
               />
             )}
             {result && !isProcessing && (
-              <ToolResetLink onClick={handleOptimise} label="OPTIMIZE AGAIN" />
+              <ToolResetLink onClick={handleOptimise} label="Optimize again" />
             )}
-            <ToolResetLink onClick={handleReset} label={result ? "OPTIMIZE ANOTHER" : "CLEAR"} />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -417,13 +417,13 @@ export function CompressPngUI({ acceptFormats }: CompressPngUIProps) {
               }}
               options={LEVELS.map((l) => ({ value: l.value, label: l.label }))}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {LEVELS.find((l) => l.value === level)?.note}
             </span>
           </ToolControl>
 
           <ToolControl label="TRANSPARENT PIXELS">
-            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
               <input
                 type="checkbox"
                 checked={optimiseAlpha}
@@ -436,7 +436,7 @@ export function CompressPngUI({ acceptFormats }: CompressPngUIProps) {
               />
               Rewrite fully-transparent pixels
             </label>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Off by default, and the one switch here that touches pixel values — but only
               pixels whose alpha is zero, which nothing can display. It earns its keep on
               images whose invisible areas carry leftover colour: one measured fixture went
@@ -475,7 +475,7 @@ export function CompressPngUI({ acceptFormats }: CompressPngUIProps) {
             genuinely came back one byte smaller.
           */}
           {result?.identical && (
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Nothing was saved, and nothing went wrong. oxipng returns a PNG byte for byte
               when there is nothing left to win — which is the normal outcome for a file
               already run through pngcrush, through oxipng itself, or through an exporter set
@@ -484,7 +484,7 @@ export function CompressPngUI({ acceptFormats }: CompressPngUIProps) {
             </span>
           )}
 
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {/* `{n}{" "}megapixels` and not `{n} megapixels`: JSX drops the
                 space between an expression and the next word when the chunk
                 wraps, and this repo shipped "at most 300frames" that way. */}
@@ -523,23 +523,23 @@ export function CompressPngUI({ acceptFormats }: CompressPngUIProps) {
             // Tracks the switch, because the footnote above it does: with the
             // alpha rewrite on, a flat "UNCHANGED" in the same DOM at the same
             // moment contradicts the retraction three elements up.
-            ["Pixel data", optimiseAlpha ? "UNCHANGED WHERE ALPHA > 0" : "UNCHANGED"],
+            ["Pixel data", optimiseAlpha ? "Unchanged where alpha > 0" : "UNCHANGED"],
             ["DPI (pHYs)", "PRESERVED"],
-            ["Throughput", "≈570 MS PER MEGAPIXEL AT LEVEL 2"],
-            ["Ceiling", `${MAX_MEGAPIXELS} MEGAPIXELS AND ${MAX_RASTER_MB} MB DECODED, BOTH ENFORCED`],
-            ["Progress", "NONE — ONE UNINTERRUPTIBLE PASS"],
+            ["Throughput", "≈570 ms per megapixel at level 2"],
+            ["Ceiling", `${MAX_MEGAPIXELS} megapixels and ${MAX_RASTER_MB} MB decoded, both enforced`],
+            ["Progress", "None — one uninterruptible pass"],
           ]}
         />
 
         <ToolAsideSection label="HOW LONG IT TAKES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Measured at roughly 570 ms per megapixel at level 2, so a 12-megapixel PNG — the
             largest this tool accepts — is about a five-second job, and levels 3 and 4 take
             several times longer again. There is no progress bar with a number on it because
             oxipng is a single call that reports nothing until it returns; the bar you get is
             honest about that.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The DPI written by{" "}
             <Link
               href="/change-image-dpi"

@@ -60,8 +60,8 @@ test.describe("audio tools invalidate a stale result", () => {
 
     // Idle, the quiet link starts a new file over — it must not claim to
     // cancel anything, because there is nothing running to cancel.
-    await expect(page.getByRole("button", { name: "START OVER" })).toHaveCount(1);
-    await expect(page.getByRole("button", { name: "CANCEL", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Start over" })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
   });
 
   test("wav-to-mp3: a new bitrate clears the result and restores Convert", async ({ page }) => {

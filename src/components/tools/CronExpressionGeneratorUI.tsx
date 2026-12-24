@@ -209,9 +209,9 @@ export function CronExpressionGeneratorUI() {
               onChange={(e) => handleManualChange(e.target.value)}
               placeholder="0 9 * * 1"
               aria-label="Cron expression"
-              className={cn(TEXT_PANE_BODY, "min-h-0 py-3.5")}
+              className={cn(TEXT_PANE_BODY, "min-h-0 flex-none py-4 text-[20px] tracking-[0.04em] md:text-[24px]")}
             />
-            <p className="border-t border-border px-3.5 py-3 font-body text-[12.5px] leading-[1.4] text-text-secondary">
+            <p className="m-0 border-t border-border px-3.5 py-3.5 font-body text-[15px] leading-[1.5] text-text-primary">
               {description}
             </p>
           </TextPane>
@@ -259,7 +259,7 @@ export function CronExpressionGeneratorUI() {
               <div key={field.label} className="flex items-center gap-2">
                 {/* The doc's control label row: `font:400 12.5px/1.2;
                     color:var(--color-neutral-300)`. */}
-                <label className="w-16 shrink-0 font-body text-[12.5px] leading-[1.2] text-neutral-300">
+                <label className="w-16 shrink-0 font-body text-[13px] leading-[1.2] text-neutral-300">
                   {field.label}
                 </label>
                 <select
@@ -278,7 +278,7 @@ export function CronExpressionGeneratorUI() {
               </div>
             ))}
           </div>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             <code className="font-mono">*</code> means every. Type ranges, lists or steps
             (<code className="font-mono">1-5</code>, <code className="font-mono">1,15</code>,{" "}
             <code className="font-mono">*/5</code>) or names (<code className="font-mono">MON-FRI</code>)

@@ -253,7 +253,7 @@ export interface Tool {
   /**
    * Hard input-size limit the tool actually enforces (FFmpeg tools call
    * `validateFFmpegInput`). Absent means genuinely uncapped — the status
-   * surfaces render "NO SIZE CAP"/"NONE" from this field, so setting it
+   * surfaces render "No size limit"/"NONE" from this field, so setting it
    * only where enforced is what keeps that claim honest.
    */
   maxSizeMB?: number;
@@ -262,10 +262,10 @@ export interface Tool {
    * a check. `maxSizeMB` stays the enforced field and nothing here is ever
    * compared against `file.size`: a tool that sets this still accepts every
    * file it accepted before and still fails exactly where it failed before.
-   * What changes is the copy. "NO SIZE CAP" (`DropZone.tsx`) and "MAX SIZE /
+   * What changes is the copy. "No size limit" (`DropZone.tsx`) and "MAX SIZE /
    * NONE" (`ToolPageLayout.tsx`) are absolute claims, and a tool that holds
    * the whole file in memory and then expands it cannot make them; those two
-   * surfaces read this field and print "MEMORY-BOUND" plus the sentence
+   * surfaces read this field and print "Depends on memory" plus the sentence
    * instead.
    *
    * One sentence, naming the MECHANISM that binds — the decode, the copy, the
@@ -814,7 +814,7 @@ export const tools: Tool[] = [
     description: "Generate a complete favicon set from one image — ICO, Apple Touch, Android, and PWA manifest icons. Download as a ready-to-deploy ZIP.",
     hubLine: "Eight assets and the head snippet.",
     keywords: ["favicon generator", "generate favicon", "favicon all sizes", "apple touch icon", "pwa icons"],
-    h1: "Favicon Generator — All Sizes, One Upload",
+    h1: "Favicon Generator — Every Size From One Image",
     subtitle: "Generate 16×16, 32×32, 48×48, 180×180, 192×192, and 512×512 favicons from one image.",
     acceptFormats: ".png,.jpg,.jpeg,.svg,.webp",
   },
@@ -829,7 +829,7 @@ export const tools: Tool[] = [
     hubLine: "Dominant colours as hex, sorted by weight.",
     keywords: ["image color palette", "extract colors from image", "dominant colors", "color picker from image"],
     h1: "Extract Color Palette from Image — Free & Instant",
-    subtitle: "Upload an image and get its dominant colors with hex codes.",
+    subtitle: "Open an image and get its dominant colors with hex codes.",
     acceptFormats: ".jpg,.jpeg,.png,.webp,.avif,.bmp,.gif",
   },
 
@@ -1368,7 +1368,7 @@ export const tools: Tool[] = [
     hubLine: "Type 1-3, 5, 8-10 or click the pages.",
     keywords: ["split pdf", "extract pdf pages", "pdf splitter", "separate pdf pages"],
     h1: "Split PDF — Extract Pages Online",
-    subtitle: "Upload a PDF, select the pages you need, and download a new PDF with just those pages.",
+    subtitle: "Open a PDF, select the pages you need, and download a new PDF with just those pages.",
   },
   {
     name: "Compress PDF",
@@ -1442,7 +1442,7 @@ export const tools: Tool[] = [
     hubLine: "Five image formats, on A4, Letter or fit-to-image.",
     keywords: ["images to pdf", "convert images to pdf", "photo to pdf", "pictures to pdf"],
     h1: "Convert Images to PDF — Free Online Tool",
-    subtitle: "Upload images, reorder them, choose a page size, and combine into a single PDF.",
+    subtitle: "Open images, reorder them, choose a page size, and combine into a single PDF.",
   },
   {
     name: "JPG to PDF",
@@ -1526,7 +1526,7 @@ export const tools: Tool[] = [
     hubLine: "Six positions and any starting number.",
     keywords: ["add page numbers pdf", "pdf page numbers", "number pdf pages", "pdf pagination"],
     h1: "Add Page Numbers to PDF — Free Online Tool",
-    subtitle: "Upload a PDF and add page numbers at any position — top or bottom, left, center, or right.",
+    subtitle: "Open a PDF and add page numbers at any position — top or bottom, left, center, or right.",
   },
   {
     name: "Reorder PDF Pages",
@@ -1868,7 +1868,7 @@ export const tools: Tool[] = [
       "export markdown pdf",
     ],
     h1: "Convert Markdown to PDF — Free, Online, In-Browser",
-    subtitle: "Type or upload Markdown, preview MD Peek-style typography, and export to PDF — all in your browser.",
+    subtitle: "Type or open Markdown, preview MD Peek-style typography, and export to PDF — all in your browser.",
   },
 
   // ── Audio Tools ──────────────────────────────────────────────────
@@ -1878,7 +1878,7 @@ export const tools: Tool[] = [
   // `decodeAudioData` (:253, :261). What comes back is a float32 AudioBuffer —
   // 44,100 × 2 × 4 bytes per second of 44.1 kHz stereo, about 21 MB a minute,
   // and roughly twice what the same audio occupies as 16-bit PCM on disk.
-  // That is a ceiling, so none of these five may print "NO SIZE CAP"; none of
+  // That is a ceiling, so none of these five may print "No size limit"; none of
   // them enforces one either, so none may set `maxSizeMB`. `practicalLimitNote`
   // is the third thing, and each one below names the multiplier it pays.
   {
@@ -1945,7 +1945,7 @@ export const tools: Tool[] = [
     hubLine: "The cut lands on the sample you asked for.",
     keywords: ["audio trimmer", "trim audio online", "cut audio", "audio cutter", "trim mp3", "cut mp3 online"],
     h1: "Trim Audio Online — Free Audio Cutter",
-    subtitle: "Upload any audio file, set start and end times, and download the trimmed clip.",
+    subtitle: "Open any audio file, set start and end times, and download the trimmed clip.",
     acceptFormats: ".mp3,.wav,.ogg,.m4a,.flac,.aac",
     // Two full decodes, not one: AudioTrimmerUI.tsx:158 draws the waveform
     // through media-preview.ts:95 on drop, then audio-trim.ts:30 decodes again
@@ -1961,7 +1961,7 @@ export const tools: Tool[] = [
     hubLine: "Mixed formats, matched to the highest rate.",
     keywords: ["merge audio", "combine audio files", "join audio", "audio merger", "concatenate audio online"],
     h1: "Merge Audio Files Online — Free Audio Joiner",
-    subtitle: "Upload multiple audio files, arrange the order, and download a single merged file.",
+    subtitle: "Open multiple audio files, arrange the order, and download a single merged file.",
     acceptFormats: ".mp3,.wav,.ogg,.m4a,.flac,.aac",
     // The worst shape on the site, and the only one where the user chooses N.
     // audio-merge.ts:24 decodes every input CONCURRENTLY (`Promise.all`), :30
@@ -2239,7 +2239,7 @@ export const tools: Tool[] = [
     hubLine: "A fresh 256-colour palette every frame.",
     keywords: ["video to gif", "mp4 to gif", "convert video to gif", "gif maker", "gif converter online"],
     h1: "Convert Video to GIF Online — Free GIF Maker",
-    subtitle: "Upload a video, select a clip range, and download an animated GIF — all in your browser.",
+    subtitle: "Open a video, select a clip range, and download an animated GIF — all in your browser.",
     acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
   },
   {
@@ -2266,7 +2266,7 @@ export const tools: Tool[] = [
     hubLine: "Cut on a keyframe, without touching quality.",
     keywords: ["video trimmer", "trim video online", "cut video", "video cutter", "trim mp4 online"],
     h1: "Trim Video Online — Free Video Cutter",
-    subtitle: "Upload a video, set start and end times, and download the trimmed clip instantly.",
+    subtitle: "Open a video, set start and end times, and download the trimmed clip instantly.",
     acceptFormats: ".mp4,.webm,.mov,.avi,.mkv",
     // Derived, not chosen: a stream copy has to hold the trimmed clip in the
     // tab, and a browser tops out near 1.8 GB in one file. See the derivation
@@ -2358,7 +2358,7 @@ export const tools: Tool[] = [
   // All eight below are FFmpeg stream copies on their default path, so they
   // call `validateFFmpegInput(file, "stream-copy")` and every one declares
   // the cap that function actually enforces (STREAM_COPY_MAX_INPUT_BYTES =
-  // 1536 MB). Leaving `maxSizeMB` off would print "NO SIZE CAP" on a page
+  // 1536 MB). Leaving `maxSizeMB` off would print "No size limit" on a page
   // that does have one.
   //
   // Timings quoted in the copy below are measured against the shipped
@@ -2494,8 +2494,8 @@ export const tools: Tool[] = [
   // WAV arm's own QUALITY_NOTE in `ExtractAudioUI`, and the size FAQ on each
   // of these pages. Both size fields render beside the FILE PICKER and are
   // claims about the file you hand over; putting an output ceiling there would
-  // have printed "MEMORY-BOUND" in the page's spec row while the drop zone
-  // under it still read "NO SIZE CAP".
+  // have printed "Depends on memory" in the page's spec row while the drop zone
+  // under it still read "No size limit".
   {
     name: "Extract Audio",
     slug: "extract-audio",
@@ -2722,8 +2722,7 @@ export const tools: Tool[] = [
   //
   // An .xlsx is a ZIP of XML, so this unzips with the jszip already bundled
   // for the ZIP downloads rather than adding a spreadsheet library. Dates
-  // come out as the serial numbers the file actually stores — the page and
-  // its FAQ say so rather than guessing at a display format.
+  // come out as ISO 8601, not in the cell's own display format.
   {
     name: "XLSX to CSV",
     slug: "xlsx-to-csv",
@@ -3050,7 +3049,7 @@ export const tools: Tool[] = [
     category: "pdf-tools",
     toolType: "sign-pdf",
     acceptFormats: ".pdf",
-    description: "Sign a PDF in your browser: draw your signature or upload a PNG, place it on any page, and download the result. A drawn mark, not a digital signature.",
+    description: "Sign a PDF in your browser: draw your signature or add a PNG, place it on any page, and download the result. A drawn mark, not a digital signature.",
     hubLine: "Draw a signature, place it, done.",
     keywords: ["sign pdf","sign pdf online","add signature to pdf","draw signature on pdf","pdf signature image"],
     h1: "Sign a PDF Online — Draw or Place Your Signature",

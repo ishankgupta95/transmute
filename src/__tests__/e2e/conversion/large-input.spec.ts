@@ -62,7 +62,7 @@ async function buildAndDrop(page: import("@playwright/test").Page, secs: number,
 
 test("a real ~125 MB recording extracts to MP3 with no size cap", async ({ page }) => {
   await page.goto("/mp4-to-mp3");
-  expect(await page.locator("label").first().innerText()).toContain("NO SIZE CAP");
+  expect(await page.locator("label").first().innerText()).toContain("No size limit");
 
   const size = await buildAndDrop(page, 30, 45);
   console.log(`INPUT ${(size / 1024 / 1024).toFixed(1)} MB`);

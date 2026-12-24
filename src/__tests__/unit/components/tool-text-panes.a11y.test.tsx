@@ -147,8 +147,8 @@ describe("text panes are keyboard-scrollable (rendered)", () => {
 
 /* ── Layer 2: exhaustive, over the source ──────────────────────────────── */
 
-/** Tags that are already in the tab order, so they need nothing added. */
-const NATIVELY_FOCUSABLE = ["textarea", "input", "select", "button", "a"];
+/** Tags that are already in the tab order; TextInput is a <textarea> either way. */
+const NATIVELY_FOCUSABLE = ["TextInput", "textarea", "input", "select", "button", "a"];
 
 interface Pane {
   where: string;

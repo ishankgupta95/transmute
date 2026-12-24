@@ -10,7 +10,7 @@
  *   `extract-audio.ts` runs entirely inside FFmpeg. If it reached into
  *   `audio-convert.ts` for a constant, `/mp4-to-mp3`'s import closure would
  *   contain `decodeAudioFile` — and `size-claims.test.ts` walks exactly that
- *   closure to decide which drop zones are allowed to say "NO SIZE CAP".
+ *   closure to decide which drop zones are allowed to say "No size limit".
  *   /mp4-to-mp3 mounts its input and never decodes in the tab, so its claim is
  *   true, and the gate was right to fail the version of this cluster that made
  *   the two files neighbours. A leaf with no imports keeps the answer honest,

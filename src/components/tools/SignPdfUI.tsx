@@ -739,7 +739,7 @@ export function SignPdfUI() {
   }, [stale]);
 
   if (!file) {
-    return <DropZone accept=".pdf" onFiles={handleFiles} label="Upload a PDF to sign" />;
+    return <DropZone accept=".pdf" onFiles={handleFiles} label="Drop a PDF to sign" />;
   }
 
   const rendering = preview === null && status !== "error";
@@ -806,7 +806,7 @@ export function SignPdfUI() {
               )}
             </div>
           ) : (
-            <span className="font-mono text-[10.5px] leading-none text-text-muted">
+            <span className="font-mono text-[12px] leading-none text-text-muted">
               {rendering ? "RENDERING PAGE…" : "NO PAGE TO SHOW"}
             </span>
           )}
@@ -833,7 +833,7 @@ export function SignPdfUI() {
           <div className="flex flex-col gap-2">
             <canvas
               ref={padRef}
-              aria-label="Signature pad — draw with a mouse, trackpad or finger. There is no keyboard equivalent for drawing; use Upload a signature image instead."
+              aria-label="Signature pad — draw with a mouse, trackpad or finger. There is no keyboard equivalent for drawing; use Choose a signature image instead."
               onPointerDown={handlePadDown}
               onPointerMove={handlePadMove}
               onPointerUp={finishStroke}
@@ -849,7 +849,7 @@ export function SignPdfUI() {
                 disabled={strokes.length === 0 || status === "processing"}
                 className={chipClass(
                   false,
-                  "rounded-[6px] px-3 py-[7px] text-[11.5px] disabled:cursor-not-allowed disabled:opacity-45",
+                  "rounded-[6px] px-3 py-[7px] text-[12.5px] disabled:cursor-not-allowed disabled:opacity-45",
                 )}
               >
                 Undo stroke
@@ -860,15 +860,15 @@ export function SignPdfUI() {
                 disabled={strokes.length === 0 || status === "processing"}
                 className={chipClass(
                   false,
-                  "rounded-[6px] px-3 py-[7px] text-[11.5px] disabled:cursor-not-allowed disabled:opacity-45",
+                  "rounded-[6px] px-3 py-[7px] text-[12.5px] disabled:cursor-not-allowed disabled:opacity-45",
                 )}
               >
                 Clear pad
               </button>
               <CanvasFootnote>
                 {strokes.length === 0
-                  ? "DRAW HERE — THE PAD'S PALE BACKGROUND IS NOT PART OF THE SIGNATURE"
-                  : `${strokes.length} STROKE${strokes.length !== 1 ? "S" : ""} · EXPORTED AS A TRANSPARENT PNG, TRIMMED TO THE INK`}
+                  ? "Draw here — the pad's pale background is not part of the signature"
+                  : `${strokes.length} stroke${strokes.length !== 1 ? "s" : ""} · exported as a transparent PNG, trimmed to the ink`}
               </CanvasFootnote>
             </div>
           </div>
@@ -881,8 +881,8 @@ export function SignPdfUI() {
           certificates or legal effect.
         */}
         <CanvasFootnote>
-          THIS DRAWS A PICTURE OF YOUR SIGNATURE ONTO THE PAGE. IT IS NOT A CERTIFICATE-BASED
-          DIGITAL SIGNATURE, NOTHING IS CRYPTOGRAPHICALLY SIGNED, AND NO READER CAN VALIDATE IT.
+          This draws a picture of your signature onto the page. It is not a certificate-based
+          digital signature, nothing is cryptographically signed, and no reader can validate it.
         </CanvasFootnote>
 
         {signature && !signature.transparent && (
@@ -915,7 +915,7 @@ export function SignPdfUI() {
                 primaryDisabled={!signature || !preview || status === "processing"}
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -936,7 +936,7 @@ export function SignPdfUI() {
               ]}
             />
             {mode === "draw" ? (
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 Draw on the pad under the page. Drawing needs a pointer — switch to Upload to
                 place a PNG or JPEG instead, which works from the keyboard.
               </span>
@@ -948,10 +948,10 @@ export function SignPdfUI() {
                   disabled={status === "processing"}
                   className={chipClass(
                     false,
-                    "w-full rounded-[6px] px-3 py-[9px] text-[11.5px] disabled:cursor-not-allowed disabled:opacity-45",
+                    "w-full rounded-[6px] px-3 py-[9px] text-[12.5px] disabled:cursor-not-allowed disabled:opacity-45",
                   )}
                 >
-                  Upload a signature image
+                  Choose a signature image
                 </button>
                 <input
                   ref={uploadInputRef}
@@ -965,7 +965,7 @@ export function SignPdfUI() {
                     e.target.value = "";
                   }}
                 />
-                <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                   {uploaded
                     ? `${uploaded.label} — ${uploaded.width} × ${uploaded.height} px`
                     : "PNG or JPEG only. A PNG with a transparent background is what lets the page show through the signature."}
@@ -1019,7 +1019,7 @@ export function SignPdfUI() {
                 ] as const
               ).map(([key, label]) => (
                 <label key={key} className="flex min-w-0 flex-col gap-1">
-                  <span className="font-body text-[11px] text-text-muted">{label}</span>
+                  <span className="font-body text-[12px] text-text-muted">{label}</span>
                   <input
                     type="number"
                     min={0}
@@ -1038,7 +1038,7 @@ export function SignPdfUI() {
                 </label>
               ))}
             </div>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               X and Y are the signature&apos;s top-left corner, measured from the top-left of the
               page. Width is a share of the page width; the height follows your signature&apos;s
               own proportions.
@@ -1063,7 +1063,7 @@ export function SignPdfUI() {
                 disabled={status === "processing" || pageCount === 0}
                 className={chipClass(
                   false,
-                  "rounded-[6px] px-3 py-[7px] text-[11.5px] disabled:cursor-not-allowed disabled:opacity-45",
+                  "rounded-[6px] px-3 py-[7px] text-[12.5px] disabled:cursor-not-allowed disabled:opacity-45",
                 )}
               >
                 First page
@@ -1074,7 +1074,7 @@ export function SignPdfUI() {
                 disabled={status === "processing" || pageCount === 0}
                 className={chipClass(
                   false,
-                  "rounded-[6px] px-3 py-[7px] text-[11.5px] disabled:cursor-not-allowed disabled:opacity-45",
+                  "rounded-[6px] px-3 py-[7px] text-[12.5px] disabled:cursor-not-allowed disabled:opacity-45",
                 )}
               >
                 Last page
@@ -1094,7 +1094,7 @@ export function SignPdfUI() {
                 { value: "all", label: "Every page" },
               ]}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {scope === "all"
                 ? "The same position and the same share of the page width, on every page. On a document whose pages are not all the same size that means the signature is a different physical size on each one."
                 : "Only the page shown above. Change the page number to sign a different one."}
@@ -1114,10 +1114,10 @@ export function SignPdfUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="THIS IS A DRAWN SIGNATURE">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {NOT_A_DIGITAL_SIGNATURE}
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The picture is drawn into the page&apos;s own content, not attached as an annotation,
             so a reader cannot click it and press delete. That is not tamper-proofing: anyone with
             a PDF editor can still change the page, and nothing in the file would show it.

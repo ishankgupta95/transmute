@@ -52,7 +52,7 @@ export default function PrivacyPage() {
           <h1 className="m-0 font-display text-[clamp(28px,5vw,36px)] leading-[1.14] font-medium tracking-[-0.028em] text-text-primary">
             Privacy policy
           </h1>
-          <span className="font-mono text-[10.5px] leading-none whitespace-nowrap text-text-muted">
+          <span className="font-mono text-[12px] leading-none whitespace-nowrap text-text-muted">
             UPDATED {LAST_UPDATED}
           </span>
         </div>
@@ -77,7 +77,7 @@ export default function PrivacyPage() {
             <span className="font-display text-[13.5px] leading-[1.4] font-medium text-success">
               Your files never leave your device.
             </span>
-            <span className="font-body text-[12.5px] leading-[1.6] text-neutral-400">
+            <span className="font-body text-[13px] leading-[1.6] text-neutral-400">
               Everything below is detail. That sentence is the policy.
             </span>
           </div>
@@ -89,14 +89,14 @@ export default function PrivacyPage() {
               key={s.h}
               className="flex items-start gap-[18px] border-b border-border py-[17px]"
             >
-              <span className="w-5 flex-none font-mono text-[10px] leading-[1.7] text-text-muted">
+              <span className="w-5 flex-none font-mono text-[11px] leading-[1.7] text-text-muted">
                 {String(i + 1).padStart(2, "0")}
               </span>
               <div className="flex min-w-0 flex-col gap-1.5">
                 <h2 className="m-0 font-display text-[13.5px] leading-[1.35] font-medium text-text-primary">
                   {s.h}
                 </h2>
-                <p className="m-0 font-body text-[12.5px] leading-[1.65] text-neutral-400">
+                <p className="m-0 font-body text-[13px] leading-[1.65] text-neutral-400">
                   {s.b}
                 </p>
               </div>
@@ -104,7 +104,7 @@ export default function PrivacyPage() {
           ))}
         </div>
 
-        <p className="m-0 font-body text-[12.5px] leading-[1.65] text-neutral-400">
+        <p className="m-0 font-body text-[13px] leading-[1.65] text-neutral-400">
           Questions about this policy? Reach the maintainer at{" "}
           <a
             href="https://ishank.dev"

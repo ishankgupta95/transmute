@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { splitPdf, getPageCount } from "@/lib/tools/pdf-engine";
 import {
   ToolActions,
@@ -21,6 +22,8 @@ import { formatFileSize } from "@/lib/utils/file-helpers";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 
 export function SplitPdfUI() {
+  const latest = useLatestRun();
+  const loads = useLatestRun();
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState(0);
   const [selectedPages, setSelectedPages] = useState<Set<number>>(new Set());
@@ -36,6 +39,8 @@ export function SplitPdfUI() {
   const handleFiles = useCallback(async (files: File[]) => {
     const f = files[0];
     if (!f) return;
+    latest.cancel();
+    const isCurrent = loads.start();
     setFile(f);
     setResult(null);
     setStatus("loading");
@@ -45,13 +50,15 @@ export function SplitPdfUI() {
     try {
       const buf = await f.arrayBuffer();
       const count = await getPageCount(buf);
+      if (!isCurrent()) return;
       setPageCount(count);
       setStatus("idle");
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Failed to load PDF");
       setStatus("error");
     }
-  }, []);
+  }, [latest, loads]);
 
   /*
     The doc's RANGE field and the page deck are one control in two shapes, so
@@ -60,6 +67,7 @@ export function SplitPdfUI() {
     typed, so `3,1,2` comes back as `1-3`).
   */
   const commitSelection = useCallback((pages: Set<number>) => {
+    latest.cancel();
     setSelectedPages(pages);
     setRangeInput(toPageRange([...pages].map((i) => i + 1)).replace("—", ""));
     // Single funnel for deck clicks, select-all/none and the RANGE field, so
@@ -68,9 +76,9 @@ export function SplitPdfUI() {
     // ternary so the new selection can actually be run.
     setResult(null);
     setElapsed(null);
-    setStatus((s) => (s === "done" ? "idle" : s));
+    setStatus((s) => (s === "loading" ? s : "idle"));
     setError(null);
-  }, []);
+  }, [latest]);
 
   const togglePage = useCallback(
     (idx: number) => {
@@ -110,6 +118,7 @@ export function SplitPdfUI() {
 
   const handleSplit = useCallback(async () => {
     if (!file || selectedPages.size === 0) return;
+    const isCurrent = latest.start();
     setStatus("processing");
     setError(null);
     setElapsed(null);
@@ -118,6 +127,7 @@ export function SplitPdfUI() {
       const freshData = new Uint8Array(await file.arrayBuffer());
       const indices = Array.from(selectedPages).sort((a, b) => a - b);
       const bytes = await splitPdf(freshData, indices);
+      if (!isCurrent()) return;
       setResult(new Blob([bytes as BlobPart], { type: "application/pdf" }));
       // A tiny PDF finishes in tens of milliseconds; "Done in 0.0 s" reads
       // like a stopwatch that never started. Sub-second runs report ms.
@@ -125,12 +135,15 @@ export function SplitPdfUI() {
       setElapsed(ms < 950 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
       setStatus("done");
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Failed to split PDF");
       setStatus("error");
     }
-  }, [file, selectedPages]);
+  }, [file, selectedPages, latest]);
 
   const handleReset = useCallback(() => {
+    latest.cancel();
+    loads.cancel();
     setFile(null);
     setPageCount(0);
     setSelectedPages(new Set());
@@ -138,7 +151,7 @@ export function SplitPdfUI() {
     setElapsed(null);
     setStatus("idle");
     setError(null);
-  }, []);
+  }, [latest, loads]);
 
   if (!file) return <DropZone accept=".pdf" onFiles={handleFiles} />;
 
@@ -151,7 +164,7 @@ export function SplitPdfUI() {
           // The doc's document-branch readout is a technical line, not prose:
           // "24 PAGES · 12.4 MB". The size was the fact the header was missing.
           meta={`${pageCount} PAGE${pageCount !== 1 ? "S" : ""} · ${formatFileSize(file.size)}`}
-          trailing={`${selectedPages.size} PAGES SELECTED`}
+          trailing={`${selectedPages.size} PAGE${selectedPages.size === 1 ? "" : "S"} SELECTED`}
         />
 
         <PdfPageDeck
@@ -206,7 +219,7 @@ export function SplitPdfUI() {
                 primaryDisabled={selectedPages.size === 0 || status === "processing"}
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >

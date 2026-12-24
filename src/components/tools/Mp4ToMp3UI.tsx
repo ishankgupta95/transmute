@@ -110,7 +110,7 @@ export function Mp4ToMp3UI() {
         {videoUrl && (
           <CanvasStage className={cn(STAGE_GROW, "flex items-center justify-center bg-black")}>
             <video src={videoUrl} controls className={cn(STAGE_MEDIA, "bg-black")} />
-            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] text-accent-300">
+            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300">
               MP3
             </span>
           </CanvasStage>
@@ -178,7 +178,7 @@ export function Mp4ToMp3UI() {
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "CONVERT ANOTHER" : "CANCEL"}
+                label="Start over"
               />
             )}
           </>
@@ -193,7 +193,7 @@ export function Mp4ToMp3UI() {
             disabled={status === "processing"}
             options={BITRATE_OPTIONS.map((b) => ({ value: b, label: String(b) }))}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             kbps. Higher than the video&rsquo;s own audio track buys nothing.
           </span>
         </ToolAsideSection>

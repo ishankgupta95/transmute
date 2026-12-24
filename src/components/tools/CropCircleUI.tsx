@@ -164,7 +164,7 @@ export function CropCircleUI({ acceptFormats }: CropCircleUIProps) {
 
   if (!file) {
     return (
-      <DropZone accept={acceptFormats} onFiles={handleFiles} label="Upload an image to crop into a circle" />
+      <DropZone accept={acceptFormats} onFiles={handleFiles} label="Drop an image to crop into a circle" />
     );
   }
 
@@ -245,12 +245,12 @@ export function CropCircleUI({ acceptFormats }: CropCircleUIProps) {
           in a file browser.
         */}
         <CanvasFootnote>
-          NO JPG HERE — JPEG HAS NO ALPHA CHANNEL, SO A CIRCLE SAVED AS JPEG IS A CIRCLE ON A
-          WHITE SQUARE
+          No JPG here — JPEG has no alpha channel, so a circle saved as JPEG is a circle on a
+          white square
         </CanvasFootnote>
         <CanvasFootnote>
-          THE FILE IS STILL A SQUARE — THE CORNERS ARE TRANSPARENT, NOT ABSENT, BECAUSE EVERY IMAGE
-          FORMAT IS A RECTANGLE
+          The file is still a square — the corners are transparent, not absent, because every image
+          format is a rectangle
         </CanvasFootnote>
 
         {error && <ErrorMessage message={error} />}
@@ -281,8 +281,8 @@ export function CropCircleUI({ acceptFormats }: CropCircleUIProps) {
                 primaryDisabled={isProcessing}
               />
             )}
-            {result && <ToolResetLink onClick={handleCrop} label="CROP AGAIN" />}
-            <ToolResetLink onClick={handleReset} label={result ? "CROP ANOTHER" : "CLEAR"} />
+            {result && <ToolResetLink onClick={handleCrop} label="Crop again" />}
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >

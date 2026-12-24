@@ -63,9 +63,9 @@ const PRACTICAL_LIMIT_NOTE = toolLimits["redact-pdf"].practicalLimitNote;
 
 const FIELD =
   "w-full rounded-md border border-border bg-bg-elevated px-2.5 py-2 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45";
-const NOTE = "font-body text-[11.5px] leading-[1.5] text-neutral-300";
-const HINT = "font-body text-[10.5px] leading-[1.5] text-text-muted";
-const PAGER = "rounded-[6px] px-2.5 py-[7px] text-[11.5px] disabled:cursor-not-allowed disabled:opacity-45";
+const NOTE = "font-body text-[12.5px] leading-[1.5] text-neutral-300";
+const HINT = "font-body text-[12px] leading-[1.5] text-text-muted";
+const PAGER = "rounded-[6px] px-2.5 py-[7px] text-[12.5px] disabled:cursor-not-allowed disabled:opacity-45";
 
 const CORNER_CLASS: Record<BoxCorner, string> = {
   nw: "-left-2 -top-2 cursor-nwse-resize",
@@ -225,7 +225,7 @@ export function RedactPdfUI() {
         accept=".pdf"
         practicalLimitNote={PRACTICAL_LIMIT_NOTE}
         onFiles={(files) => files[0] && startWith(files[0])}
-        label="Upload a PDF to redact"
+        label="Drop a PDF to redact"
       />
     );
   }
@@ -325,7 +325,7 @@ export function RedactPdfUI() {
           >
             Previous page
           </button>
-          <label className="flex items-center gap-2 font-body text-[12px] text-neutral-300">
+          <label className="flex items-center gap-2 font-body text-[12.5px] text-neutral-300">
             Page
             <input
               type="number"
@@ -358,8 +358,8 @@ export function RedactPdfUI() {
         />
         <CanvasFootnote>
           {result
-            ? "THIS IS THE FINISHED FILE — LOOK AT EVERY PAGE BEFORE YOU SHARE IT"
-            : "DRAG ON THE PAGE TO ADD A BOX — SEE-THROUGH HERE, SOLID BLACK IN THE FILE"}
+            ? "This is the finished file — look at every page before you share it"
+            : "Drag on the page to add a box — see-through here, solid black in the file"}
         </CanvasFootnote>
 
         {result && result.reducedPages.length > 0 && (
@@ -408,8 +408,8 @@ export function RedactPdfUI() {
                 primaryDisabled={boxes.length === 0 || pageCount === 0}
               />
             )}
-            {result && <ToolResetLink onClick={reset} label="EDIT BOXES" />}
-            {!busy && <ToolResetLink onClick={() => startWith(null)} label="CHANGE FILE" />}
+            {result && <ToolResetLink onClick={reset} label="Edit boxes" />}
+            {!busy && <ToolResetLink onClick={() => startWith(null)} label="Start over" />}
           </>
         }
       >
@@ -463,7 +463,7 @@ export function RedactPdfUI() {
               <div className="grid grid-cols-2 gap-2">
                 {DIMENSIONS.map(([key, label]) => (
                   <label key={key} className="flex min-w-0 flex-col gap-1">
-                    <span className="font-body text-[11px] text-text-muted">{`${label} %`}</span>
+                    <span className="font-body text-[12px] text-text-muted">{`${label} %`}</span>
                     <input
                       type="number"
                       min={0}

@@ -10,7 +10,7 @@ export default function NotFound() {
 
       <div className="relative mx-auto grid w-full max-w-[1440px] items-center gap-12 lg:grid-cols-[1fr_400px] lg:gap-20">
         <div className="max-w-[520px]">
-          <span className="font-mono text-[10.5px] leading-none font-medium tracking-[0.16em] text-accent-300">
+          <span className="font-mono text-[12px] leading-none font-medium tracking-[0.06em] text-accent-300">
             HTTP 404 · NO SUCH ROUTE
           </span>
 
@@ -38,7 +38,7 @@ export default function NotFound() {
               <Link
                 key={c.slug}
                 href={`/${c.slug}`}
-                className="font-body text-[12.5px] leading-none text-neutral-400 transition-colors duration-200 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="font-body text-[13px] leading-none text-neutral-400 transition-colors duration-200 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 {c.shortName} tools
               </Link>

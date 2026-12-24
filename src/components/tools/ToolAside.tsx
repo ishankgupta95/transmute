@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { Check } from "lucide-react";
+import { useIsClient } from "@/hooks/useIsClient";
 import { cn } from "@/lib/utils/cn";
 import { chipClass, MONO_LABEL, SCROLL_CLASS } from "@/components/workspace/shared";
 
@@ -83,7 +84,7 @@ export function ToolAside({ title, blurb, children, footer }: ToolAsideProps) {
             {title}
           </div>
           {blurb && (
-            <div className="font-body text-[11.5px] leading-[1.45] text-text-muted">
+            <div className="font-body text-[12.5px] leading-[1.45] text-text-muted">
               {blurb}
             </div>
           )}
@@ -95,7 +96,12 @@ export function ToolAside({ title, blurb, children, footer }: ToolAsideProps) {
       </div>
 
       {footer && (
-        <div className="flex flex-col gap-2.5 border-t border-border px-4 py-3.5">
+        <div className={cn(
+            "flex flex-col gap-2.5 rounded-b-xl border-t border-border bg-nocturne-rail px-4 py-3.5",
+            // Stacked under the canvas, the action stays in reach of a thumb
+            // while the settings above it scroll.
+            "max-xl:sticky max-xl:bottom-0 max-xl:z-10 max-xl:pb-[max(14px,env(safe-area-inset-bottom))]",
+          )}>
           {footer}
         </div>
       )}
@@ -159,7 +165,7 @@ export function ToolChoice<T extends string | number>({
             chipClass(
               o.value === value,
               cn(
-                "rounded-[6px] px-1 py-[7px] text-[11.5px] disabled:opacity-45",
+                "rounded-[6px] px-1 py-[7px] text-[12.5px] disabled:opacity-45",
                 o.value !== value && "text-text-muted",
               ),
             ),
@@ -200,7 +206,7 @@ export function ToolSlider({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-2.5">
-        <span className="font-body text-[12.5px] leading-[1.2] text-neutral-300">{label}</span>
+        <span className="font-body text-[13px] leading-[1.2] text-neutral-300">{label}</span>
         <span className="font-mono text-xs leading-none font-medium text-accent-300">
           {display}
         </span>
@@ -217,7 +223,7 @@ export function ToolSlider({
         className={cn(TOOL_RANGE_CLASS, disabled && "cursor-not-allowed opacity-45")}
       />
       {hint && (
-        <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">{hint}</span>
+        <span className="font-body text-[12px] leading-[1.5] text-text-muted">{hint}</span>
       )}
     </div>
   );
@@ -232,12 +238,12 @@ export function ToolOutput({ rows }: { rows: readonly [string, string][] }) {
           key={label}
           className="flex items-center justify-between gap-3 bg-bg-primary px-3 py-[9px]"
         >
-          <span className="flex-none font-body text-[11.5px] leading-none text-text-muted">
+          <span className="flex-none font-body text-[12.5px] leading-none text-text-muted">
             {label}
           </span>
           <span
             className={cn(
-              "truncate text-right font-mono text-[11.5px] leading-none font-medium",
+              "truncate text-right font-mono text-[12.5px] leading-[1.4] font-medium",
               i === 1 ? "text-accent-300" : "text-neutral-300",
             )}
           >
@@ -252,7 +258,7 @@ export function ToolOutput({ rows }: { rows: readonly [string, string][] }) {
 /** The quiet reset affordance, on its own when the primary slot holds a download. */
 export function ToolResetLink({
   onClick,
-  label = "START OVER",
+  label = "Start over",
 }: {
   onClick: () => void;
   label?: string;
@@ -261,7 +267,7 @@ export function ToolResetLink({
     <button
       type="button"
       onClick={onClick}
-      className="cursor-pointer self-end rounded-sm font-mono text-[10px] leading-none tracking-[0.04em] text-text-muted transition-colors duration-200 hover:text-accent-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="self-end cursor-pointer rounded-sm py-1 font-body text-[13px] leading-none text-text-muted underline-offset-4 transition-colors duration-200 hover:text-accent-200 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       {label}
     </button>
@@ -274,7 +280,7 @@ export function ToolActions({
   onPrimary,
   primaryDisabled,
   onReset,
-  resetLabel = "RESET",
+  resetLabel = "Start over",
   tone = "accent",
 }: {
   primaryLabel: string;
@@ -288,7 +294,9 @@ export function ToolActions({
    */
   tone?: "accent" | "danger";
 }) {
-  // The doc's "⌘↵ TO RUN" — bound for real, so the hint is a promise kept.
+  const shortcut = useIsClient() && !/Mac|iPhone|iPad/.test(navigator.platform) ? "Ctrl ↵" : "⌘↵";
+
+  // The hint under the button, bound for real.
   useEffect(() => {
     if (primaryDisabled) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -301,6 +309,9 @@ export function ToolActions({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onPrimary, primaryDisabled]);
 
+  // Stopping a run is available, not recommended, so it is not the filled button.
+  const quiet = primaryLabel === "Cancel";
+
   return (
     <>
       <button
@@ -308,16 +319,15 @@ export function ToolActions({
         onClick={onPrimary}
         disabled={primaryDisabled}
         className={cn(
-          // Three heights, one per screen the doc draws: 48px phone, 40px
-          // tablet, 38px desktop — the accent stays an outline over an 8% tint
-          // at every one of them.
-          "h-12 w-full cursor-pointer rounded-[10px] border font-display text-[15px] leading-none font-medium",
+          // The one filled button on the page, so the next step is never in doubt.
+          "h-12 w-full cursor-pointer rounded-[10px] font-display text-base leading-none font-semibold",
           "transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-45",
-          "sm:h-10 sm:rounded-[9px] sm:text-sm",
-          "xl:h-[38px] xl:text-[13.5px]",
-          tone === "danger"
-            ? "border-error bg-error/8 text-error hover:bg-error/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error disabled:hover:bg-error/8"
-            : "border-accent bg-accent/8 text-accent hover:bg-accent/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:hover:bg-accent/8",
+          "xl:h-11 xl:text-[15px]",
+          quiet
+            ? "border border-border-hover text-text-primary hover:bg-text-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            : tone === "danger"
+            ? "bg-error text-bg-primary hover:bg-error/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error disabled:hover:bg-error"
+            : "bg-accent text-bg-primary hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:hover:bg-accent",
         )}
       >
         {primaryLabel}
@@ -329,21 +339,14 @@ export function ToolActions({
         tools among them, where the shortcut works and was simply invisible.
       */}
       <div className="flex items-center justify-between gap-3">
-        {/* ⌘↵ means nothing on touch — the sheet keeps the device line, with
-            the doc's green run dot. `0 BYTES SENT` is deliberately NOT
-            repeated here: the status bar on the same page already states it. */}
-        <span className="flex items-center gap-[7px] font-mono text-[10px] leading-none tracking-[0.04em] text-text-muted xl:hidden">
-          <span aria-hidden="true" className="size-1 flex-none rounded-full bg-success" />
-          RUNS ON THIS DEVICE
-        </span>
-        <span className="hidden font-mono text-[10px] leading-none tracking-[0.04em] text-text-muted xl:inline">
-          ⌘↵ TO RUN
+        <span className="font-body text-[13px] leading-none text-text-muted pointer-coarse:hidden">
+          {shortcut} to run
         </span>
         {onReset && (
           <button
             type="button"
             onClick={onReset}
-            className="cursor-pointer rounded-sm font-mono text-[10px] leading-none tracking-[0.04em] text-text-muted transition-colors duration-200 hover:text-accent-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="ml-auto cursor-pointer rounded-sm py-1 font-body text-[13px] leading-none text-text-muted underline-offset-4 transition-colors duration-200 hover:text-accent-200 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {resetLabel}
           </button>
@@ -400,7 +403,7 @@ export function ToolPresets({
             onClick={() => onSelect(p.id)}
             className={chipClass(
               active === p.id,
-              "flex-none rounded-md px-[13px] py-2 text-[12.5px] disabled:cursor-not-allowed disabled:opacity-45 sm:rounded-[7px] sm:px-3 sm:py-[7px] sm:text-xs",
+              "flex-none rounded-md px-[13px] py-2 text-[13px] disabled:cursor-not-allowed disabled:opacity-45 sm:rounded-[7px] sm:px-3 sm:py-[7px] sm:text-xs",
             )}
           >
             {p.label}
@@ -408,7 +411,7 @@ export function ToolPresets({
         ))}
       </div>
       {current && (
-        <span className="font-body text-[11px] leading-[1.5] text-text-muted">
+        <span className="font-body text-[12px] leading-[1.5] text-text-muted">
           {current.note}
         </span>
       )}
@@ -437,8 +440,8 @@ export function ToolAdvanced({ rows }: { rows: readonly (readonly [string, strin
           to 60% dropped this count to 3.03:1 — under the 4.5:1 WCAG 1.4.3 asks
           of body text. The size already makes it secondary to ADVANCED.
         */}
-        <span className="font-mono text-[10px] leading-none text-text-muted">
-          {rows.length} SETTINGS
+        <span className="font-mono text-[11px] leading-none text-text-muted">
+          {rows.length} settings
         </span>
         <span
           aria-hidden="true"
@@ -452,8 +455,8 @@ export function ToolAdvanced({ rows }: { rows: readonly (readonly [string, strin
       <div className="-mx-4 flex animate-tm-drawer flex-col gap-3 border-t border-border bg-text-primary/3 px-4 py-3.5 motion-reduce:animate-none">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-baseline justify-between gap-3">
-            <span className="font-body text-[11.5px] leading-[1.3] text-text-muted">{k}</span>
-            <span className="flex-none rounded-[5px] border border-border px-2 py-1 font-mono text-[11px] leading-none font-medium text-neutral-300">
+            <span className="font-body text-[12.5px] leading-[1.3] text-text-muted">{k}</span>
+            <span className="flex-none rounded-[5px] border border-border px-2 py-1 font-mono text-[12px] leading-none font-medium text-neutral-300">
               {v}
             </span>
           </div>

@@ -296,7 +296,7 @@ export function CreateZipUI() {
             multiple
             onFiles={addFiles}
             label="Drop the files you want in one archive"
-            acceptLabel="ANY FILE"
+            acceptLabel="any file"
             practicalLimitNote={toolLimits["create-zip"].practicalLimitNote}
           />
         ) : (
@@ -337,17 +337,17 @@ export function CreateZipUI() {
               rows={rows}
               footnote={
                 result
-                  ? `${formatFileSize(result.compressedTotal)} OF PACKED DATA PLUS ${formatFileSize(result.overheadBytes)} OF HEADERS AND INDEX`
+                  ? `${formatFileSize(result.compressedTotal)} of packed data plus ${formatFileSize(result.overheadBytes)} of headers and index`
                   : undefined
               }
             />
 
             {files.length > ROW_LIMIT && (
               <CanvasFootnote>
-                SHOWING THE FIRST {ROW_LIMIT}{" "}
-                OF{" "}
+                Showing the first {ROW_LIMIT}{" "}
+                of{" "}
                 {files.length.toLocaleString()}{" "}
-                FILES — ALL OF THEM GO INTO THE ARCHIVE
+                files — all of them go into the archive
               </CanvasFootnote>
             )}
           </>
@@ -373,7 +373,7 @@ export function CreateZipUI() {
                   primaryDisabled={running}
                 />
               )}
-              <ToolResetLink onClick={handleReset} label="START OVER" />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             </>
           ) : undefined
         }
@@ -390,7 +390,7 @@ export function CreateZipUI() {
               options={LEVEL_OPTIONS}
               disabled={running}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {level.note}
             </span>
           </ToolControl>
@@ -408,12 +408,12 @@ export function CreateZipUI() {
                   options={DATE_OPTIONS}
                   disabled={running}
                 />
-                <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                   A ZIP stores an MS-DOS timestamp, whose seconds count in twos — so a file
                   saved at 14:35:23 comes back out at 14:35:22, and there is no finer setting
                   to choose. That timestamp carries no timezone either: it is written as the
                   clock reading on this machine, which is what Finder, Explorer and{" "}
-                  <code className="font-mono text-[10.5px] text-neutral-300">unzip</code> all
+                  <code className="font-mono text-[12px] text-neutral-300">unzip</code> all
                   expect to find. Permissions are a different matter: the browser never sees
                   them, so nothing here can record whether a file was executable.
                 </span>
@@ -428,9 +428,9 @@ export function CreateZipUI() {
                   aria-label="Archive name"
                   className={cn(FIELD_CLASS, "w-full")}
                 />
-                <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                   Saves as{" "}
-                  <code className="font-mono text-[10.5px] text-neutral-300">{archiveName}</code>.
+                  <code className="font-mono text-[12px] text-neutral-300">{archiveName}</code>.
                 </span>
               </ToolControl>
             </>
@@ -442,10 +442,10 @@ export function CreateZipUI() {
             <div className="flex max-h-56 flex-col gap-1 overflow-y-auto">
               {files.map((file, i) => (
                 <div key={`${file.name}-${i}`} className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate font-body text-[12px] text-neutral-300">
+                  <span className="min-w-0 flex-1 truncate font-body text-[12.5px] text-neutral-300">
                     {plannedNames[i] ?? file.name}
                   </span>
-                  <span className="flex-none font-mono text-[10px] text-text-muted">
+                  <span className="flex-none font-mono text-[11px] text-text-muted">
                     {formatFileSize(file.size)}
                   </span>
                   <button
@@ -453,7 +453,7 @@ export function CreateZipUI() {
                     onClick={() => removeAt(i)}
                     disabled={running}
                     aria-label={`Remove ${file.name}`}
-                    className="flex-none cursor-pointer rounded-sm font-mono text-[11px] leading-none text-text-muted transition-colors hover:text-error focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                    className="flex-none cursor-pointer rounded-sm font-mono text-[12px] leading-none text-text-muted transition-colors hover:text-error focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     ✕
                   </button>
@@ -464,7 +464,7 @@ export function CreateZipUI() {
               type="button"
               onClick={handleAddClick}
               disabled={running}
-              className="cursor-pointer self-start rounded-sm font-mono text-[10px] leading-none tracking-[0.04em] text-accent transition-colors hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+              className="cursor-pointer self-start rounded-sm font-mono text-[11px] leading-none tracking-[0.04em] text-accent transition-colors hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
             >
               + ADD MORE FILES
             </button>
@@ -502,7 +502,7 @@ export function CreateZipUI() {
                 ["Archive", formatFileSize(result.archiveBytes)],
               ]}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Every number above was read back out of the finished archive rather than
               predicted from the settings.{" "}
               {saved > 0
@@ -514,7 +514,7 @@ export function CreateZipUI() {
 
         {files.length > 0 && (
           <ToolAsideSection label="WHAT IS AND IS NOT KEPT">
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Every file goes in at the top level under its own name. Folder structure does not
               survive, because a browser hands this page a flat list of files with no paths
               attached — and a folder dragged onto the drop zone arrives as an unreadable

@@ -175,32 +175,17 @@ describe("offline copy claims", () => {
     });
   });
 
-  describe("the tool status bar", () => {
+  describe("the Engine row on a tool page", () => {
     /** A tool whose registry engine string names the 32 MB core. */
     const SLUG = "wma-to-mp3";
 
-    /**
-     * The status-bar row, reached from the one cell this file is not changing.
-     * Scoped rather than page-wide because the engine's name is rendered three
-     * times — PIPELINE strip, this bar, the spec panel — and only this one was
-     * making a claim about it.
-     */
-    const statusBar = (container: HTMLElement): HTMLElement => {
-      /*
-        Anchored on the TOOLS INSTALLED cell. It used to be the `0 BYTES SENT`
-        cell, chosen as "the one cell this file is not changing" — and then that
-        cell was changed: the hard-coded byte claim was replaced by
-        `RequestReadout`, which counts this document's own resource timeline
-        instead of asserting a number. That readout renders NOTHING in jsdom (no
-        PerformanceObserver for resources), so it cannot serve as an anchor
-        here. TOOLS INSTALLED is a plain registry-derived string in the same row.
-      */
-      const anchor = Array.from(container.querySelectorAll("span")).find((el) =>
-        (el.textContent ?? "").endsWith("TOOLS INSTALLED"),
+    /** The spec panel's Engine row. */
+    const engineRow = (container: HTMLElement): HTMLElement => {
+      const key = Array.from(container.querySelectorAll("span")).find(
+        (el) => el.textContent === "Engine",
       );
-      if (!anchor) throw new Error("no TOOLS INSTALLED cell — the status bar did not render");
-      const row = anchor.closest("div");
-      if (!row) throw new Error("no row element around the status bar");
+      const row = key?.closest("div");
+      if (!row) throw new Error("no Engine row — the spec panel did not render");
       return row;
     };
 
@@ -214,28 +199,20 @@ describe("offline copy claims", () => {
       );
     };
 
-    it("renders the status bar at all", () => {
-      // The positive control for the negative below: if the layout threw or
-      // rendered nothing, "the bar does not say READY" would pass on air.
-      const { container } = renderTool();
-      expect(container.textContent ?? "").toContain("tool surface stub");
-      expect(statusBar(container).textContent ?? "").toMatch(/TOOL \d+ OF \d+/);
-    });
-
     it("names the engine", () => {
       const engine = getWorkspaceTool(SLUG)?.engine;
       expect(engine, "no workspace row to take an engine name from").toBeDefined();
       // Measured: this tool's engine string includes the core that costs 32 MB.
       expect(engine).toContain("FFMPEG");
       // Dropping the claim must not drop the fact with it.
-      expect(statusBar(renderTool().container).textContent ?? "").toContain(engine!);
+      expect(engineRow(renderTool().container).textContent ?? "").toContain(engine!);
     });
 
     it("does not claim that engine is ready", () => {
       /*
         THE GATE. Put " READY" back after the engine name and this goes red.
       */
-      expect(statusBar(renderTool().container).textContent ?? "").not.toContain("READY");
+      expect(engineRow(renderTool().container).textContent ?? "").not.toContain("READY");
     });
 
     it("does not reach for a readiness word in the source either", () => {

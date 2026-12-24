@@ -142,7 +142,7 @@ export function OutputFormatPicker({
         {alphaWarning && value === "jpeg" && (
           <span
             role="status"
-            className="font-body text-[10.5px] leading-[1.5] text-warning"
+            className="font-body text-[12px] leading-[1.5] text-warning"
           >
             JPG has no alpha channel, so every transparent pixel is filled with
             white before this image is encoded.

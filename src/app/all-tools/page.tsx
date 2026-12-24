@@ -47,12 +47,12 @@ export default function AllToolsPage() {
           <section key={cat.slug} className="flex flex-col gap-2.5">
             <div className="flex items-baseline gap-2.5">
               <h2 className={H2}>{cat.name}</h2>
-              <span className="font-mono text-[10px] leading-none text-text-muted">
+              <span className="font-mono text-[11px] leading-none text-text-muted">
                 {catTools.length}
               </span>
               <Link
                 href={`/${cat.slug}`}
-                className="ml-auto rounded-sm font-mono text-[10px] leading-none tracking-[0.04em] text-text-muted transition-colors duration-200 hover:text-accent-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="ml-auto rounded-sm font-mono text-[11px] leading-none tracking-[0.04em] text-text-muted transition-colors duration-200 hover:text-accent-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 HUB →
               </Link>
@@ -68,7 +68,7 @@ export default function AllToolsPage() {
                     <span className="truncate font-body text-[13.5px] leading-[1.3] font-medium text-neutral-200">
                       {tool.name}
                     </span>
-                    <span className="line-clamp-1 font-body text-[11.5px] leading-[1.45] text-text-muted">
+                    <span className="line-clamp-1 font-body text-[12.5px] leading-[1.45] text-text-muted">
                       {tool.hubLine ?? tool.description}
                     </span>
                   </Link>

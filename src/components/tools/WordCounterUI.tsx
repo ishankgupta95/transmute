@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
-import { useOpenTextFile } from "@/components/tools/OpenTextFile";
+import { useOpenTextFile, TextInput } from "@/components/tools/OpenTextFile";
 import { countText } from "@/lib/tools/word-count";
 import {
   ToolActions,
@@ -42,10 +42,10 @@ export function WordCounterUI() {
             size={formatFileSize(new Blob([input]).size)}
             action={open.button}
           >
-            <textarea
+            <TextInput
               value={input}
               {...open.dropProps}
-              onChange={(e) => setInput(e.target.value)}
+              onValue={setInput}
               placeholder="Start typing or paste your text here..."
               aria-label="Text to count"
               className={cn(TEXT_PANE_BODY, "font-body text-[13px] leading-[1.7]")}
@@ -54,7 +54,7 @@ export function WordCounterUI() {
         </TextPanes>
 
         {open.error && <ErrorMessage message={open.error} />}
-        <CanvasFootnote>COUNTED IN THIS TAB · NOTHING UPLOADED</CanvasFootnote>
+        <CanvasFootnote>Counted in this tab · nothing uploaded</CanvasFootnote>
       </div>
 
       {/* ── Controls: this tool has no settings, so the rail is
@@ -66,7 +66,7 @@ export function WordCounterUI() {
             onPrimary={handleCopy}
             primaryDisabled={!input}
             onReset={() => setInput("")}
-            resetLabel="CLEAR"
+            resetLabel="Start over"
           />
         }
       >
@@ -85,7 +85,7 @@ export function WordCounterUI() {
                 key={stat.label}
                 className="flex items-baseline justify-between gap-3 rounded-md border border-border bg-bg-secondary px-3 py-2.5"
               >
-                <p className="font-body text-[11.5px] leading-none text-text-muted">
+                <p className="font-body text-[12.5px] leading-none text-text-muted">
                   {stat.label}
                 </p>
                 <p className="text-2xl font-medium text-text-primary font-mono leading-none">
@@ -94,7 +94,7 @@ export function WordCounterUI() {
               </div>
             ))}
           </div>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Reading time assumes 225 words per minute.
           </span>
         </ToolAsideSection>

@@ -16,7 +16,7 @@ import {
 } from "@/components/tools/ToolCanvas";
 import { rewriteJson } from "@/lib/tools/json-format";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
-import { CutNote, cutPreview, ResultActions, useOpenTextFile } from "@/components/tools/OpenTextFile";
+import { CutNote, cutPreview, ResultActions, useOpenTextFile, TextInput } from "@/components/tools/OpenTextFile";
 import { ToolProgress } from "@/components/tools/ToolControls";
 import { useTextJob } from "@/hooks/useTextJob";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
@@ -117,10 +117,10 @@ export function JsonFormatterUI() {
             size={formatFileSize(new Blob([input]).size)}
             action={open.button}
           >
-            <textarea
+            <TextInput
               value={input}
               {...open.dropProps}
-              onChange={(e) => setInput(e.target.value)}
+              onValue={setInput}
               placeholder='{"name": "John", "age": 30}'
               aria-label="Input JSON"
               className={TEXT_PANE_BODY}
@@ -176,13 +176,13 @@ export function JsonFormatterUI() {
                   <span className="font-body text-xs leading-[1.4] font-medium text-error">
                     {error}
                   </span>
-                  <span className="font-body text-[11.5px] leading-[1.5] text-text-muted">
+                  <span className="font-body text-[12.5px] leading-[1.5] text-text-muted">
                     Everything up to the highlighted character parsed. Nothing
                     was rewritten — fix the source and the output returns.
                   </span>
                 </div>
                 {excerpt && (
-                  <pre className="m-0 overflow-auto font-mono text-[11.5px] leading-[1.8] whitespace-pre-wrap text-neutral-400">
+                  <pre className="m-0 overflow-auto font-mono text-[12.5px] leading-[1.8] whitespace-pre-wrap text-neutral-400">
                     {/* `<pre>`'s content model is phrasing content, so the
                         rows are spans made block, not divs. */}
                     {excerpt.map((l) => (
@@ -232,7 +232,7 @@ export function JsonFormatterUI() {
               { value: "minify" as const, label: "Minify" },
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Runs as you type. Errors report the exact line.
           </span>
         </ToolAsideSection>

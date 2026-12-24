@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type DragEvent } from "react";
+import { useRef, useState, type ComponentProps, type DragEvent } from "react";
 import { CanvasFootnote } from "@/components/tools/ToolCanvas";
 import { useCopied } from "@/hooks/useCopied";
 import { triggerDownload } from "@/lib/utils/download";
@@ -84,6 +84,40 @@ export function useOpenTextFile(
   return { button, dropProps, error };
 }
 
+/** Past this many characters a browser spends most of a second laying the box out. */
+const EDITABLE_LIMIT = 300_000;
+
+/**
+ * A text box that stays quick with a large file in it. Beyond the limit it shows
+ * the start of the text, read-only; the tool still works on the whole of it.
+ */
+export function TextInput({
+  value,
+  onValue,
+  ...props
+}: Omit<ComponentProps<"textarea">, "value" | "onChange" | "readOnly"> & {
+  value: string;
+  onValue: (value: string) => void;
+}) {
+  if (value.length <= EDITABLE_LIMIT) {
+    return <textarea {...props} value={value} onChange={(e) => onValue(e.target.value)} />;
+  }
+  return (
+    <>
+      <textarea {...props} value={cutPreview(value)} readOnly />
+      <p className="m-0 flex items-baseline justify-between gap-3 border-t border-border px-3.5 py-2.5 font-body text-[12.5px] leading-[1.5] text-text-muted">
+        <span>
+          Too long to edit here, so this is only the start. All {value.length.toLocaleString()}{" "}
+          characters are used.
+        </span>
+        <button type="button" onClick={() => onValue("")} className={PANE_ACTION}>
+          Clear
+        </button>
+      </p>
+    </>
+  );
+}
+
 /** Copy and Download, for the header of a result pane. */
 export function ResultActions({
   text,
@@ -117,8 +151,8 @@ export function CutNote({ shown, total }: { shown: number; total: number }) {
   if (shown >= total) return null;
   return (
     <CanvasFootnote>
-      SHOWING THE FIRST {shown.toLocaleString()} OF {total.toLocaleString()} CHARACTERS — COPY AND
-      DOWNLOAD CARRY ALL OF IT
+      Showing the first {shown.toLocaleString()} of {total.toLocaleString()} characters — copy and
+      download carry all of it
     </CanvasFootnote>
   );
 }

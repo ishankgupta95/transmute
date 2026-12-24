@@ -61,7 +61,7 @@ export type CompressVideoMode = "preset" | "target-size";
   `toolLimits["…"].practicalLimitNote` and asserts the registry actually
   carries a sentence for each slug it finds. A prop would satisfy the scan
   while quietly passing `undefined`, and the drop zone would print
-  "NO SIZE CAP" over a path that reads the whole file into one buffer.
+  "No size limit" over a path that reads the whole file into one buffer.
 */
 const PRACTICAL_LIMIT_NOTE: Record<CompressVideoMode, string | undefined> = {
   preset: toolLimits["compress-video"].practicalLimitNote,
@@ -425,7 +425,7 @@ export function CompressVideoUI({
               onLoadedMetadata={readSourceMeta}
               className={cn(STAGE_MEDIA, "bg-black")}
             />
-            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] text-accent-300">
+            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300">
               MP4
             </span>
           </CanvasStage>
@@ -563,7 +563,7 @@ export function CompressVideoUI({
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "COMPRESS ANOTHER" : "CANCEL"}
+                label="Start over"
               />
             )}
           </>
@@ -613,7 +613,7 @@ export function CompressVideoUI({
                 on the canvas afterwards, against the file that actually
                 exists.
               */}
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 A ceiling this aims at, not one it can promise. The bitrate is solved from your
                 clip&rsquo;s length, encoded once, and the finished file is then weighed against
                 the number above — whatever it says, the size you see after the run is the size
@@ -626,7 +626,7 @@ export function CompressVideoUI({
                 watchable video, BEFORE spending the encode.
               */}
               {targetValid && source.duration && (
-                <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                   {`${targetLabel} across ${formatClock(source.duration)} is about ${Math.round(
                     (targetMb * 1024 * 1024 * 8) / source.duration / 1000,
                   )} kbps for the whole file, audio included.`}{" "}
@@ -678,13 +678,13 @@ export function CompressVideoUI({
             ]}
           />
           {result && result.newSize >= file.size && (
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {targetMode
                 ? "Re-encoding did not make this clip any smaller — keep your original."
                 : "This clip was already smaller than the preset’s target — keep the original."}
             </span>
           )}
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Re-encoded with WebCodecs in this browser. You can switch tabs while it runs; just don’t close this one.
           </span>
         </ToolAsideSection>
@@ -713,16 +713,16 @@ export function targetOutcomeText(
 ): string {
   const achieved = formatFileSize(achievedBytes);
   if (outcome.met) {
-    return `UNDER THE ${targetLabel} CEILING — THIS FILE IS ${achieved}`;
+    return `Under the ${targetLabel} ceiling — this file is ${achieved}`;
   }
   if (outcome.atFloor) {
     // The duration is what makes this branch legible ("of course 40 minutes
     // doesn't fit"), but it comes off the preview's metadata and a
     // MediaRecorder WebM declares none. Say the rest rather than say nothing.
-    const span = durationSeconds ? `${formatClock(durationSeconds)} OF VIDEO` : "A CLIP THIS LONG";
-    return `COULD NOT REACH ${targetLabel} — ${span} WILL NOT FIT UNDER IT AT THE LOWEST BITRATE THIS TOOL WILL ENCODE (${Math.round(
+    const span = durationSeconds ? `${formatClock(durationSeconds)} of video` : "a clip this long";
+    return `Could not reach ${targetLabel} — ${span} will not fit under it at the lowest bitrate this tool will encode (${Math.round(
       outcome.videoBitrate / 1000,
-    )} KBPS), AND THE CLOSEST IT GOT IS ${achieved}`;
+    )} kbps), and the closest it got is ${achieved}`;
   }
   /*
     Deliberately NOT "the encoder spent more than it was given". An overshoot
@@ -730,9 +730,9 @@ export function targetOutcomeText(
     back for it, and blaming the encoder for that would be a guess dressed as
     a diagnosis. State what is certain: the budget, the outcome, the fix.
   */
-  return `MISSED THE ${targetLabel} CEILING — ${Math.round(
+  return `Missed the ${targetLabel} ceiling — ${Math.round(
     outcome.videoBitrate / 1000,
-  )} KBPS SHOULD HAVE FIT, BUT THE FINISHED FILE CAME BACK AT ${achieved}. RATE CONTROL IS NOT EXACT; A SMALLER TARGET WILL GET YOU UNDER IT.`;
+  )} kbps should have fit, but the finished file came back at ${achieved}. Rate control is not exact; a smaller target will get you under it.`;
 }
 
 /**
@@ -764,11 +764,11 @@ export function sourceCappedText(
   // lands on the floor instead — the number below is true in both.
   const kbps = Math.round(outcome.videoBitrate / 1000);
   if (achievedBytes >= sourceBytes) {
-    return `THIS CLIP ALREADY SPENDS LESS THAN ${targetLabel} ALLOWS, BUT ${kbps} KBPS IS THE LOWEST THIS TOOL ENCODES AND YOUR CLIP SPENDS LESS THAN THAT — SO THE RE-ENCODE CAME BACK AT ${formatFileSize(
+    return `This clip already spends less than ${targetLabel} allows, but ${kbps} kbps is the lowest this tool encodes and your clip spends less than that — so the re-encode came back at ${formatFileSize(
       achievedBytes,
-    )}, LARGER THAN THE ${formatFileSize(sourceBytes)} YOU STARTED WITH. KEEP YOUR ORIGINAL.`;
+    )}, larger than the ${formatFileSize(sourceBytes)} you started with. Keep your original.`;
   }
-  return `THIS CLIP ALREADY SPENDS LESS THAN ${targetLabel} ALLOWS, SO IT WAS ENCODED AT ${kbps} KBPS RATHER THAN THE HIGHER BITRATE ${targetLabel} WOULD HAVE PAID FOR — THIS TOOL DOES NOT INFLATE A FILE TO FILL A CEILING`;
+  return `This clip already spends less than ${targetLabel} allows, so it was encoded at ${kbps} kbps rather than the higher bitrate ${targetLabel} would have paid for — this tool does not inflate a file to fill a ceiling`;
 }
 
 /** `m:ss.d`, matching the doc's clip readouts. */

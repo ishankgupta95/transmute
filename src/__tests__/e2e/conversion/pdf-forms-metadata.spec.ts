@@ -990,7 +990,7 @@ test.describe("remove-metadata — real output", () => {
     // And the page's own re-read of the download says the same thing.
     await expect(
       surface(page).getByText(
-        "RE-READ FROM THE DOWNLOAD: NO /INFO ENTRIES AND NO XMP PACKETS LEFT",
+        "Re-read from the download: no /Info entries and no XMP packets left",
       ),
     ).toBeVisible({ timeout: 60_000 });
   });
@@ -1057,10 +1057,10 @@ test.describe("remove-metadata — real output", () => {
       list is the failure, and asserting the flat "no tags left" string instead
       would have made this test browser-specific rather than true.
     */
-    const reread = surface(page).getByText(/^RE-READ FROM THE DOWNLOAD WITH THE SAME READER:/);
+    const reread = surface(page).getByText(/^Re-read from the download with the same reader:/);
     await expect(reread).toBeVisible({ timeout: 60_000 });
     expect(await reread.textContent()).toMatch(
-      /^RE-READ FROM THE DOWNLOAD WITH THE SAME READER: (NO EXIF, GPS, IPTC, XMP OR COLOUR-PROFILE TAGS LEFT|\d+ TAGS? LEFT IN COLOUR PROFILE)$/,
+      /^Re-read from the download with the same reader: (no EXIF, GPS, IPTC, XMP or colour-profile tags left|\d+ tags? left in Colour profile)$/,
     );
 
     // The location warning went with the tags it was attached to.

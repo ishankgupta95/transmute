@@ -236,7 +236,7 @@ describe("ImageCropperUI — the crop box is reachable without a mouse", () => {
     await loadReady({ x: 10, y: 20, width: 400, height: 300 });
     expect(field("x")).toHaveValue(10);
 
-    fireEvent.click(screen.getByRole("button", { name: "CANCEL" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start over" }));
     fireEvent.click(screen.getByText("drop"));
     await screen.findByAltText("Crop preview");
 

@@ -183,7 +183,7 @@ export function WatermarkImageUI({ acceptFormats }: WatermarkImageUIProps) {
       <DropZone
         accept={acceptFormats}
         onFiles={handleFiles}
-        label="Upload an image to watermark"
+        label="Drop an image to watermark"
       />
     );
   }
@@ -218,7 +218,7 @@ export function WatermarkImageUI({ acceptFormats }: WatermarkImageUIProps) {
         </CanvasStage>
 
         <CanvasFootnote>
-          THE PREVIEW REDRAWS AS YOU TYPE — APPLY ENCODES THE FILE
+          The preview redraws as you type — Apply encodes the file
         </CanvasFootnote>
 
         <StatStrip
@@ -266,7 +266,7 @@ export function WatermarkImageUI({ acceptFormats }: WatermarkImageUIProps) {
             )}
             <ToolResetLink
               onClick={handleReset}
-              label={result ? "WATERMARK ANOTHER" : "CLEAR"}
+              label="Start over"
             />
           </>
         }
@@ -350,7 +350,7 @@ export function WatermarkImageUI({ acceptFormats }: WatermarkImageUIProps) {
           </ToolControl>
 
           <ToolControl>
-            <label className="flex items-center justify-between gap-3 font-body text-[12.5px] text-neutral-300">
+            <label className="flex items-center justify-between gap-3 font-body text-[13px] text-neutral-300">
               Colour
               <input
                 type="color"
@@ -386,7 +386,7 @@ export function WatermarkImageUI({ acceptFormats }: WatermarkImageUIProps) {
         </ToolControlGroup>
 
         <ToolAsideSection label="A WATERMARK IS NOT DRM">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {NOT_DRM_NOTE}
           </span>
         </ToolAsideSection>
@@ -406,7 +406,7 @@ export function WatermarkImageUI({ acceptFormats }: WatermarkImageUIProps) {
 
         <ToolAdvanced
           rows={[
-            ["Watermark", "DRAWN INTO THE PIXELS"],
+            ["Watermark", "Drawn into the pixels"],
             ["EXIF + GPS", "STRIPPED"],
             ["Transparency", needsOpaqueFill(format) ? "WHITE FILL" : "PRESERVED"],
           ]}

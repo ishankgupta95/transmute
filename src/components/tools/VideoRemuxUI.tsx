@@ -59,7 +59,7 @@ const TRANSCODE_CODEC_LABEL = "H.264";
  * prediction, and it must not be mistakable for the post-run claim below.
  */
 const COPY_PLAN_NOTE =
-  "NOTHING WILL BE RE-ENCODED — THE VIDEO AND AUDIO ARE COPIED ACROSS BIT FOR BIT, WHICH TAKES MILLISECONDS.";
+  "Nothing will be re-encoded — the video and audio are copied across bit for bit, which takes milliseconds.";
 
 /**
  * Said AFTER a run, and ONLY when `RemuxResult.streamCopied` is true.
@@ -68,10 +68,10 @@ const COPY_PLAN_NOTE =
  * re-encoded — the silent-success class this whole cluster exists to avoid.
  */
 const COPIED_RESULT_NOTE =
-  "NOTHING WAS RE-ENCODED — THE VIDEO AND AUDIO WERE COPIED ACROSS BIT FOR BIT.";
+  "Nothing was re-encoded — the video and audio were copied across bit for bit.";
 
 /** The other half of the same fact, for a run that really did re-encode. */
-const TRANSCODED_RESULT_NOTE = `THIS RUN RE-ENCODED THE VIDEO TO ${TRANSCODE_CODEC_LABEL} — THE PICTURE IN THE DOWNLOAD IS A NEW ENCODE, NOT YOUR ORIGINAL.`;
+const TRANSCODED_RESULT_NOTE = `This run re-encoded the video to ${TRANSCODE_CODEC_LABEL} — the picture in the download is a new encode, not your original.`;
 
 /**
  * ffprobe's `codec_name` is a short lowercase identifier; "hevc" is not what
@@ -132,7 +132,7 @@ export interface VideoRemuxUIProps {
   acceptFormats: string;
   /**
    * `Tool.maxSizeMB` — the cap `validateFFmpegInput` really enforces. Absent
-   * renders "NO SIZE CAP" in the zone, so it is only passed where a limit
+   * renders "No size limit" in the zone, so it is only passed where a limit
    * exists.
    */
   sizeCapMB?: number;
@@ -371,7 +371,7 @@ export function VideoRemuxUI({ target, acceptFormats, sizeCapMB }: VideoRemuxUIP
         {videoUrl && (
           <CanvasStage className={cn(STAGE_GROW, "flex items-center justify-center bg-black")}>
             <video src={videoUrl} controls className={cn(STAGE_MEDIA, "bg-black")} />
-            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] text-accent-300">
+            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300">
               {upper}
             </span>
           </CanvasStage>
@@ -466,7 +466,7 @@ export function VideoRemuxUI({ target, acceptFormats, sizeCapMB }: VideoRemuxUIP
               <ToolActions primaryLabel="Convert" onPrimary={handleRun} primaryDisabled={busy || blocked} />
             )}
             {status !== "processing" && (
-              <ToolResetLink onClick={handleReset} label={result ? "CONVERT ANOTHER" : "CHANGE FILE"} />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             )}
           </>
         }
@@ -485,7 +485,7 @@ export function VideoRemuxUI({ target, acceptFormats, sizeCapMB }: VideoRemuxUIP
                   { value: "yes", label: `Re-encode to ${TRANSCODE_CODEC_LABEL}` },
                 ]}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 {allowTranscode
                   ? estimateHint(transcodePlan.estimateSeconds)
                   : "Leave this alone and nothing runs. Your file is not touched either way — the original stays exactly as it is on your disk."}
@@ -513,20 +513,20 @@ export function VideoRemuxUI({ target, acceptFormats, sizeCapMB }: VideoRemuxUIP
         {/* The engine's own account of the plan, in its own words. */}
         {plan && (
           <ToolAsideSection label="WHAT THIS FILE NEEDS">
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {plan.reason}
             </span>
           </ToolAsideSection>
         )}
 
         <ToolAsideSection label="WHAT THIS DOES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             A container is the wrapper around the video and audio already in your file. Changing it
             copies those streams into a new wrapper without decoding them, so the picture and the
             sound in the download are the same bytes that went in, and the run takes milliseconds
             rather than minutes.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             That only works when {upper} can carry what is inside your file. When it cannot — an
             iPhone recording in H.265 is the common case — this page says so and asks before
             re-encoding anything. It will not quietly hand you a {upper} that still refuses to

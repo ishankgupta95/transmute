@@ -5,6 +5,7 @@ import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import JSZip from "jszip";
 import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { encodeIcoAsync } from "@/lib/tools/ico-encode";
 import { canvasToBlob, loadImage } from "@/lib/tools/canvas-utils";
 import { iconCanvas } from "@/lib/tools/image-draw";
@@ -63,6 +64,7 @@ const WEB_MANIFEST = JSON.stringify(
 const ASSET_COUNT = FAVICON_SIZES.length + 2;
 
 export function FaviconGeneratorUI({ acceptFormats }: { acceptFormats: string }) {
+  const latest = useLatestRun();
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<{ blob: Blob } | null>(null);
   const [htmlSnippet, setHtmlSnippet] = useState("");
@@ -85,6 +87,7 @@ export function FaviconGeneratorUI({ acceptFormats }: { acceptFormats: string })
 
   const handleGenerate = useCallback(async () => {
     if (!file) return;
+    const isCurrent = latest.start();
     setIsProcessing(true);
     setError(null);
 
@@ -102,6 +105,7 @@ export function FaviconGeneratorUI({ acceptFormats }: { acceptFormats: string })
       zip.file("site.webmanifest", WEB_MANIFEST);
 
       const zipBlob = await zip.generateAsync({ type: "blob" });
+      if (!isCurrent()) return;
       setResult({ blob: zipBlob });
 
       setHtmlSnippet(
@@ -112,21 +116,24 @@ export function FaviconGeneratorUI({ acceptFormats }: { acceptFormats: string })
 <link rel="manifest" href="/site.webmanifest" />`,
       );
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Generation failed");
     }
     setIsProcessing(false);
-  }, [file]);
+  }, [file, latest]);
 
   const handleCopySnippet = useCallback(() => {
     void copy(htmlSnippet);
   }, [copy, htmlSnippet]);
 
   const handleReset = useCallback(() => {
+    latest.cancel();
+    setIsProcessing(false);
     setFile(null);
     setResult(null);
     setError(null);
     setHtmlSnippet("");
-  }, []);
+  }, [latest]);
 
   if (!file) {
     return <DropZone accept={acceptFormats} onFiles={handleFiles} />;
@@ -165,7 +172,7 @@ export function FaviconGeneratorUI({ acceptFormats }: { acceptFormats: string })
               <button
                 type="button"
                 onClick={handleCopySnippet}
-                className="h-6 cursor-pointer rounded-[6px] border border-border px-[9px] font-body text-[11px] leading-none font-medium text-accent transition-colors hover:border-accent/40 hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="h-6 cursor-pointer rounded-[6px] border border-border px-[9px] font-body text-[12px] leading-none font-medium text-accent transition-colors hover:border-accent/40 hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 {copied ? "Copied!" : "Copy"}
               </button>
@@ -201,7 +208,7 @@ export function FaviconGeneratorUI({ acceptFormats }: { acceptFormats: string })
             )}
             <ToolResetLink
               onClick={handleReset}
-              label={result ? "GENERATE FOR ANOTHER" : "CANCEL"}
+              label="Start over"
             />
           </>
         }
@@ -214,7 +221,7 @@ export function FaviconGeneratorUI({ acceptFormats }: { acceptFormats: string })
               ["Files", String(ASSET_COUNT)],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Every size is drawn from your original, fitted inside a square with transparent
             padding — start from a square image at 512px or larger for edge-to-edge icons.
           </span>

@@ -8,6 +8,7 @@ import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
 import { WarningMessage } from "@/components/tools/WarningMessage";
 import { OutputFormatPicker } from "@/components/tools/OutputFormatPicker";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { cropImage } from "@/lib/tools/image-crop";
 import type { CropResult } from "@/lib/tools/image-crop";
 import type { EditOutputFormat } from "@/lib/workers/image-protocol";
@@ -79,6 +80,7 @@ interface ImageCropperUIProps {
 }
 
 export function ImageCropperUI({ acceptFormats }: ImageCropperUIProps) {
+  const latest = useLatestRun();
   const [file, setFile] = useState<File | null>(null);
   const [aspect, setAspect] = useState("Free");
   const [rotation, setRotation] = useState(0);
@@ -190,6 +192,7 @@ export function ImageCropperUI({ acceptFormats }: ImageCropperUIProps) {
 
   const handleCrop = useCallback(async () => {
     if (!file || !cropperRef.current) return;
+    const isCurrent = latest.start();
     setIsProcessing(true);
     setError(null);
 
@@ -200,21 +203,25 @@ export function ImageCropperUI({ acceptFormats }: ImageCropperUIProps) {
       const croppedCanvas = cropperRef.current.getCroppedCanvas();
       if (!croppedCanvas) throw new Error("Could not read the cropped region");
       const output = await cropImage(croppedCanvas, file, { format, quality });
+      if (!isCurrent()) return;
       setResult(output);
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Crop failed");
     }
     setIsProcessing(false);
-  }, [file, format, quality]);
+  }, [file, format, quality, latest]);
 
   const handleReset = useCallback(() => {
+    latest.cancel();
+    setIsProcessing(false);
     setFile(null);
     setResult(null);
     setError(null);
     setRotation(0);
     setAspect("Free");
     setBox(null);
-  }, []);
+  }, [latest]);
 
   if (!file) {
     return <DropZone accept={acceptFormats} onFiles={handleFiles} />;
@@ -304,7 +311,7 @@ export function ImageCropperUI({ acceptFormats }: ImageCropperUIProps) {
                 fileName={result.fileName}
                 className="w-full justify-center"
               />
-              <ToolResetLink onClick={handleReset} label="CROP ANOTHER" />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             </>
           ) : (
             <>
@@ -319,7 +326,7 @@ export function ImageCropperUI({ acceptFormats }: ImageCropperUIProps) {
                 onPrimary={handleCrop}
                 primaryDisabled={isProcessing}
                 onReset={handleReset}
-                resetLabel="CANCEL"
+                resetLabel="Start over"
               />
             </>
           )
@@ -346,7 +353,7 @@ export function ImageCropperUI({ acceptFormats }: ImageCropperUIProps) {
               <div className="grid grid-cols-2 gap-2">
                 {BOX_FIELDS.map(([key, fieldLabel]) => (
                   <label key={key} className="flex min-w-0 flex-col gap-1">
-                    <span className="font-body text-[11px] text-text-muted">{fieldLabel}</span>
+                    <span className="font-body text-[12px] text-text-muted">{fieldLabel}</span>
                     <input
                       type="number"
                       min={0}
@@ -364,7 +371,7 @@ export function ImageCropperUI({ acceptFormats }: ImageCropperUIProps) {
                   </label>
                 ))}
               </div>
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 Measured in the image&apos;s own pixels from its top-left corner. Drag the handles
                 on the canvas, or type here — the arrow keys nudge a field by one pixel.
               </span>

@@ -231,7 +231,7 @@ describe("ExtractArchiveUI — the selection is frozen for the length of a run",
     expect(screen.queryByText("Download selected files")).toBeNull();
 
     finish(resultOf(2, 200));
-    await waitFor(() => expect(screen.getByText(/BUNDLED INTO ONE ZIP/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/bundled into one ZIP/)).toBeTruthy());
 
     // Live again once the run is over.
     fireEvent.click(screen.getByText("None"));
@@ -246,8 +246,8 @@ describe("ExtractArchiveUI — the completion footnote", () => {
 
     fireEvent.click(screen.getByText("Download 3 files"));
 
-    const footnote = await screen.findByText(/WROTE 3/);
-    expect(footnote.textContent).toMatch(/WROTE 3 FILES/);
+    const footnote = await screen.findByText(/Wrote 3/);
+    expect(footnote.textContent).toMatch(/WROTE 3 FILES/i);
     expect(footnote.textContent).not.toMatch(/FILEs/);
   });
 
@@ -257,8 +257,8 @@ describe("ExtractArchiveUI — the completion footnote", () => {
 
     fireEvent.click(screen.getByText("Download 1 file"));
 
-    const footnote = await screen.findByText(/WROTE 1/);
-    expect(footnote.textContent).toMatch(/WROTE 1 FILE ·/);
-    expect(footnote.textContent).toMatch(/AS A SINGLE FILE/);
+    const footnote = await screen.findByText(/Wrote 1/);
+    expect(footnote.textContent).toMatch(/WROTE 1 FILE ·/i);
+    expect(footnote.textContent).toMatch(/as a single file/);
   });
 });

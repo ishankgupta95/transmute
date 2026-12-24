@@ -181,7 +181,7 @@ describe("SubtitleConverterUI", () => {
     render(<SubtitleConverterUI />);
     fireEvent.click(screen.getByText("drop"));
 
-    fireEvent.click(screen.getByText("CHANGE FILE"));
+    fireEvent.click(screen.getByText("Start over"));
     (globalThis as { __nextFile?: File }).__nextFile = makeFile(
       new TextEncoder().encode(SRT),
       "fresh.srt",

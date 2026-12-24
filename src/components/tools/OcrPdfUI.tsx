@@ -199,11 +199,11 @@ export function OcrPdfUI() {
           read it. The error is real and it is unobservable.
         */}
         <CanvasFootnote>
-          THE PAGE IMAGE IS UNCHANGED — THE TEXT IS AN INVISIBLE LAYER OVER IT, NOT A RETYPED
-          DOCUMENT
+          The page image is unchanged — the text is an invisible layer over it, not a retyped
+          document
         </CanvasFootnote>
         <CanvasFootnote>
-          THE SEARCHABLE TEXT IS AN OCR GUESS — WHAT YOU SEE IS RIGHT, WHAT YOU COPY MAY NOT BE
+          The searchable text is an OCR guess — what you see is right, what you copy may not be
         </CanvasFootnote>
 
         <p className="m-0 font-body text-xs leading-[1.6] text-text-muted">
@@ -239,7 +239,7 @@ export function OcrPdfUI() {
                 <ToolActions primaryLabel="Try again" onPrimary={() => void handleFiles([file])} />
               )
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -262,14 +262,14 @@ export function OcrPdfUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="LANGUAGE">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             English, using the Latin alphabet. Other languages each need their own model file, and
             only the English one is served here.
           </span>
         </ToolAsideSection>
 
         <ToolAsideSection label="THE ENGINE">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Tesseract, compiled to WebAssembly — 4.9 MB, fetched from this site the first time you
             read a document and never before. The same engine Image to Text uses, so if you have
             already used that one this costs nothing. The PDF is not uploaded: the engine comes to
@@ -278,7 +278,7 @@ export function OcrPdfUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT YOU GET">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The same PDF, with invisible text laid over each page so it can be searched, selected
             and copied. Reading order runs down the page, so columns come out one after another,
             and a table loses its rows and columns. The file grows a little. Nothing is removed —

@@ -107,7 +107,7 @@ test.describe("video container tools — real output", () => {
     // And the tool has to be saying so. Binding the two together is the point:
     // either claim on its own can be true while the pair is a lie.
     const surface = page.locator("[data-tool-surface]");
-    await expect(surface).toContainText("NOTHING WAS RE-ENCODED");
+    await expect(surface).toContainText(/nothing was re-encoded/i);
     expect(await toolError(page)).toBeNull();
   });
 
@@ -134,7 +134,7 @@ test.describe("video container tools — real output", () => {
       expect(name).toBe("sample-video.mp4");
       assertMp4(bytes, { video: true, audio: true });
       expectVideoStreamCopied(original.buffer, bytes, `the ${source.label} rewrap`);
-      await expect(page.locator("[data-tool-surface]")).toContainText("NOTHING WAS RE-ENCODED");
+      await expect(page.locator("[data-tool-surface]")).toContainText(/nothing was re-encoded/i);
     });
   }
 
@@ -175,7 +175,7 @@ test.describe("video container tools — real output", () => {
 
     const audio = mkv.tracks.find((t) => t.trackType === 2);
     expect(audio?.codecId, "the audio track should have come across too").toBe("A_AAC");
-    await expect(page.locator("[data-tool-surface]")).toContainText("NOTHING WAS RE-ENCODED");
+    await expect(page.locator("[data-tool-surface]")).toContainText(/nothing was re-encoded/i);
   });
 
   test("removing the audio leaves the picture bit for bit", async ({ page }) => {
@@ -203,7 +203,7 @@ test.describe("video container tools — real output", () => {
       .sampleSizes.reduce((a, b) => a + b, 0);
     expect(parseIsoBmff(bytes).mdatBytes).toBe(videoBytes);
 
-    await expect(page.locator("[data-tool-surface]")).toContainText("WAS NOT RE-ENCODED");
+    await expect(page.locator("[data-tool-surface]")).toContainText("was not re-encoded");
   });
 
   test("rotating rewrites the display flag and leaves every frame alone", async ({ page }) => {
@@ -247,7 +247,7 @@ test.describe("video container tools — real output", () => {
     expectVideoStreamCopied(source.buffer, bytes, "the rotated file");
     expect(parseIsoBmff(bytes).mdatBytes).toBe(parseIsoBmff(source.buffer).mdatBytes);
 
-    await expect(page.locator("[data-tool-surface]")).toContainText("NOT ONE PIXEL WAS TOUCHED");
+    await expect(page.locator("[data-tool-surface]")).toContainText(/not one pixel was touched/i);
 
     /*
       What the user sees. A display matrix is only worth anything if players
@@ -352,7 +352,7 @@ test.describe("video container tools — real output", () => {
 
     // …and the tool has to own it. The lossless sentence must be nowhere on the
     // page after a run that decoded and re-encoded every frame.
-    await expect(surface).toContainText("THIS RUN RE-ENCODED THE VIDEO TO H.264");
-    await expect(surface).not.toContainText("NOTHING WAS RE-ENCODED");
+    await expect(surface).toContainText("This run re-encoded the video to H.264");
+    await expect(surface).not.toContainText(/nothing was re-encoded/i);
   });
 });

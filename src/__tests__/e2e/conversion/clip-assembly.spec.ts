@@ -157,7 +157,7 @@ test.describe("cutting a clip into parts, and joining parts into a clip", () => 
     // about what the parts are.
     await expect(surface).toContainText("WHY THE PARTS ARE NOT EXACT");
     await expect(surface).toContainText("a copy can only cut at a keyframe");
-    await expect(surface).toContainText("NOT ONE FRAME WAS RE-ENCODED");
+    await expect(surface).toContainText(/not one frame was re-encoded/i);
 
     // And the second part carries the rest of the clip, so nothing was lost.
     const second = await zipEntry(bytes, "sample-video-part-02.mp4");
@@ -274,8 +274,8 @@ test.describe("cutting a clip into parts, and joining parts into a clip", () => 
       `the join must carry both clips' frames (${src.sampleSizes.length} each)`,
     ).toBeGreaterThan(src.sampleSizes.length * 1.8);
 
-    await expect(surface).toContainText("NOT ONE FRAME WAS RE-ENCODED");
-    await expect(surface).toContainText("COPIED ACROSS BYTE FOR BYTE");
+    await expect(surface).toContainText(/not one frame was re-encoded/i);
+    await expect(surface).toContainText(/copied across byte for byte/i);
 
     // Content: the first clip, then the second clip from ITS start. Both are
     // the same frames, so a join that dropped, repeated or reordered the second

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import {
   addPageNumbers,
   loadPdfjsDocument,
@@ -37,15 +38,16 @@ const FIELD_CLASS =
 
 /** The six anchors pdf-engine understands, in visual grid order. */
 const POSITIONS = [
-  { value: "top-left" as const, label: "TL" },
-  { value: "top-center" as const, label: "TC" },
-  { value: "top-right" as const, label: "TR" },
-  { value: "bottom-left" as const, label: "BL" },
-  { value: "bottom-center" as const, label: "BC" },
-  { value: "bottom-right" as const, label: "BR" },
+  { value: "top-left" as const, label: "Top left" },
+  { value: "top-center" as const, label: "Top centre" },
+  { value: "top-right" as const, label: "Top right" },
+  { value: "bottom-left" as const, label: "Bottom left" },
+  { value: "bottom-center" as const, label: "Bottom centre" },
+  { value: "bottom-right" as const, label: "Bottom right" },
 ];
 
 export function AddPageNumbersUI() {
+  const latest = useLatestRun();
   const [file, setFile] = useState<File | null>(null);
   const [position, setPosition] = useState<PageNumberPosition>("bottom-center");
   const [startNumber, setStartNumber] = useState(1);
@@ -62,6 +64,7 @@ export function AddPageNumbersUI() {
   const [elapsed, setElapsed] = useState<string | null>(null);
 
   const handleFiles = useCallback((files: File[]) => {
+    latest.cancel();
     const f = files[0];
     if (!f) return;
     setFile(f);
@@ -70,7 +73,7 @@ export function AddPageNumbersUI() {
     setError(null);
     setPagePreview(null);
     setPageCount(0);
-  }, []);
+  }, [latest]);
 
   /*
     Show the user's actual first page, not a drawn mock. The whole point of
@@ -105,13 +108,15 @@ export function AddPageNumbersUI() {
     while the preview shows the new one, with no way to re-run.
   */
   const invalidate = useCallback(() => {
+    latest.cancel();
     setResult(null);
     setElapsed(null);
-    setStatus((s) => (s === "done" ? "idle" : s));
-  }, []);
+    setStatus("idle");
+  }, [latest]);
 
   const handleProcess = useCallback(async () => {
     if (!file) return;
+    const isCurrent = latest.start();
     setStatus("processing");
     setError(null);
     setElapsed(null);
@@ -119,6 +124,7 @@ export function AddPageNumbersUI() {
     try {
       const buf = await file.arrayBuffer();
       const bytes = await addPageNumbers(buf, position, startNumber);
+      if (!isCurrent()) return;
       setResult(new Blob([bytes as BlobPart], { type: "application/pdf" }));
       // A tiny PDF finishes in tens of milliseconds; "Done in 0.0 s" reads
       // like a stopwatch that never started. Sub-second runs report ms.
@@ -126,12 +132,14 @@ export function AddPageNumbersUI() {
       setElapsed(ms < 950 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
       setStatus("done");
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Failed to add page numbers");
       setStatus("error");
     }
-  }, [file, position, startNumber]);
+  }, [file, position, startNumber, latest]);
 
   const handleReset = useCallback(() => {
+    latest.cancel();
     setFile(null);
     setResult(null);
     setElapsed(null);
@@ -139,7 +147,7 @@ export function AddPageNumbersUI() {
     setError(null);
     setPagePreview(null);
     setPageCount(0);
-  }, []);
+  }, [latest]);
 
   if (!file) return <DropZone accept=".pdf" onFiles={handleFiles} />;
 
@@ -192,7 +200,7 @@ export function AddPageNumbersUI() {
             {POSITIONS.map(({ value: pos }) => (
               <span
                 key={pos}
-                className={`absolute rounded-sm bg-white/70 px-1.5 font-mono text-[11px] leading-none ${
+                className={`absolute rounded-sm bg-white/70 px-1.5 font-mono text-[12px] leading-none ${
                   pos === position ? "font-medium text-[#2b2741]" : "text-[#75798c] opacity-25"
                 } ${pos.startsWith("top") ? "top-2" : "bottom-2"} ${
                   pos.endsWith("left")
@@ -210,8 +218,8 @@ export function AddPageNumbersUI() {
 
         <CanvasFootnote>
           {pagePreview
-            ? "YOUR FIRST PAGE · NUMBER SHOWN AT ITS CHOSEN CORNER · EVERY PAGE GETS ONE"
-            : "NUMBER SHOWN AT ITS CHOSEN CORNER · EVERY PAGE GETS ONE"}
+            ? "Your first page · number shown at its chosen corner · every page gets one"
+            : "Number shown at its chosen corner · every page gets one"}
         </CanvasFootnote>
 
         {error && <ErrorMessage message={error} />}
@@ -237,7 +245,7 @@ export function AddPageNumbersUI() {
                 primaryDisabled={status === "processing"}
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -258,7 +266,7 @@ export function AddPageNumbersUI() {
                   className={chipClass(
                     position === value,
                     cn(
-                      "rounded-[6px] px-1 py-[7px] text-[11.5px]",
+                      "rounded-[6px] px-1 py-[7px] text-[12.5px]",
                       position !== value && "text-text-muted",
                     ),
                   )}

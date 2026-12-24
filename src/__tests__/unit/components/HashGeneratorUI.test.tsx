@@ -175,7 +175,7 @@ describe("HashGeneratorUI", () => {
     It was called "says so when the whole-file read is refused, instead of
     showing nothing", and it pinned the error surfaced when `f.arrayBuffer()`
     rejected past the renderer's single-allocation wall — reproduced live with
-    a 2.2 GB ISO under a drop zone that said "NO SIZE CAP".
+    a 2.2 GB ISO under a drop zone that said "No size limit".
 
     THAT READ NO LONGER HAPPENS. The file is handed to the hasher as a Blob and
     the digests are computed off `blob.stream()`, so there is no whole-file
@@ -226,7 +226,7 @@ describe("HashGeneratorUI", () => {
     /*
       ⚠ THE REVERSE OF WHAT THIS ASSERTED UNTIL 2026-09-13. It required the zone
       to carry a note — because the File arm read the whole file into one
-      ArrayBuffer, so "NO SIZE CAP" was a claim the page could not keep. The
+      ArrayBuffer, so "No size limit" was a claim the page could not keep. The
       hash is streamed now, so there is no allocation to cap and the absolute
       claim is the honest one; a note here would be the false statement.
 

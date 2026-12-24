@@ -1,8 +1,7 @@
 /**
  * Workspace metadata — the rail entry (name, category, IN → OUT route,
- * engine, accepted formats) and archetype for every tool, plus the
- * per-archetype pipeline chips. Read by BOTH surfaces: the tool pages
- * (ToolPageLayout's pipeline strip / ENGINE / ACCEPTS lines) and the
+ * engine, accepted formats) and archetype for every tool. Read by BOTH surfaces: the tool pages
+ * (ToolPageLayout's spec panel) and the
  * /workspace shell.
  *
  * The seeded presets/controls/samples that used to live here retired with
@@ -473,8 +472,8 @@ const rawWorkspaceTools: WorkspaceTool[] = [
     wear "Parse, Transform" less comfortably than the rest — an archive is read
     and its members are inflated, which is a transform of bytes rather than of
     a document — and both build agents independently asked for an `archive`
-    archetype chipped "Read entries / Write files". That is a three-file change
-    (the union above, `pipelineByArchetype` below, and the hand-copied
+    archetype chipped "Read entries / Write files". That is a two-file change
+    (the union above and the hand-copied
     `ARCHETYPES` list in `workspace.test.ts`); this pass was scoped to add no
     archetype, so it is filed as a follow-up rather than shipped half-done.
   */
@@ -489,8 +488,8 @@ const rawWorkspaceTools: WorkspaceTool[] = [
 
 /**
  * The shipped table. `accept` is replaced by the label derived from the
- * registry wherever the tool takes files, so the ACCEPTS line, the pipeline
- * strip and the spec tile cannot state a format set the `<DropZone>` on the
+ * registry wherever the tool takes files, so the ACCEPTS line
+ * and the spec panel cannot state a format set the `<DropZone>` on the
  * same screen would reject (or omit one it takes).
  */
 export const workspaceTools: WorkspaceTool[] = rawWorkspaceTools.map((tool) => {
@@ -506,86 +505,3 @@ export function getWorkspaceTool(slug: string): WorkspaceTool | undefined {
   return bySlug.get(slug);
 }
 
-
-/**
- * Pipeline chips shown above the canvas, per archetype. Both surfaces read
- * these: the tool pages (ToolPageLayout) and the /workspace shell.
- *
- * A chip is a claim about what runs, so every chip here has to hold for EVERY
- * tool carrying that archetype — the honest denominator, not the most
- * interesting member. That rule retired a run of chips that lied:
- *  - "batch" advertised a "Resize" step; the one-way converters (heic-to-jpg,
- *    webp-to-jpg, png-to-jpg, …) decode and re-encode and never scale.
- *  - "audio" advertised "Trim", which mp3-to-wav, wav-to-mp3, m4a-to-mp3 and
- *    merge-audio never do. Decode → encode is what all five share.
- *  - "video" (video-trimmer alone) advertised "Encode", but video-trim.ts runs
- *    FFmpeg with `-c copy`: the clip is remuxed, never re-encoded.
- *  - "video" then advertised "Trim", which was true of its one member and of
- *    nothing else. The container tools, mute-video and rotate-video all joined
- *    the archetype in Wave 3 and none of them trims, so the honest denominator
- *    across all nine is the one step every single run performs: "Remux". (The
- *    container tools can also offer an explicit H.264 transcode when the source
- *    codec will not fit the target container — that is a second path the user
- *    has to choose, and the chips describe the default one every tool shares.)
- *  - "pdfpages" advertised "Extract"; rotate, page numbers and reorder write
- *    the same pages back out.
- *  - "icons" advertised "Resize ×7 / Zip", which is favicon-generator only —
- *    png-to-ico writes three sizes into one .ico and zips nothing.
- *  - "extract" advertised "Encode", true of mp4-to-mp3 and of the two WAV
- *    extractors but NOT of the `extract-audio` hub, which opens on `-c:a copy`
- *    and re-encodes only if you ask it to. By the same rule the container
- *    tools' chips follow — describe the default run every member shares — the
- *    only step all four perform is the demux.
- *  - "record" advertised "Trim"; ScreenRecorderUI records, pauses and stops,
- *    and has no trimming UI at all.
- *  - "color" advertised "Sample", true only of image-color-palette.
- *
- * Two tools moved archetype for the same reason rather than dragging a false
- * chip along: qr-code-generator (nothing is sampled — it generates, like the
- * other "gen" tools) and markdown-to-pdf (it parses Markdown and transforms it
- * into a print document; the browser's print dialog writes the PDF, so the
- * document-level "Write PDF" step is not the tool's).
- */
-export const pipelineByArchetype: Record<Archetype, string[]> = {
-  "image": ["Process", "Rename"],
-  "batch": ["Decode", "Encode", "Rename"],
-  "pdfpages": ["Read pages", "Write"],
-  "pdfdocs": ["Read", "Write PDF"],
-  /*
-    extract-images-from-pdf, and only that tool. It could not borrow any of the
-    three archetypes that look close: "pdfpages" claims "Read pages" and this
-    walks the object graph precisely so it does NOT iterate pages (an image
-    drawn on forty pages must come out once); "pdfdocs" claims "Write PDF" and
-    the output is image files; "extract" claims "Demux", which is what the four
-    audio-extraction tools do to a media container and is not what reading an
-    XObject out of a PDF is.
-  */
-  "pdfimages": ["Read objects", "Write images"],
-  "video": ["Remux"],
-  "gif": ["Sample", "Quantise", "Encode"],
-  "extract": ["Demux"],
-  "transcode": ["Decode", "Encode", "Mux"],
-  "audio": ["Decode", "Encode"],
-  "text": ["Parse", "Transform"],
-  "gen": ["Generate"],
-  "icons": ["Resize", "Pack"],
-  "color": ["Pick", "Format"],
-  "data": ["Read tags"],
-  "record": ["Capture", "Record"],
-  /*
-    normalize-audio and remove-silence. Both decode inside FFmpeg, run one
-    `-af` filtergraph, and encode the result — so all three chips hold for both,
-    which is the honest-denominator rule this file is built on. The two Web
-    Audio effects (change-audio-volume, reverse-audio) deliberately do NOT take
-    this archetype: they build no filtergraph at all, and "Filter" would be a
-    chip about something that never runs.
-  */
-  "audiofilter": ["Decode", "Filter", "Encode"],
-  /*
-    video-to-images and video-thumbnail. Both decode the clip in the video
-    worker, take the frames asked for, and encode them on a canvas. "Sample" is
-    the same word `gif` uses for the same step; these two stop one short of it,
-    because neither quantises a palette.
-  */
-  "frames": ["Sample", "Encode"],
-};

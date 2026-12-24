@@ -70,7 +70,7 @@ const TABLE_OPTIONS = [
 
 const plural = (n: number, one: string, many = `${one}s`) => (n === 1 ? one : many);
 
-const RAIL_NOTE = "font-body text-[10.5px] leading-[1.5] text-text-muted";
+const RAIL_NOTE = "font-body text-[12px] leading-[1.5] text-text-muted";
 
 /** A rail section behind a summary row — `ToolAdvanced`'s shape in ToolAside.tsx. */
 function RailDrawer({
@@ -91,7 +91,7 @@ function RailDrawer({
         )}
       >
         <span className={cn(MONO_LABEL, "flex-none text-text-muted")}>{label}</span>
-        <span className="truncate font-mono text-[10px] leading-none text-text-muted opacity-60">
+        <span className="truncate font-mono text-[11px] leading-[1.4] text-text-muted opacity-60">
           {hint}
         </span>
         <span
@@ -534,11 +534,11 @@ export function DocxToMarkdownUI() {
 
             {markdown.length > PREVIEW_LIMIT && (
               <CanvasFootnote>
-                PREVIEWING THE FIRST{" "}
+                Previewing the first{" "}
                 {PREVIEW_LIMIT.toLocaleString()}{" "}
-                OF{" "}
+                of{" "}
                 {markdown.length.toLocaleString()}{" "}
-                CHARACTERS — COPY AND DOWNLOAD CARRY ALL OF THEM
+                characters — copy and download carry all of them
               </CanvasFootnote>
             )}
           </>
@@ -568,7 +568,7 @@ export function DocxToMarkdownUI() {
                     className="w-full justify-center"
                   />
                 ))}
-              <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             </>
           ) : undefined
         }

@@ -83,24 +83,24 @@ const SKIP_PHRASES: Record<PdfImageSkipReason, { one: string; many: string }> = 
   filter: { one: "IS NOT JPEG", many: "ARE NOT JPEG" },
   mask: { one: "CARRIES A TRANSPARENCY MASK", many: "CARRY A TRANSPARENCY MASK" },
   "decode-parms": {
-    one: "CARRIES DECODE PARAMETERS A RE-ENCODE WOULD INVALIDATE",
-    many: "CARRY DECODE PARAMETERS A RE-ENCODE WOULD INVALIDATE",
+    one: "carries decode parameters a re-encode would invalidate",
+    many: "carry decode parameters a re-encode would invalidate",
   },
   "decode-array": {
-    one: "CARRIES A CUSTOM DECODE ARRAY",
-    many: "CARRY A CUSTOM DECODE ARRAY",
+    one: "carries a custom decode array",
+    many: "carry a custom decode array",
   },
   "colour-space": {
-    one: "IS IN A COLOUR SPACE THIS TOOL WILL NOT GUESS AT",
-    many: "ARE IN COLOUR SPACES THIS TOOL WILL NOT GUESS AT",
+    one: "is in a colour space this tool will not guess at",
+    many: "are in colour spaces this tool will not guess at",
   },
   "bit-depth": {
-    one: "IS NOT 8 BITS PER CHANNEL",
-    many: "ARE NOT 8 BITS PER CHANNEL",
+    one: "is not 8 bits per channel",
+    many: "are not 8 bits per channel",
   },
   "no-smaller": {
-    one: "CAME BACK BIGGER RE-ENCODED, SO IT WAS KEPT AS IT WAS",
-    many: "CAME BACK BIGGER RE-ENCODED, SO THEY WERE KEPT AS THEY WERE",
+    one: "came back bigger re-encoded, so it was kept as it was",
+    many: "came back bigger re-encoded, so they were kept as they were",
   },
   undecodable: { one: "COULD NOT BE DECODED", many: "COULD NOT BE DECODED" },
 };
@@ -121,15 +121,15 @@ function skipPhrase(skip: PdfImageSkip): string {
  */
 function disclosureText(stats: PdfImageStats): string {
   if (stats.imagesFound === 0) {
-    return "THIS PDF HAS NO EMBEDDED IMAGES AT ALL, SO THERE WAS NOTHING HERE TO RE-ENCODE";
+    return "This PDF has no embedded images at all, so there was nothing here to re-encode";
   }
   const skippedTotal = stats.skipped.reduce((sum, s) => sum + s.count, 0);
   if (skippedTotal === 0) {
     return stats.imagesFound === 1
-      ? "THE ONE IMAGE IN THIS PDF WAS RE-ENCODED — NOTHING WAS LEFT OUT"
-      : `ALL ${stats.imagesFound} IMAGES WERE RE-ENCODED — NOTHING WAS LEFT OUT`;
+      ? "The one image in this PDF was re-encoded — nothing was left out"
+      : `All ${stats.imagesFound} images were re-encoded — nothing was left out`;
   }
-  const noun = stats.imagesFound === 1 ? "IMAGE WAS" : "IMAGES WERE";
+  const noun = stats.imagesFound === 1 ? "image was" : "images were";
   return `${skippedTotal} OF ${stats.imagesFound} ${noun} LEFT UNTOUCHED — ${stats.skipped
     .map(skipPhrase)
     .join(", ")}`;
@@ -351,7 +351,7 @@ export function RecompressPdfImagesUI() {
                   footnote saying nothing could be re-encoded. Name only the
                   size actually reached.
                 */
-                `COULD NOT REACH ${targetSizeKb} KB — THE CLOSEST THIS DOCUMENT GOT IS ${formatFileSize(output.size)}`
+                `Could not reach ${targetSizeKb} KB — the closest this document got is ${formatFileSize(output.size)}`
               : grew
                 ? /*
                     `output` is the ORIGINAL file here, because the never-grow
@@ -359,18 +359,18 @@ export function RecompressPdfImagesUI() {
                     this tool could produce" would credit the tool with the file
                     it was handed.
                   */
-                  `COULD NOT REACH ${targetSizeKb} KB — EVERY REBUILD CAME BACK NO SMALLER THAN YOUR ORIGINAL ${formatFileSize(output.size)}, SO THAT IS WHAT THE DOWNLOAD IS`
+                  `Could not reach ${targetSizeKb} KB — every rebuild came back no smaller than your original ${formatFileSize(output.size)}, so that is what the download is`
                 : /*
                     "UP TO" because the scale is applied per image through the
                     64-px floor: an image that would have fallen below it is
                     scaled less than this number. Quoting the factor flatly
                     would be false for exactly those images.
                   */
-                  `COULD NOT REACH ${targetSizeKb} KB — THE CLOSEST THIS TOOL COULD GET IS ${formatFileSize(
+                  `Could not reach ${targetSizeKb} KB — the closest this tool could get is ${formatFileSize(
                     output.size,
-                  )}, WITH IMAGES RE-ENCODED AT QUALITY ${Math.round(
+                  )}, with images re-encoded at quality ${Math.round(
                     stats.quality * 100,
-                  )}% AND SCALED DOWN BY UP TO ${100 - Math.round(stats.scale * 100)}%`}
+                  )}% and scaled down by up to ${100 - Math.round(stats.scale * 100)}%`}
           </CanvasFootnote>
         )}
 
@@ -382,10 +382,10 @@ export function RecompressPdfImagesUI() {
         {result && grew && (
           <CanvasFootnote>
             {noSmaller
-              ? "RE-ENCODING WON NOTHING HERE — THE REBUILT FILE IS EXACTLY THE SAME SIZE, SO THE DOWNLOAD IS YOUR ORIGINAL BYTES"
-              : `RE-ENCODING MADE THIS PDF LARGER (${formatFileSize(
+              ? "Re-encoding won nothing here — the rebuilt file is exactly the same size, so the download is your original bytes"
+              : `Re-encoding made this PDF larger (${formatFileSize(
                   result.blob.size,
-                )}) — YOUR ORIGINAL IS ALREADY SMALLER, SO THE DOWNLOAD HANDS BACK THE ORIGINAL BYTES`}
+                )}) — your original is already smaller, so the download hands back the original bytes`}
           </CanvasFootnote>
         )}
 
@@ -402,15 +402,15 @@ export function RecompressPdfImagesUI() {
         {stats && stats.imagesFound > 0 && stats.imagesRecompressed === 0 && (
           <CanvasFootnote>
             {grew
-              ? "NOTHING IN THIS PDF COULD BE RE-ENCODED, SO THIS TOOL HAD NO WAY TO SHRINK IT"
-              : "NOTHING IN THIS PDF COULD BE RE-ENCODED — WHAT WAS SAVED CAME FROM REPACKING THE FILE, NOT FROM THE IMAGES"}
+              ? "Nothing in this PDF could be re-encoded, so this tool had no way to shrink it"
+              : "Nothing in this PDF could be re-encoded — what was saved came from repacking the file, not from the images"}
           </CanvasFootnote>
         )}
 
         {!result && (
           <CanvasFootnote>
-            LOSSY AND IRREVERSIBLE — THE IMAGES IN THE DOWNLOAD ARE RE-ENCODED, NOT YOUR
-            ORIGINALS. KEEP THE SOURCE FILE.
+            Lossy and irreversible — the images in the download are re-encoded, not your
+            originals. Keep the source file.
           </CanvasFootnote>
         )}
       </div>
@@ -442,7 +442,7 @@ export function RecompressPdfImagesUI() {
                 onPrimary={handleRun}
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -466,7 +466,7 @@ export function RecompressPdfImagesUI() {
               { value: "target", label: "Target size" },
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {mode === "quality"
               ? "One pass at a fixed quality. Image dimensions are never changed."
               : "Quality is searched down towards the ceiling, then the images are scaled if quality alone cannot get there."}
@@ -489,7 +489,7 @@ export function RecompressPdfImagesUI() {
               />
               {/* The numbers come out of the shared preset table, so the hint
                   cannot describe a quality the engine is not given. */}
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 {`High re-encodes at ${Math.round(
                   PDF_IMAGE_QUALITY_PRESETS.high * 100,
                 )}% quality, Medium at ${Math.round(
@@ -531,7 +531,7 @@ export function RecompressPdfImagesUI() {
                   label: kb >= 1024 ? `${kb / 1024} MB` : `${kb} KB`,
                 }))}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 A ceiling, not a promise. Text and vector pages carry a floor this tool cannot
                 re-encode past, so if the smallest build is still over the ceiling you get that
                 build and a line saying how close it got.
@@ -552,12 +552,12 @@ export function RecompressPdfImagesUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT THIS DOES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Every JPEG inside the PDF is decoded and re-encoded at a lower quality, and that is
             lossy and <strong>irreversible</strong> — the detail thrown away is gone from the
             download, so keep your original.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Text, vector art and the page layout are not touched — only the image data changes,
             and every page comes out the same size and in the same order.
           </span>
@@ -568,13 +568,13 @@ export function RecompressPdfImagesUI() {
             canvas prints. This paragraph is the list that classifier actually
             implements, not a hopeful summary of it.
           */}
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Some images are left exactly as they arrived, and the canvas says how many and why.
             Skipped by design: anything that is not a plain JPEG (Flate/PNG-style images, JPEG
             2000, fax and JBIG2 scans), anything carrying a transparency mask, a custom decode
             array, a colour space other than RGB or greyscale, or more than 8 bits per channel.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             An image is only swapped in when its re-encode actually comes out smaller, so no
             picture in the file can grow. The document is also repacked on the way out, which is
             why a PDF whose images were all skipped can still come back slightly smaller.

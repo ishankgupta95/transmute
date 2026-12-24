@@ -420,7 +420,7 @@ describe("the image hub's section captions are true of the cards under them", ()
   );
 
   it("parses both sections out of the hub", () => {
-    expect(captions.map((c) => c.title)).toEqual(["Utilities", "Format converters"]);
+    expect(captions.map((c) => c.title)).toEqual(["Format converters", "Utilities"]);
   });
 
   it("the section really does hold tools that change the format", () => {

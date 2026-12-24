@@ -20,9 +20,8 @@ export default function WorkspacePage() {
           nothing at all on the route that hosts every tool. */}
       <h1 className="sr-only">Workspace — every Transmute tool in one shell</h1>
       {/*
-        The doc's shell is one screen tall — a 52px top bar, a `height:770px`
-        band whose three columns each scroll inside themselves, and a 30px
-        status bar that is therefore always visible. From `lg` up the caption
+        The doc's shell is one screen tall — a 52px top bar over a band whose
+        three columns each scroll inside themselves. From `lg` up the caption
         and the shell share a single viewport-height column so that holds
         here too; below `lg` the shell stacks and the page scrolls as before.
       */}
@@ -31,12 +30,12 @@ export default function WorkspacePage() {
             rule. Painting it `nocturne-chrome` above the top bar (which is
             the same mix) read as one double-height bar. */}
         <div className="flex flex-none flex-wrap items-baseline gap-3 px-4 py-3 md:px-11">
-          <span className="flex-none rounded-sm bg-nocturne-accent-900 px-2 py-[5px] font-nocturne-mono text-[10px] leading-none font-semibold tracking-[0.12em] text-nocturne-accent-300">
+          <span className="flex-none rounded-sm bg-nocturne-accent-900 px-2 py-[5px] font-nocturne-mono text-[11px] leading-none font-semibold tracking-[0.06em] text-nocturne-accent-300">
             EVERY TOOL
           </span>
           <span className="font-nocturne text-[13px] leading-[1.5] text-nocturne-neutral-500">
-            All {workspaceToolCount} tools from the registry, live in one shell — drop a
-            file and convert it right here. Pick any one in the rail — or filter by category.
+            All {workspaceToolCount} tools in one place. Pick one from the list, or filter by
+            category.
           </span>
         </div>
 

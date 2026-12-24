@@ -148,7 +148,7 @@ export function ChangeAudioVolumeUI() {
         accept=".mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.wma"
         practicalLimitNote={PRACTICAL_LIMIT_NOTE}
         onFiles={handleFiles}
-        label="Upload an audio file to change the volume of"
+        label="Drop an audio file to change the volume of"
       />
     );
   }
@@ -182,16 +182,16 @@ export function ChangeAudioVolumeUI() {
             */
             <Waveform peaks={peaks} startPct={0} endPct={100} />
           ) : waveState === "failed" ? (
-            <div className="flex h-full min-h-[170px] items-center justify-center px-3.5 text-center font-mono text-[10.5px] leading-none text-text-muted">
-              PREVIEW UNAVAILABLE — THE GAIN STILL RUNS
+            <div className="flex h-full min-h-[170px] items-center justify-center px-3.5 text-center font-mono text-[12px] leading-none text-text-muted">
+              Preview unavailable — the gain still runs
             </div>
           ) : (
             <WaveformSkeleton />
           )}
-          <span className="absolute bottom-2.5 left-3.5 font-mono text-[9.5px] leading-none text-text-muted">
+          <span className="absolute bottom-2 left-2 rounded-sm bg-[rgba(12,14,23,.72)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300">
             0:00
           </span>
-          <span className="absolute right-3.5 bottom-2.5 font-mono text-[9.5px] leading-none text-text-muted">
+          <span className="absolute right-2 bottom-2 rounded-sm bg-[rgba(12,14,23,.72)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300">
             {duration ? formatClock(duration) : "—"}
           </span>
         </CanvasStage>
@@ -251,7 +251,7 @@ export function ChangeAudioVolumeUI() {
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "ADJUST ANOTHER" : "START OVER"}
+                label="Start over"
               />
             )}
           </>
@@ -273,7 +273,7 @@ export function ChangeAudioVolumeUI() {
           {/* Why the button below is off, said where the control that turns it
               on lives. A disabled primary with no explanation is a dead end. */}
           {gainDb === 0 && (
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               At 0 dB the gain is exactly 1, so a run would decode your file and encode it again to
               produce the same audio at whatever the output format costs. Move the slider to turn
               Apply on.
@@ -301,7 +301,7 @@ export function ChangeAudioVolumeUI() {
                 disabled={status === "processing"}
                 options={BITRATE_OPTIONS.map((b) => ({ value: b, label: String(b) }))}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">kbps</span>
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">kbps</span>
             </ToolControl>
           )}
         </ToolControlGroup>
@@ -327,8 +327,8 @@ export function ChangeAudioVolumeUI() {
         */}
         <ToolAdvanced
           rows={[
-            ["Engine", format === "flac" ? "WEB AUDIO → FFMPEG FLAC" : "WEB AUDIO"],
-            ["Limiter", "NONE — CLIPPING REPORTED"],
+            ["Engine", format === "flac" ? "Web audio → FFmpeg FLAC" : "WEB AUDIO"],
+            ["Limiter", "None — clipping reported"],
             [
               "Channels & rate",
               detail
@@ -362,7 +362,7 @@ export function ChangeAudioVolumeUI() {
               ["Clipping", detail ? (detail.clipped ? "Yes" : "No") : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {detail && detail.foldedToStereo
               ? `MP3 holds two channels, so the ${detail.sourceChannels} channels were summed into stereo before encoding${detail.foldScale < 1 ? " and the sum was scaled down to fit — the warning above has the numbers, and that scaling is not part of the gain you set" : ""}. Peak out is the peak of the file you download. Export WAV or FLAC to get the gain exactly, with every channel intact.`
               : detail && detail.clipped
@@ -381,14 +381,14 @@ export function ChangeAudioVolumeUI() {
               ["Out", result ? formatFileSize(result.newSize) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Decoded, scaled and re-encoded in this tab — the audio never leaves your device. Tags
             and cover art do not survive the decode.
           </span>
           {/* Stated where the format is chosen, not only after a run has
               already spent the file on it. */}
           {format === "mp3" && (
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               MP3 carries at most two channels and 48 kHz. A surround source is summed into stereo
               and a source above 48 kHz is resampled down — both are reported when they happen, and
               WAV or FLAC keeps every channel at the source rate.
@@ -397,7 +397,7 @@ export function ChangeAudioVolumeUI() {
           {/* Two paths reach FFmpeg, and neither is obvious from the chips:
               `decodeAudioFile`'s fallback for containers the browser refuses,
               and the FLAC encoder, which the worker pool does not have. */}
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Your browser does the decoding where it can. A container it will not read — WMA
             everywhere, AAC and Ogg in some browsers — falls back to the FFmpeg engine, and so does
             FLAC output; that engine is only downloaded if one of those actually happens.

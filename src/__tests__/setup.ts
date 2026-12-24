@@ -15,7 +15,7 @@ import "@testing-library/jest-dom/vitest";
  * Since 2026-11-11 `hash-digest.ts` does buffer deliberately, but only at or
  * under `WEBCRYPTO_MAX_BYTES` (128 MiB), where `crypto.subtle` is 5.2x faster
  * and one allocation that size is unremarkable. The bound is what keeps the
- * tools' "NO SIZE CAP" claim true, and it is pinned in
+ * tools' "No size limit" claim true, and it is pinned in
  * `unit/data/size-claims.test.ts`. The streaming behaviour itself —
  * chunk-boundary correctness, and that an over-threshold file really reaches
  * the chunked path — is pinned in `unit/lib/hash-digest-streaming.test.ts`,

@@ -343,10 +343,18 @@ test.describe("image-to-base64", () => {
     return uri;
   }
 
+  /** The box shows only the start of a long result; Copy carries all of it. */
+  async function copied(page: Page): Promise<string> {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.getByRole("button", { name: "Copy", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Copied!" })).toBeVisible();
+    return page.evaluate(() => navigator.clipboard.readText());
+  }
+
   test("the data URI decodes back to the exact JPEG bytes, and draws the same picture", async ({ page }) => {
     const jpg = await SAMPLES.jpg();
-    const uri = await encode(page, jpg);
-    const value = await uri.inputValue();
+    await encode(page, jpg);
+    const value = await copied(page);
 
     expect(value.startsWith("data:image/jpeg;base64,")).toBe(true);
     const decoded = Buffer.from(value.slice(value.indexOf(",") + 1), "base64");
@@ -364,7 +372,7 @@ test.describe("image-to-base64", () => {
     const uri = page.getByLabel("Data URI output");
     await expect(uri).not.toHaveValue("", { timeout: 30_000 });
 
-    const value = await uri.inputValue();
+    const value = await copied(page);
     expect(value.startsWith("data:image/png;base64,")).toBe(true);
     const decoded = Buffer.from(value.slice(value.indexOf(",") + 1), "base64");
     expect(decoded.equals(pngAlpha.buffer)).toBe(true);
@@ -374,16 +382,16 @@ test.describe("image-to-base64", () => {
     );
 
     await page.getByRole("button", { name: "Raw Base64", exact: true }).click();
-    const raw = page.getByLabel("Raw Base64 output");
-    expect(await raw.inputValue(), "raw mode is the payload without the data: prefix").toBe(
+    await expect(page.getByLabel("Raw Base64 output")).not.toHaveValue(/^data:/);
+    expect(await copied(page), "raw mode is the payload without the data: prefix").toBe(
       pngAlpha.buffer.toString("base64"),
     );
   });
 
   test("an AVIF round-trips byte for byte under its own MIME type", async ({ page }) => {
     const avif = await sample("sample.avif", "image/avif");
-    const uri = await encode(page, avif);
-    const value = await uri.inputValue();
+    await encode(page, avif);
+    const value = await copied(page);
     expect(value.startsWith("data:image/avif;base64,")).toBe(true);
     expect(Buffer.from(value.slice(value.indexOf(",") + 1), "base64").equals(avif.buffer)).toBe(true);
   });

@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { getPageCount, splitPdf, splitPdfToPages } from "@/lib/tools/pdf-engine";
 import {
   ToolActions,
@@ -43,6 +44,8 @@ interface OutFile {
 }
 
 export function ExtractPdfPagesUI() {
+  const latest = useLatestRun();
+  const loads = useLatestRun();
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState(0);
   const [selectedPages, setSelectedPages] = useState<Set<number>>(new Set());
@@ -58,6 +61,8 @@ export function ExtractPdfPagesUI() {
   const handleFiles = useCallback(async (files: File[]) => {
     const f = files[0];
     if (!f) return;
+    latest.cancel();
+    const isCurrent = loads.start();
     setFile(f);
     setResults([]);
     setStatus("loading");
@@ -67,13 +72,15 @@ export function ExtractPdfPagesUI() {
     try {
       const buf = await f.arrayBuffer();
       const count = await getPageCount(buf);
+      if (!isCurrent()) return;
       setPageCount(count);
       setStatus("idle");
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Failed to load PDF");
       setStatus("error");
     }
-  }, []);
+  }, [latest, loads]);
 
   /*
     The RANGE field and the page deck are one control in two shapes, so every
@@ -82,6 +89,7 @@ export function ExtractPdfPagesUI() {
     `3,1,2` comes back as `1-3`).
   */
   const commitSelection = useCallback((pages: Set<number>) => {
+    latest.cancel();
     setSelectedPages(pages);
     setRangeInput(toPageRange([...pages].map((i) => i + 1)).replace("—", ""));
     // Single funnel for deck clicks, select-all/none and the RANGE field, so
@@ -90,20 +98,21 @@ export function ExtractPdfPagesUI() {
     // footer's ternary so the new selection can actually be run.
     setResults([]);
     setElapsed(null);
-    setStatus((s) => (s === "done" ? "idle" : s));
+    setStatus((s) => (s === "loading" ? s : "idle"));
     setError(null);
-  }, []);
+  }, [latest]);
 
   // The mode decides how many files come out, so it invalidates a finished run
   // exactly as hard as the selection does. Without this the footer would still
   // be offering the previous mode's download under the new mode's readout.
   const changeMode = useCallback((next: OutputMode) => {
+    latest.cancel();
     setMode(next);
     setResults([]);
     setElapsed(null);
-    setStatus((s) => (s === "done" ? "idle" : s));
+    setStatus((s) => (s === "loading" ? s : "idle"));
     setError(null);
-  }, []);
+  }, [latest]);
 
   const togglePage = useCallback(
     (idx: number) => {
@@ -163,6 +172,7 @@ export function ExtractPdfPagesUI() {
 
   const handleExtract = useCallback(async () => {
     if (!file || selectedPages.size === 0) return;
+    const isCurrent = latest.start();
     setStatus("processing");
     setError(null);
     setElapsed(null);
@@ -172,6 +182,7 @@ export function ExtractPdfPagesUI() {
       const indices = Array.from(selectedPages).sort((a, b) => a - b);
       if (mode === "single") {
         const bytes = await splitPdf(freshData, indices);
+        if (!isCurrent()) return;
         setResults([
           {
             blob: new Blob([bytes as BlobPart], { type: "application/pdf" }),
@@ -180,6 +191,7 @@ export function ExtractPdfPagesUI() {
         ]);
       } else {
         const docs = await splitPdfToPages(freshData, indices);
+        if (!isCurrent()) return;
         // Named by SOURCE page number, not by position in the batch — picking
         // pages 3 and 9 gives page-3.pdf and page-9.pdf, which is the only
         // naming that survives being unzipped next to the original.
@@ -196,10 +208,11 @@ export function ExtractPdfPagesUI() {
       setElapsed(ms < 950 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
       setStatus("done");
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Failed to extract pages");
       setStatus("error");
     }
-  }, [file, selectedPages, mode]);
+  }, [file, selectedPages, mode, latest]);
 
   const downloadAll = useCallback(() => {
     // One ZIP rather than N synchronous downloads — browsers throttle those
@@ -208,6 +221,8 @@ export function ExtractPdfPagesUI() {
   }, [results]);
 
   const handleReset = useCallback(() => {
+    latest.cancel();
+    loads.cancel();
     setFile(null);
     setPageCount(0);
     setSelectedPages(new Set());
@@ -216,7 +231,7 @@ export function ExtractPdfPagesUI() {
     setElapsed(null);
     setStatus("idle");
     setError(null);
-  }, []);
+  }, [latest, loads]);
 
   if (!file) return <DropZone accept=".pdf" onFiles={handleFiles} />;
 
@@ -227,7 +242,7 @@ export function ExtractPdfPagesUI() {
         <CanvasHeader
           file={file.name}
           meta={`${pageCount} PAGE${pageCount !== 1 ? "S" : ""} · ${formatFileSize(file.size)}`}
-          trailing={`${selectedCount} PAGES SELECTED`}
+          trailing={`${selectedCount} PAGE${selectedCount === 1 ? "" : "S"} SELECTED`}
         />
 
         <PdfPageDeck
@@ -256,8 +271,8 @@ export function ExtractPdfPagesUI() {
           split state.
         */}
         <CanvasFootnote>
-          PAGES ARE COPIED WHOLE — FONTS, IMAGES AND FORMATTING SURVIVE EXACTLY · BOOKMARKS AND
-          THE DOCUMENT OUTLINE ARE NOT CARRIED OVER
+          Pages are copied whole — fonts, images and formatting survive exactly · bookmarks and
+          the document outline are not carried over
         </CanvasFootnote>
 
         {error && <ErrorMessage message={error} />}
@@ -297,7 +312,7 @@ export function ExtractPdfPagesUI() {
                 primaryDisabled={selectedCount === 0 || status === "processing"}
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -331,7 +346,7 @@ export function ExtractPdfPagesUI() {
               { value: "per-page" as const, label: "One per page" },
             ]}
           />
-          <p className="m-0 font-body text-[11px] leading-[1.4] text-text-muted">
+          <p className="m-0 font-body text-[12px] leading-[1.4] text-text-muted">
             {mode === "single"
               ? "One PDF containing the selected pages, in page order."
               : selectedCount === 1

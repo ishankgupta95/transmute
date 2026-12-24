@@ -35,10 +35,10 @@ export function ToolRail({ tools, activeSlug, onPick }: ToolRailProps) {
       className="flex flex-none flex-col border-b border-nocturne-divider bg-nocturne-rail lg:w-[230px] lg:border-r lg:border-b-0"
     >
       <div className="flex items-baseline justify-between px-3 pt-3 pb-[9px]">
-        <span className="font-nocturne-mono text-[9.5px] leading-none font-medium tracking-[0.14em] text-nocturne-neutral-500">
+        <span className="font-nocturne-mono text-[11px] leading-none font-medium tracking-[0.06em] text-nocturne-neutral-500">
           TOOLS
         </span>
-        <span className="font-nocturne-mono text-[9.5px] leading-none text-nocturne-neutral-500">
+        <span className="font-nocturne-mono text-[11px] leading-none text-nocturne-neutral-500">
           {tools.length} SHOWN
         </span>
       </div>
@@ -86,7 +86,7 @@ export function ToolRail({ tools, activeSlug, onPick }: ToolRailProps) {
                     3.04:1 at 9px on every row. */}
                 <span
                   className={cn(
-                    "font-nocturne-mono text-[9px] leading-none tracking-[0.04em]",
+                    "font-nocturne-mono text-[11px] leading-none tracking-[0.04em]",
                     active ? "text-nocturne-accent-300" : "text-nocturne-neutral-400",
                   )}
                 >

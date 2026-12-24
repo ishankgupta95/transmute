@@ -43,7 +43,7 @@ const SCOPE_OPTIONS = [
   { value: "all" as const, label: "Every format" },
 ];
 
-const MUTED = "font-body text-[10.5px] leading-[1.5] text-text-muted";
+const MUTED = "font-body text-[12px] leading-[1.5] text-text-muted";
 
 /**
  * One decoded symbol.
@@ -75,16 +75,16 @@ function SymbolCard({
   return (
     <div className="flex flex-col gap-3 rounded-[10px] border border-neutral-800 bg-bg-primary p-4">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-mono text-[10px] leading-none text-text-muted">
+        <span className="font-mono text-[11px] leading-none text-text-muted">
           {String(symbol.index).padStart(2, "0")}
         </span>
-        <span className="font-mono text-[12.5px] leading-none font-medium text-accent-300">
+        <span className="font-mono text-[13px] leading-none font-medium text-accent-300">
           {symbol.format}
         </span>
-        <span className="font-body text-[12px] leading-none text-neutral-300">
+        <span className="font-body text-[12.5px] leading-none text-neutral-300">
           {symbol.payload.label}
         </span>
-        <span className="ml-auto font-mono text-[10px] leading-none text-text-muted">
+        <span className="ml-auto font-mono text-[11px] leading-none text-text-muted">
           {meta.join(" · ")}
         </span>
       </div>
@@ -322,7 +322,7 @@ export function QrCodeReaderUI() {
               {text !== "" && (
                 <DownloadButton blob={blob} fileName={downloadName} className="w-full justify-center" />
               )}
-              <ToolResetLink onClick={handleReset} label="CHANGE IMAGE" />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             </>
           ) : undefined
         }
@@ -350,7 +350,7 @@ export function QrCodeReaderUI() {
           */}
           {file && (
             <ToolControl label="IF IT WILL NOT READ">
-              <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+              <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
                 <input
                   type="checkbox"
                   checked={denoise}

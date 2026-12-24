@@ -3,9 +3,10 @@
 import { useCallback, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { WarningMessage } from "@/components/tools/WarningMessage";
-import { ToolAside, ToolAsideSection, ToolOutput } from "@/components/tools/ToolAside";
+import { ToolActions, ToolAside, ToolAsideSection, ToolOutput, ToolSlider } from "@/components/tools/ToolAside";
 import { CanvasFootnote, TEXT_PANE_BODY, TextPane, TextPanes } from "@/components/tools/ToolCanvas";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { useCopied } from "@/hooks/useCopied";
 import { cn } from "@/lib/utils/cn";
 import {
@@ -21,9 +22,11 @@ const PANE_FOCUS =
   "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 const FIELD =
-  "w-full rounded-[7px] border border-border bg-transparent px-2.5 py-2 font-mono text-[12.5px] text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "w-full rounded-[7px] border border-border bg-transparent px-2.5 py-2 font-mono text-[13px] text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export function BcryptGeneratorUI() {
+  const latest = useLatestRun();
+  const checks = useLatestRun();
   const [password, setPassword] = useState("");
   const [cost, setCost] = useState(DEFAULT_COST);
   const [result, setResult] = useState<BcryptHashResult | null>(null);
@@ -35,30 +38,44 @@ export function BcryptGeneratorUI() {
   const { copied, copy } = useCopied();
 
   const run = useCallback(async () => {
+    const isCurrent = latest.start();
     setError(null);
     setResult(null);
     setWorking(true);
     try {
       const { hashPassword } = await import("@/lib/tools/bcrypt");
-      setResult(await hashPassword(password, cost));
+      const hashed = await hashPassword(password, cost);
+      if (isCurrent()) setResult(hashed);
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Could not hash that");
     } finally {
-      setWorking(false);
+      if (isCurrent()) setWorking(false);
     }
-  }, [cost, password]);
+  }, [cost, password, latest]);
+
+  // A hash shown under a password it was not made from is worse than none.
+  const forget = () => {
+    latest.cancel();
+    checks.cancel();
+    setResult(null);
+    setOutcome(null);
+    setWorking(false);
+  };
 
   const check = useCallback(async () => {
+    const isCurrent = checks.start();
     setOutcome(null);
     const { verifyPassword } = await import("@/lib/tools/bcrypt");
-    setOutcome(await verifyPassword(password, checkHash));
-  }, [checkHash, password]);
+    const verdict = await verifyPassword(password, checkHash);
+    if (isCurrent()) setOutcome(verdict);
+  }, [checkHash, password, checks]);
 
   return (
     <>
       <div className={CANVAS_COLUMN}>
         <div className="flex flex-col gap-2.5">
-          <label className="flex flex-col gap-1.5 font-body text-[12.5px] text-neutral-300">
+          <label className="flex flex-col gap-1.5 font-body text-[13px] text-neutral-300">
             Password
             {/*
               `type="text"`, deliberately. A password field would hide the one
@@ -70,21 +87,16 @@ export function BcryptGeneratorUI() {
             <input
               type="text"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                forget();
+              }}
               autoComplete="off"
               spellCheck={false}
               placeholder="correct horse battery staple"
               className={FIELD}
             />
           </label>
-
-          <button
-            onClick={() => void run()}
-            disabled={working || !password}
-            className="self-start rounded-[7px] border border-border px-3 py-2 font-mono text-[10px] tracking-[0.08em] text-accent transition-colors hover:text-accent-hover disabled:opacity-40"
-          >
-            {working ? "HASHING…" : "GENERATE HASH"}
-          </button>
         </div>
 
         {/*
@@ -127,33 +139,34 @@ export function BcryptGeneratorUI() {
 
         {result && (
           <CanvasFootnote>
-            {result.parts.version} VERSION · COST {result.parts.cost} · 22-CHAR SALT · TOOK{" "}
-            {Math.round(result.elapsedMs)} MS HERE
+            {result.parts.version} version · cost {result.parts.cost} · 22-char salt · took{" "}
+            {Math.round(result.elapsedMs)} ms here
           </CanvasFootnote>
         )}
 
         <CanvasFootnote>
-          THE SALT IS RANDOM, SO THE SAME PASSWORD HASHES DIFFERENTLY EVERY TIME — THAT IS THE
-          POINT, AND BOTH STILL VERIFY
+          The salt is random, so the same password hashes differently every time — that is the
+          point, and both still verify
         </CanvasFootnote>
 
         {error && <ErrorMessage message={error} />}
       </div>
 
-      <ToolAside>
+      <ToolAside
+        footer={
+          <ToolActions
+            primaryLabel={working ? "Hashing…" : "Generate hash"}
+            onPrimary={() => void run()}
+            primaryDisabled={working || !password}
+          />
+        }
+      >
         <ToolAsideSection label="WORK FACTOR">
-          <label className="flex flex-col gap-1.5 font-body text-[12.5px] text-neutral-300">
-            <span>Cost {cost}</span>
-            <input
-              type="range"
-              min={MIN_COST}
-              max={MAX_COST}
-              value={cost}
-              onChange={(e) => setCost(Number(e.target.value))}
-              className="accent-accent"
-            />
-          </label>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <ToolSlider label="Cost" display={String(cost)} min={MIN_COST} max={MAX_COST} value={cost} onChange={(next) => {
+              setCost(next);
+              forget();
+            }} />
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Each step DOUBLES the work — for you and for anyone attacking a stolen database. 10 is
             the common framework default, 12 the usual current advice. The ceiling here is{" "}
             {MAX_COST} because beyond it the tab freezes for long enough to look broken.
@@ -164,7 +177,11 @@ export function BcryptGeneratorUI() {
           <input
             type="text"
             value={checkHash}
-            onChange={(e) => setCheckHash(e.target.value)}
+            onChange={(e) => {
+              checks.cancel();
+              setCheckHash(e.target.value);
+              setOutcome(null);
+            }}
             autoComplete="off"
             spellCheck={false}
             placeholder="$2b$12$…"
@@ -174,7 +191,7 @@ export function BcryptGeneratorUI() {
           <button
             onClick={() => void check()}
             disabled={!password || !checkHash}
-            className="cursor-pointer self-start text-[12px] text-accent hover:text-accent-hover disabled:opacity-40"
+            className="cursor-pointer self-start text-[12.5px] text-accent hover:text-accent-hover disabled:opacity-40"
           >
             Check against the password above
           </button>
@@ -182,7 +199,7 @@ export function BcryptGeneratorUI() {
             <span
               role="status"
               className={cn(
-                "font-mono text-[10.5px] tracking-[0.06em]",
+                "font-mono text-[12px] tracking-[0.06em]",
                 outcome === "match" ? "text-accent-300" : "text-text-muted",
               )}
             >
@@ -206,7 +223,7 @@ export function BcryptGeneratorUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT YOU GET">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             A 60-character bcrypt hash carrying its own version, work factor and salt — which is
             why verifying needs nothing but the hash. Nothing you type is sent anywhere, which for
             a page you paste a password into is the whole point.

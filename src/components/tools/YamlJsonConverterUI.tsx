@@ -353,9 +353,9 @@ export function YamlJsonConverterUI() {
 
             {outputText.length > PREVIEW_LIMIT && (
               <CanvasFootnote>
-                PREVIEWING THE FIRST {PREVIEW_LIMIT.toLocaleString()} OF{" "}
-                {outputText.length.toLocaleString()} CHARACTERS — COPY AND DOWNLOAD CARRY ALL
-                OF IT
+                Previewing the first {PREVIEW_LIMIT.toLocaleString()} of{" "}
+                {outputText.length.toLocaleString()} characters — copy and download carry all
+                of it
               </CanvasFootnote>
             )}
           </>
@@ -370,7 +370,7 @@ export function YamlJsonConverterUI() {
             {outputText && (
               <DownloadButton blob={blob} fileName={fileName} className="w-full justify-center" />
             )}
-            {mode === "file" && file && <ToolResetLink onClick={handleReset} label="CHANGE FILE" />}
+            {mode === "file" && file && <ToolResetLink onClick={handleReset} label="Start over" />}
           </>
         }
       >
@@ -386,10 +386,10 @@ export function YamlJsonConverterUI() {
               ]}
             />
             {swapped && (
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 Swapped. The ACCEPTS line at the top of the page describes the direction this
                 URL opens on; the drop zone now takes{" "}
-                <code className="font-mono text-[10.5px] text-neutral-300">
+                <code className="font-mono text-[12px] text-neutral-300">
                   {toJson ? ".yaml, .yml" : ".json"}
                 </code>{" "}
                 instead.
@@ -433,7 +433,7 @@ export function YamlJsonConverterUI() {
                   { value: -1 as const, label: "Never wrap" },
                 ]}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 A long string past the limit is written as a folded block scalar, which reads
                 back as the same string. Pick{" "}
                 <span className="text-neutral-300">Never wrap</span> when a tool downstream
@@ -476,17 +476,17 @@ export function YamlJsonConverterUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT CHANGES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Comments do not survive in either direction. JSON has no comment syntax at all, and
             the YAML parser here throws them away as it reads, so there is nothing left to write
             back — the same is true of blank lines and of the order you wrote a flow mapping in.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {toJson
               ? "Anchors are expanded, timestamps become ISO strings, and non-string keys are quoted — each one is counted above and spelled out on the canvas when it happens. An anchor on a plain value has no anchor left to count in the output: it is written out again as the value. A cyclic anchor stops the conversion instead of throwing."
               : "This direction parses the JSON before it can write anything, and that parse is where long numbers, trailing zeroes and duplicate keys are lost. A literal is only called a respelling once it has been compared against the output digit for digit; anything that lost a digit is counted as a changed value instead. Every one of them is found in the raw text first and reported above, before you download."}
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Nothing is uploaded. The file is read, parsed and written in this tab.
           </span>
         </ToolAsideSection>

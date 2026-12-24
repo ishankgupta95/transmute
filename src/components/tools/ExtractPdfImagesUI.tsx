@@ -105,32 +105,32 @@ const MIN_SIDE_OPTIONS: { value: number; label: string }[] = [
  */
 const SKIP_PHRASES: Record<PdfExtractSkipReason, { one: string; many: string }> = {
   mask: {
-    one: "IS A TRANSPARENCY MASK, OR CARRIES ONE",
-    many: "ARE TRANSPARENCY MASKS, OR CARRY ONE",
+    one: "is a transparency mask, or carries one",
+    many: "are transparency masks, or carry one",
   },
   filter: {
-    one: "IS NEITHER A JPEG NOR A RAW PIXEL BITMAP",
-    many: "ARE NEITHER JPEGS NOR RAW PIXEL BITMAPS",
+    one: "is neither a JPEG nor a raw pixel bitmap",
+    many: "are neither JPEGs nor raw pixel bitmaps",
   },
   "decode-parms": {
-    one: "CARRIES FILTER PARAMETERS THIS TOOL WILL NOT SECOND-GUESS",
-    many: "CARRY FILTER PARAMETERS THIS TOOL WILL NOT SECOND-GUESS",
+    one: "carries filter parameters this tool will not second-guess",
+    many: "carry filter parameters this tool will not second-guess",
   },
   "decode-array": {
-    one: "CARRIES A CUSTOM DECODE ARRAY NO IMAGE FILE CAN HOLD",
-    many: "CARRY A CUSTOM DECODE ARRAY NO IMAGE FILE CAN HOLD",
+    one: "carries a custom decode array no image file can hold",
+    many: "carry a custom decode array no image file can hold",
   },
   "colour-space": {
-    one: "IS IN A COLOUR SPACE THIS TOOL WILL NOT GUESS AT",
-    many: "ARE IN COLOUR SPACES THIS TOOL WILL NOT GUESS AT",
+    one: "is in a colour space this tool will not guess at",
+    many: "are in colour spaces this tool will not guess at",
   },
   "bit-depth": {
-    one: "IS NOT 8 BITS PER CHANNEL",
-    many: "ARE NOT 8 BITS PER CHANNEL",
+    one: "is not 8 bits per channel",
+    many: "are not 8 bits per channel",
   },
   undecodable: {
-    one: "DID NOT HOLD THE IMAGE ITS DICTIONARY DESCRIBES",
-    many: "DID NOT HOLD THE IMAGES THEIR DICTIONARIES DESCRIBE",
+    one: "did not hold the image its dictionary describes",
+    many: "did not hold the images their dictionaries describe",
   },
   /*
     The only row that is about THIS TOOL rather than about the document, and
@@ -140,8 +140,8 @@ const SKIP_PHRASES: Record<PdfExtractSkipReason, { one: string; many: string }> 
     corrupt. The detail beside it is the picture's own dimensions.
   */
   "too-large": {
-    one: "IS TOO BIG FOR THIS TOOL TO REBUILD IN THE TAB — THE FILE IS FINE",
-    many: "ARE TOO BIG FOR THIS TOOL TO REBUILD IN THE TAB — THE FILE IS FINE",
+    one: "is too big for this tool to rebuild in the tab — the file is fine",
+    many: "are too big for this tool to rebuild in the tab — the file is fine",
   },
 };
 
@@ -167,16 +167,16 @@ function skipPhrase(skip: PdfExtractSkip): string {
  */
 function disclosureText(result: PdfExtractImagesResult): string {
   if (result.imagesFound === 0) {
-    return "THIS PDF STORES NO IMAGES AT ALL — THERE IS NOTHING IN IT FOR THIS TOOL TO LIFT OUT";
+    return "This PDF stores no images at all — there is nothing in it for this tool to lift out";
   }
   const skippedTotal = result.skipped.reduce((sum, s) => sum + s.count, 0);
   if (skippedTotal === 0) {
     return result.imagesFound === 1
-      ? "THE ONE IMAGE IN THIS PDF CAME OUT — NOTHING WAS LEFT BEHIND"
-      : `ALL ${result.imagesFound} IMAGES CAME OUT — NOTHING WAS LEFT BEHIND`;
+      ? "The one image in this PDF came out — nothing was left behind"
+      : `All ${result.imagesFound} images came out — nothing was left behind`;
   }
-  const noun = result.imagesFound === 1 ? "IMAGE WAS" : "IMAGES WERE";
-  return `${skippedTotal} OF ${result.imagesFound} ${noun} LEFT IN THE DOCUMENT — ${result.skipped
+  const noun = result.imagesFound === 1 ? "image was" : "images were";
+  return `${skippedTotal} of ${result.imagesFound} ${noun} left in the document — ${result.skipped
     .map(skipPhrase)
     .join(", ")}`;
 }
@@ -359,15 +359,15 @@ export function ExtractPdfImagesUI() {
                       // guessed alt text.
                     />
                   )}
-                  <span className="absolute right-1 bottom-1 rounded-sm bg-[rgba(22,24,38,.82)] px-1 py-0.5 font-mono text-[9px] leading-none font-medium text-neutral-300">
+                  <span className="absolute right-1 bottom-1 rounded-sm bg-[rgba(22,24,38,.82)] px-1 py-0.5 font-mono text-[11px] leading-none font-medium text-neutral-300">
                     {FORMAT_BADGE[f.image.format]}
                   </span>
                 </div>
                 <figcaption className="flex flex-col gap-1">
-                  <span className="truncate font-mono text-[9.5px] leading-none text-text-muted">
+                  <span className="truncate font-mono text-[11px] leading-[1.4] text-text-muted">
                     {f.name}
                   </span>
-                  <span className="font-mono text-[9.5px] leading-none text-accent-300">
+                  <span className="font-mono text-[11px] leading-none text-accent-300">
                     {f.image.width} × {f.image.height} · {formatFileSize(f.blob.size)}
                   </span>
                 </figcaption>
@@ -378,8 +378,8 @@ export function ExtractPdfImagesUI() {
 
         {files.length > PREVIEW_LIMIT && (
           <CanvasFootnote>
-            SHOWING THE FIRST {PREVIEW_LIMIT} OF {files.length} IMAGES — THE DOWNLOAD CARRIES ALL
-            OF THEM
+            Showing the first {PREVIEW_LIMIT} of {files.length} images — the download carries all
+            of them
           </CanvasFootnote>
         )}
 
@@ -404,9 +404,9 @@ export function ExtractPdfImagesUI() {
         */}
         {hiddenBySize > 0 && visible.length > 0 && (
           <CanvasFootnote>
-            {hiddenBySize} MORE {hiddenBySize === 1 ? "IMAGE IS" : "IMAGES ARE"} SMALLER THAN{" "}
-            {minSide} PX AND {hiddenBySize === 1 ? "IS" : "ARE"} HIDDEN BY THE SIZE FILTER —
-            CHOOSE ALL TO INCLUDE {hiddenBySize === 1 ? "IT" : "THEM"}
+            {hiddenBySize} more {hiddenBySize === 1 ? "image is" : "images are"} smaller than{" "}
+            {minSide} px and {hiddenBySize === 1 ? "is" : "are"} hidden by the size filter —
+            choose All to include {hiddenBySize === 1 ? "it" : "them"}
           </CanvasFootnote>
         )}
 
@@ -465,8 +465,8 @@ export function ExtractPdfImagesUI() {
           render has to meet this sentence before they meet the download.
         */}
         <CanvasFootnote>
-          IMAGES COME OUT AT THE RESOLUTION THEY ARE STORED AT, WHICH IS OFTEN SMALLER THAN THEY
-          LOOK ON THE PAGE — THIS IS NOT A SCREENSHOT OF THE PAGE
+          Images come out at the resolution they are stored at, which is often smaller than they
+          look on the page — this is not a screenshot of the page
         </CanvasFootnote>
       </div>
 
@@ -503,7 +503,7 @@ export function ExtractPdfImagesUI() {
                 <ToolActions primaryLabel="Try again" onPrimary={() => void run(file)} />
               )
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -527,7 +527,7 @@ export function ExtractPdfImagesUI() {
             onChange={setMinSide}
             options={MIN_SIDE_OPTIONS}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {minSide === 0
               ? "Every image that came out, icons, rules and bullets included. Most PDFs hold a few of those alongside the pictures you came for."
               : `Only images at least ${minSide} px on their longest side. Nothing is deleted — the smaller ones are still in the PDF, and the canvas says how many are hidden.`}
@@ -540,13 +540,13 @@ export function ExtractPdfImagesUI() {
             the verbatim lift, the PNG rebuild, the skip list and the inline-
             image gap are all things pdf-extract-images.ts actually implements.
           */}
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             This lifts out the pictures the document already contains. A JPEG inside a PDF is
             copied out <strong>byte for byte</strong> — not decoded and re-saved — so the file you
             get is the file the PDF was carrying, with no second round of compression and no
             colour shift.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             A picture stored as raw pixels rather than as a JPEG has no image file to copy, so
             that one is rebuilt as a PNG around exactly the same pixel values — lossless either
             way.
@@ -559,7 +559,7 @@ export function ExtractPdfImagesUI() {
             tags included. A re-encode would have destroyed all of it; this
             tool cannot, and the user should know before they send the file on.
           */}
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Because nothing is re-encoded, an extracted JPEG also keeps whatever metadata the
             original photo carried — camera model, timestamp and any GPS coordinates come with
             it. Strip that with{" "}
@@ -568,13 +568,13 @@ export function ExtractPdfImagesUI() {
             </Link>{" "}
             before sharing if it matters.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Each picture comes out once, however many pages it appears on, and at the resolution
             it is stored at — which for an image scaled down on the page is smaller than it looks.
             You get the image alone: no page text, no vector artwork, no layout. Pictures the file
             still holds but no page uses any more come out too.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Some images are left in the document, and the canvas says how many and why. Left out
             by design: anything that is neither a JPEG nor a raw pixel bitmap (JPEG 2000, fax and
             JBIG2 scans), anything carrying a transparency mask, a custom decode array, filter
@@ -582,7 +582,7 @@ export function ExtractPdfImagesUI() {
             more than 8 bits per channel. Very small images written directly into a
             page&rsquo;s content stream are not read either.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Want pictures of the pages instead?{" "}
             <Link href="/pdf-to-jpg" className="text-accent underline hover:text-accent-hover">
               PDF to JPG
@@ -590,7 +590,7 @@ export function ExtractPdfImagesUI() {
             renders each page as an image; this tool reads inside the file and never renders
             anything.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Nothing is removed from your PDF — the original file on your machine is untouched.
           </span>
         </ToolAsideSection>

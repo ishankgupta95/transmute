@@ -177,7 +177,7 @@ test.describe("PDF tools — real output", () => {
     const bottomRight = await pixelAt(page, pngs[0].bytes, "image/png", 47, 47);
     expect(topLeft, "top-left pixel").toEqual([0, 0, 128, 255]);
     expect(bottomRight, "bottom-right pixel").toEqual([255, 255, 128, 255]);
-    await expect(surface).toContainText(/2 OF 4 IMAGES WERE LEFT IN THE DOCUMENT/);
+    await expect(surface).toContainText(/2 of 4 images were left in the document/i);
   });
 
   test("pdf-editor deletes the pages that were marked and keeps the rest in order", async ({ page }) => {

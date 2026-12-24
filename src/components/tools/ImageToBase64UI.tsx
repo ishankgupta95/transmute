@@ -24,6 +24,7 @@ import {
 } from "@/components/tools/ToolCanvas";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { useCopied } from "@/hooks/useCopied";
+import { useLatestRun } from "@/hooks/useLatestRun";
 
 interface ImageToBase64UIProps {
   acceptFormats: string;
@@ -33,6 +34,7 @@ interface ImageToBase64UIProps {
 const SHOWN_CHARS = 200_000;
 
 export function ImageToBase64UI({ acceptFormats }: ImageToBase64UIProps) {
+  const latest = useLatestRun();
   const [file, setFile] = useState<File | null>(null);
   const [base64, setBase64] = useState<string>("");
   const [dataUri, setDataUri] = useState<string>("");
@@ -48,7 +50,9 @@ export function ImageToBase64UI({ acceptFormats }: ImageToBase64UIProps) {
     clearCopied();
 
     const reader = new FileReader();
+    const isCurrent = latest.start();
     reader.onload = () => {
+      if (!isCurrent()) return;
       const result = reader.result as string;
       setDataUri(result);
       // Extract raw base64 (strip data:...;base64, prefix)
@@ -56,7 +60,7 @@ export function ImageToBase64UI({ acceptFormats }: ImageToBase64UIProps) {
       setBase64(raw);
     };
     reader.readAsDataURL(f);
-  }, [clearCopied]);
+  }, [clearCopied, latest]);
 
   const handleCopy = useCallback(() => {
     const text = outputMode === "datauri" ? dataUri : base64;
@@ -64,11 +68,12 @@ export function ImageToBase64UI({ acceptFormats }: ImageToBase64UIProps) {
   }, [copy, outputMode, dataUri, base64]);
 
   const handleReset = useCallback(() => {
+    latest.cancel();
     setFile(null);
     setBase64("");
     setDataUri("");
     clearCopied();
-  }, [clearCopied]);
+  }, [clearCopied, latest]);
 
   const output = outputMode === "datauri" ? dataUri : base64;
 
@@ -113,8 +118,8 @@ export function ImageToBase64UI({ acceptFormats }: ImageToBase64UIProps) {
 
         {output.length > SHOWN_CHARS && (
           <CanvasFootnote>
-            SHOWING THE FIRST {SHOWN_CHARS.toLocaleString()} OF {output.length.toLocaleString()}{" "}
-            CHARACTERS — COPY CARRIES ALL OF IT
+            Showing the first {SHOWN_CHARS.toLocaleString()} of {output.length.toLocaleString()}{" "}
+            characters — copy carries all of it
           </CanvasFootnote>
         )}
 
@@ -133,7 +138,7 @@ export function ImageToBase64UI({ acceptFormats }: ImageToBase64UIProps) {
             onPrimary={handleCopy}
             primaryDisabled={!output}
             onReset={handleReset}
-            resetLabel="CONVERT ANOTHER"
+            resetLabel="Start over"
           />
         }
       >
@@ -149,7 +154,7 @@ export function ImageToBase64UI({ acceptFormats }: ImageToBase64UIProps) {
                 { value: "raw" as const, label: "Raw Base64" },
               ]}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {outputMode === "datauri"
                 ? "Carries the MIME type, so it drops straight into src or url()."
                 : "Payload only — for JSON bodies and APIs that add their own prefix."}

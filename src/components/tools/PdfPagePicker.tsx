@@ -81,7 +81,9 @@ export function usePdfPageThumbnails(file: File | null, pageCount: number): stri
         await doc.loadingTask.destroy();
         doc = null;
       }
-    })();
+    })().catch(() => {
+      // No previews: the page numbers on the tiles are enough to work with.
+    });
     return () => {
       cancelled = true;
       /*
@@ -150,8 +152,8 @@ export function PdfPageDeck({
         })}
       </PageDeck>
       {pageCount > PDF_THUMBNAIL_LIMIT && (
-        <p className="m-0 font-mono text-[9.5px] leading-none tracking-[0.06em] text-text-muted">
-          THUMBNAILS RENDERED FOR THE FIRST {PDF_THUMBNAIL_LIMIT} OF {pageCount} PAGES — EVERY PAGE STAYS SELECTABLE VIA THE RANGE FIELD
+        <p className="m-0 font-mono text-[11px] leading-none tracking-[0.06em] text-text-muted">
+          Thumbnails rendered for the first {PDF_THUMBNAIL_LIMIT} of {pageCount} pages — every page stays selectable via the range field
         </p>
       )}
     </>

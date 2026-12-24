@@ -366,7 +366,7 @@ export function ChangeImageDpiUI({ acceptFormats }: ChangeImageDpiUIProps) {
             // eslint-disable-next-line @next/next/no-img-element -- blob: URL, nothing for next/image to optimise
             <img src={sourceUrl} alt="" className={STAGE_MEDIA} />
           ) : (
-            <span className="px-6 text-center font-mono text-[10.5px] leading-[1.6] text-text-muted">
+            <span className="px-6 text-center font-mono text-[12px] leading-[1.6] text-text-muted">
               READING THE HEADER…
             </span>
           )}
@@ -428,7 +428,7 @@ export function ChangeImageDpiUI({ acceptFormats }: ChangeImageDpiUIProps) {
             )}
             <ToolResetLink
               onClick={handleReset}
-              label={result ? "ANOTHER IMAGE" : "CLEAR"}
+              label="Start over"
             />
           </>
         }
@@ -443,7 +443,7 @@ export function ChangeImageDpiUI({ acceptFormats }: ChangeImageDpiUIProps) {
               onChange={handleDpiChange}
               options={DPI_PRESETS.map((value) => ({ value, label: String(value) }))}
             />
-            <label className="flex items-center justify-between gap-3 font-body text-[12.5px] text-neutral-300">
+            <label className="flex items-center justify-between gap-3 font-body text-[13px] text-neutral-300">
               Custom
               <input
                 type="number"
@@ -456,7 +456,7 @@ export function ChangeImageDpiUI({ acceptFormats }: ChangeImageDpiUIProps) {
                 className="w-24 rounded-md border border-border bg-bg-elevated px-2.5 py-2 text-right text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               />
             </label>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               72 and 96 are what screens and browsers assume, 150 is a draft
               print, 300 is the usual commercial print target, and 600 suits
               line art and scanned text.
@@ -485,12 +485,12 @@ export function ChangeImageDpiUI({ acceptFormats }: ChangeImageDpiUIProps) {
             ]}
           />
           {declaredNote && (
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {declaredNote}
             </span>
           )}
           {roundingNote && (
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {roundingNote}
             </span>
           )}
@@ -520,7 +520,7 @@ export function ChangeImageDpiUI({ acceptFormats }: ChangeImageDpiUIProps) {
               ]}
             />
             {bothWrittenNote && (
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 {bothWrittenNote}
               </span>
             )}
@@ -533,10 +533,10 @@ export function ChangeImageDpiUI({ acceptFormats }: ChangeImageDpiUIProps) {
             // chunk has its resolution tags rewritten alongside pHYs, because
             // eXIf is the one a reader believes when the two disagree.
             ["PNG", "pHYs CHUNK + eXIf RESOLUTION"],
-            ["JPEG", "JFIF APP0 + EXIF RESOLUTION"],
+            ["JPEG", "JFIF APP0 + EXIF resolution"],
             ["Decode / re-encode", "NEVER"],
-            ["ICC, XMP and the rest of EXIF", "LEFT AS THEY WERE"],
-            ["WebP", "NO DPI FIELD EXISTS"],
+            ["ICC, XMP and the rest of EXIF", "Left as they were"],
+            ["WebP", "No DPI field exists"],
           ]}
         />
       </ToolAside>

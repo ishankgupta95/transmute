@@ -170,7 +170,7 @@ export function CommandPaletteDialog({
           <span className="sr-only" aria-live="polite">
             {total} results
           </span>
-          <kbd className="flex-none rounded-sm border border-border bg-bg-primary px-[7px] py-[5px] font-mono text-[10.5px] leading-none font-medium text-text-secondary">
+          <kbd className="flex-none rounded-sm border border-border bg-bg-primary px-[7px] py-[5px] font-mono text-[12px] leading-none font-medium text-text-secondary">
             ESC
           </kbd>
         </div>
@@ -219,7 +219,7 @@ export function CommandPaletteDialog({
                       {r.description}
                     </span>
                   </span>
-                  <span className="flex-none font-mono text-[10.5px] whitespace-nowrap text-accent-300">
+                  <span className="flex-none font-mono text-[12px] whitespace-nowrap text-accent-300">
                     {r.route}
                   </span>
                 </button>
@@ -230,8 +230,8 @@ export function CommandPaletteDialog({
 
         {/* Never let the list just stop: say how much was cut. */}
         {total > results.length && (
-          <p className="m-0 border-t border-border px-4 py-2 text-center font-mono text-[10.5px] text-text-muted">
-            SHOWING {results.length} OF {total} — KEEP TYPING
+          <p className="m-0 border-t border-border px-4 py-2 text-center font-mono text-[12px] text-text-muted">
+            Showing {results.length} of {total} — keep typing
           </p>
         )}
       </div>

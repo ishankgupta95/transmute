@@ -387,13 +387,13 @@ const FONTS: readonly { readonly name: string; readonly note: string }[] = [
 */
 
 const H2 = "m-0 font-display text-[17px] leading-[1.25] font-medium text-text-primary";
-const BODY = "m-0 font-body text-[12.5px] leading-[1.65] text-neutral-400";
+const BODY = "m-0 font-body text-[13px] leading-[1.65] text-neutral-400";
 const RULE =
   "h-px bg-[linear-gradient(to_right,transparent,var(--color-border)_32px,var(--color-border)_calc(100%-32px),transparent)]";
 const EYEBROW =
-  "font-mono text-[9.5px] leading-none font-medium tracking-[0.1em] text-accent-300";
+  "font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300";
 const REF =
-  "rounded-sm font-mono text-[10px] leading-[1.6] tracking-[0.04em] text-accent-300 underline underline-offset-[3px] transition-colors duration-200 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "rounded-sm font-mono text-[11px] leading-[1.6] tracking-[0.04em] text-accent-300 underline underline-offset-[3px] transition-colors duration-200 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const INLINE_LINK =
   "rounded-sm text-accent underline underline-offset-[3px] transition-colors duration-200 hover:text-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
@@ -405,7 +405,7 @@ export default function LicensesPage() {
           <h1 className="m-0 font-display text-[clamp(28px,5vw,36px)] leading-[1.14] font-medium tracking-[-0.028em] text-text-primary">
             Licenses and notices
           </h1>
-          <span className="font-mono text-[10.5px] leading-none whitespace-nowrap text-text-muted">
+          <span className="font-mono text-[12px] leading-none whitespace-nowrap text-text-muted">
             UPDATED {LAST_UPDATED}
           </span>
         </div>
@@ -428,13 +428,13 @@ export default function LicensesPage() {
                 <span className={EYEBROW}>{e.spdx}</span>
               </div>
 
-              <p className="m-0 font-mono text-[11px] leading-[1.6] break-words text-text-muted">
+              <p className="m-0 font-mono text-[12px] leading-[1.6] break-words text-text-muted">
                 {e.ships}
               </p>
 
               {e.credit && (
                 <div className="flex flex-col gap-[5px] rounded-[11px] border border-border bg-bg-secondary p-[18px]">
-                  <span className="font-mono text-[9.5px] leading-none font-medium tracking-[0.1em] text-text-muted">
+                  <span className="font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted">
                     REQUIRED CREDIT
                   </span>
                   <span className="font-display text-[13.5px] leading-[1.4] font-medium text-text-primary">
@@ -454,7 +454,7 @@ export default function LicensesPage() {
                   {e.preCaption && <p className={BODY}>{e.preCaption}</p>}
                   {/* Long unbroken build command: it scrolls inside its own box
                       rather than pushing the page sideways at 375px. */}
-                  <pre className="m-0 overflow-x-auto rounded-[9px] border border-border bg-bg-secondary p-3.5 font-mono text-[11px] leading-[1.65] text-neutral-300">
+                  <pre className="m-0 overflow-x-auto rounded-[9px] border border-border bg-bg-secondary p-3.5 font-mono text-[12px] leading-[1.65] text-neutral-300">
                     {e.pre}
                   </pre>
                 </div>
@@ -469,10 +469,10 @@ export default function LicensesPage() {
                         key={l.name}
                         className="flex items-baseline justify-between gap-3 bg-bg-primary px-3.5 py-2.5"
                       >
-                        <span className="min-w-0 font-body text-[12px] leading-[1.4] break-words text-neutral-300">
+                        <span className="min-w-0 font-body text-[12.5px] leading-[1.4] break-words text-neutral-300">
                           {l.name}
                         </span>
-                        <span className="flex-none font-mono text-[9.5px] leading-none text-text-muted">
+                        <span className="flex-none font-mono text-[11px] leading-none text-text-muted">
                           {l.license}
                         </span>
                       </div>
@@ -521,7 +521,7 @@ export default function LicensesPage() {
                   <span className="font-body text-[13px] leading-[1.3] font-medium break-words text-neutral-200">
                     {p.name}
                   </span>
-                  <span className="font-mono text-[9.5px] leading-none text-text-muted">
+                  <span className="font-mono text-[11px] leading-none text-text-muted">
                     {p.license}
                   </span>
                   {p.text && (
@@ -535,7 +535,7 @@ export default function LicensesPage() {
                     </a>
                   )}
                 </div>
-                <p className="m-0 font-body text-[11.5px] leading-[1.55] text-text-muted">
+                <p className="m-0 font-body text-[12.5px] leading-[1.55] text-text-muted">
                   {p.note}
                 </p>
               </div>
@@ -562,7 +562,7 @@ export default function LicensesPage() {
                 <span className="font-body text-[13px] leading-[1.3] font-medium break-words text-neutral-200">
                   {f.name}
                 </span>
-                <p className="m-0 font-body text-[11.5px] leading-[1.55] text-text-muted">
+                <p className="m-0 font-body text-[12.5px] leading-[1.55] text-text-muted">
                   {f.note}
                 </p>
               </div>

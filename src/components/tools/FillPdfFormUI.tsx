@@ -135,14 +135,14 @@ const UNEDITABLE_NOTE: Partial<Record<FormField["kind"], string>> = {
 };
 
 const FIELD_INPUT = cn(
-  "w-full rounded-md border border-border bg-bg-elevated px-2.5 py-2 font-body text-[12.5px]",
+  "w-full rounded-md border border-border bg-bg-elevated px-2.5 py-2 font-body text-[13px]",
   "text-text-primary placeholder:text-text-muted",
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
   "disabled:cursor-not-allowed disabled:opacity-45",
 );
 
-const ROW_NOTE = "font-body text-[10.5px] leading-[1.5] text-text-muted";
-const RAIL_NOTE = "font-body text-[10.5px] leading-[1.5] text-text-muted";
+const ROW_NOTE = "font-body text-[12px] leading-[1.5] text-text-muted";
+const RAIL_NOTE = "font-body text-[12px] leading-[1.5] text-text-muted";
 
 /**
  * The characters a standard PDF font can draw, as a character class.
@@ -576,7 +576,7 @@ export function FillPdfFormUI() {
                     className="flex flex-col gap-2 border-b border-text-primary/6 px-3.5 py-3 last:border-b-0"
                   >
                     <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                      <span className="min-w-0 truncate font-body text-[12.5px] leading-[1.3] text-neutral-300">
+                      <span className="min-w-0 truncate font-body text-[13px] leading-[1.3] text-neutral-300">
                         {field.name}
                       </span>
                       <span className={cn(MONO_LABEL, "text-text-muted")}>
@@ -592,7 +592,7 @@ export function FillPdfFormUI() {
                         <span className={cn(MONO_LABEL, "text-warning")}>NO APPEARANCE</span>
                       )}
                       {page && (
-                        <span className="ml-auto font-mono text-[10px] leading-none text-text-muted">
+                        <span className="ml-auto font-mono text-[11px] leading-none text-text-muted">
                           {page}
                         </span>
                       )}
@@ -624,7 +624,7 @@ export function FillPdfFormUI() {
                     {field.kind === "checkbox" && (
                       <label
                         className={cn(
-                          "flex items-center gap-2.5 font-body text-[12.5px] text-neutral-300",
+                          "flex items-center gap-2.5 font-body text-[13px] text-neutral-300",
                           disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer",
                         )}
                       >
@@ -656,7 +656,7 @@ export function FillPdfFormUI() {
                             <label
                               key={option}
                               className={cn(
-                                "flex items-center gap-2 font-body text-[12.5px] text-neutral-300",
+                                "flex items-center gap-2 font-body text-[13px] text-neutral-300",
                                 disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer",
                               )}
                             >
@@ -673,7 +673,7 @@ export function FillPdfFormUI() {
                           ))}
                           <label
                             className={cn(
-                              "flex items-center gap-2 font-body text-[12.5px] text-text-muted",
+                              "flex items-center gap-2 font-body text-[13px] text-text-muted",
                               disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer",
                             )}
                           >
@@ -838,35 +838,35 @@ export function FillPdfFormUI() {
 
         {duplicateNames.length > 0 && (
           <CanvasFootnote>
-            {`${duplicateNames.length} FIELD${
-              duplicateNames.length === 1 ? "" : "S"
-            } REPEAT A NAME ALREADY USED IN THIS DOCUMENT — ONLY THE FIRST FIELD WITH A GIVEN NAME IS WRITTEN`}
+            {`${duplicateNames.length} field${
+              duplicateNames.length === 1 ? "" : "s"
+            } repeat a name already used in this document — only the first field with a given name is written`}
           </CanvasFootnote>
         )}
 
         {emptyRequired > 0 && (
           <CanvasFootnote>
-            {`${emptyRequired} FIELD${
-              emptyRequired === 1 ? " THE DOCUMENT MARKS REQUIRED IS" : "S THE DOCUMENT MARKS REQUIRED ARE"
-            } STILL EMPTY — NOTHING HERE ENFORCES THAT FLAG, SO THE FILL RUNS ANYWAY`}
+            {`${emptyRequired} field${
+              emptyRequired === 1 ? " the document marks required is" : "s the document marks required are"
+            } still empty — nothing here enforces that flag, so the fill runs anyway`}
           </CanvasFootnote>
         )}
 
         {!result && (
           <CanvasFootnote>
-            ONLY THE FIELDS YOU CHANGE ARE WRITTEN — NO VALUE YOU DID NOT EDIT IS ALTERED
+            Only the fields you change are written — no value you did not edit is altered
           </CanvasFootnote>
         )}
 
         {result && (
           <CanvasFootnote>
             {result.flattened
-              ? `${result.written} FIELD${
-                  result.written === 1 ? "" : "S"
-                } WRITTEN, THEN THE WHOLE FORM BAKED INTO THE PAGES — THE DOWNLOAD HAS NO FIELDS LEFT TO EDIT`
-              : `${result.written} FIELD${
-                  result.written === 1 ? "" : "S"
-                } WRITTEN — THE DOWNLOAD IS STILL A FILLABLE FORM`}
+              ? `${result.written} field${
+                  result.written === 1 ? "" : "s"
+                } written, then the whole form baked into the pages — the download has no fields left to edit`
+              : `${result.written} field${
+                  result.written === 1 ? "" : "s"
+                } written — the download is still a fillable form`}
           </CanvasFootnote>
         )}
       </div>
@@ -905,14 +905,14 @@ export function FillPdfFormUI() {
                 onPrimary={handleRun}
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
         <ToolAsideSection label="AFTER FILLING">
           <label
             className={cn(
-              "flex items-center gap-2.5 font-body text-[12.5px] text-neutral-300",
+              "flex items-center gap-2.5 font-body text-[13px] text-neutral-300",
               flattenBlocked || busy ? "cursor-not-allowed opacity-45" : "cursor-pointer",
             )}
           >

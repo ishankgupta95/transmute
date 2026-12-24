@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
-import { ResultActions, useOpenTextFile } from "@/components/tools/OpenTextFile";
+import { ResultActions, useOpenTextFile, TextInput } from "@/components/tools/OpenTextFile";
 import {
   ToolActions,
   ToolAside,
@@ -67,10 +67,10 @@ export function MarkdownToHtmlUI() {
             size={formatFileSize(new Blob([input]).size)}
             action={open.button}
           >
-            <textarea
+            <TextInput
               value={input}
               {...open.dropProps}
-              onChange={(e) => setInput(e.target.value)}
+              onValue={setInput}
               placeholder={"# Hello World\n\nThis is **bold** and *italic*.\n\n- Item 1\n- Item 2"}
               aria-label="Markdown"
               className={TEXT_PANE_BODY}
@@ -133,7 +133,7 @@ export function MarkdownToHtmlUI() {
               { value: "html" as const, label: "HTML" },
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The preview is sanitised; the HTML view and copy give you the raw output.
           </span>
         </ToolAsideSection>

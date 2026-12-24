@@ -19,9 +19,9 @@ import type { ProcessedResult } from "@/hooks/useFileProcessor";
 */
 
 const PNG_NOTE =
-  "PNG OUTPUT IS A LOSSLESS RE-ENCODE OF THE DECODED PIXELS — NO NEW COMPRESSION ARTEFACTS ARE ADDED, BUT THE ORIGINAL'S EXIF DOES NOT COME THROUGH.";
+  "PNG output is a lossless re-encode of the decoded pixels — no new compression artefacts are added, but the original's EXIF does not come through.";
 const JPEG_NOTE =
-  "JPEG OUTPUT RE-ENCODES EVERY PIXEL — THE DOWNLOAD IS ONE COMPRESSION GENERATION FURTHER ON THAN THE FILE YOU DROPPED.";
+  "JPEG output re-encodes every pixel — the download is one compression generation further on than the file you dropped.";
 
 const BAD_HEX_NOTE =
   "That is not a six-digit hex colour, so the border would not be the colour you asked for. Write it as #rrggbb.";
@@ -142,17 +142,17 @@ describe("AddBorderUI — the output size is arithmetic the page shows its worki
     // The frame fits: nothing is scaled, and the ADVANCED row says so.
     setEdge("All edges", 20);
     expect(screen.queryByText(/CANNOT HOLD AN EDGE LONGER THAN/)).toBeNull();
-    expect(screen.getByText("NOT CROPPED OR SCALED")).toBeInTheDocument();
+    expect(screen.getByText("Not cropped or scaled")).toBeInTheDocument();
 
     setEdge("All edges", 200);
 
     expect(
       screen.getByText(
-        "A BROWSER CANVAS CANNOT HOLD AN EDGE LONGER THAN 8192 PIXELS, SO THE FRAMED PICTURE IS REDUCED WHOLE TO 8192 × 6242 RATHER THAN SQUASHED",
+        "A browser canvas cannot hold an edge longer than 8192 pixels, so the framed picture is reduced whole to 8192 × 6242 rather than squashed",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText("NOT CROPPED — SCALED TO FIT THE CANVAS")).toBeInTheDocument();
-    expect(screen.queryByText("NOT CROPPED OR SCALED")).toBeNull();
+    expect(screen.getByText("Not cropped — scaled to fit the canvas")).toBeInTheDocument();
+    expect(screen.queryByText("Not cropped or scaled")).toBeNull();
   });
 
   it("states no arithmetic for a source it has not measured", () => {

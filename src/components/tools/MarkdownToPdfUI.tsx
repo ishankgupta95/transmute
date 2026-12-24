@@ -112,7 +112,7 @@ export function MarkdownToPdfUI() {
       file.type === "text/plain" ||
       file.type === "";
     if (!okType) {
-      setError("Unsupported file type. Upload a .md, .markdown, or .txt file.");
+      setError("Unsupported file type. Open a .md, .markdown, or .txt file.");
       return;
     }
     try {
@@ -160,7 +160,7 @@ export function MarkdownToPdfUI() {
           <DropZone
             accept=".md,.markdown,.txt,text/markdown"
             onFiles={handleFiles}
-            label="Upload a Markdown or text file"
+            label="Drop a Markdown or text file"
           />
         )}
 
@@ -286,7 +286,7 @@ export function MarkdownToPdfUI() {
         </ToolControlGroup>
 
         <ToolAsideSection label="EXPORT">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Your browser&rsquo;s print dialog opens — pick &ldquo;Save as PDF&rdquo; as the
             destination. Firefox users: turn on &ldquo;Print backgrounds&rdquo; in the dialog so
             the code-block tints render.
@@ -305,7 +305,7 @@ export function MarkdownToPdfUI() {
   one input, and the E2E and unit suites address the buttons by them.
 */
 /** The doc's choice chip: `padding:7px 4px;border-radius:6px;font:500 11.5px/1`. */
-const CHIP = "flex-1 rounded-[6px] px-3 py-[7px] text-[11.5px]";
+const CHIP = "flex-1 rounded-[6px] px-3 py-[7px] text-[12.5px]";
 
 function ModeTabs({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
   return (

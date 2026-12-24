@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { compressPdf } from "@/lib/tools/pdf-engine";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import {
@@ -24,6 +25,7 @@ import { ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 
 export function CompressPdfUI() {
+  const latest = useLatestRun();
   const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState<"idle" | "processing" | "done" | "error">("idle");
   const [result, setResult] = useState<Blob | null>(null);
@@ -35,6 +37,7 @@ export function CompressPdfUI() {
   const handleFiles = useCallback(async (files: File[]) => {
     const f = files[0];
     if (!f) return;
+    const isCurrent = latest.start();
     setFile(f);
     setResult(null);
     setStatus("processing");
@@ -44,6 +47,7 @@ export function CompressPdfUI() {
     try {
       const buf = await f.arrayBuffer();
       const bytes = await compressPdf(buf);
+      if (!isCurrent()) return;
       setResult(new Blob([bytes as BlobPart], { type: "application/pdf" }));
       // A tiny PDF finishes in tens of milliseconds; "Done in 0.0 s" reads
       // like a stopwatch that never started. Sub-second runs report ms.
@@ -51,18 +55,20 @@ export function CompressPdfUI() {
       setElapsed(ms < 950 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
       setStatus("done");
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Failed to compress PDF");
       setStatus("error");
     }
-  }, []);
+  }, [latest]);
 
   const handleReset = useCallback(() => {
+    latest.cancel();
     setFile(null);
     setResult(null);
     setElapsed(null);
     setStatus("idle");
     setError(null);
-  }, []);
+  }, [latest]);
 
   if (!file) {
     return <DropZone accept=".pdf" onFiles={handleFiles} />;
@@ -134,14 +140,14 @@ export function CompressPdfUI() {
           <CanvasFootnote>
             {noSmaller ? (
               <>
-                THIS PDF IS ALREADY COMPRESSED AS FAR AS THIS TOOL CAN TAKE IT — NOTHING
-                UNREFERENCED TO DROP, NOTHING LEFT UNDEFLATED, SO THE DOWNLOAD IS YOUR
-                ORIGINAL BYTES
+                This PDF is already compressed as far as this tool can take it — nothing
+                unreferenced to drop, nothing left undeflated, so the download is your
+                original bytes
               </>
             ) : (
               <>
-                REWRITING THIS PDF WOULD MAKE IT LARGER ({formatFileSize(result.size)})
-                — YOUR ORIGINAL IS ALREADY SMALLER, SO THE DOWNLOAD HANDS BACK THE ORIGINAL BYTES
+                Rewriting this PDF would make it larger ({formatFileSize(result.size)})
+                — your original is already smaller, so the download hands back the original bytes
               </>
             )}
           </CanvasFootnote>
@@ -164,7 +170,7 @@ export function CompressPdfUI() {
                 className="w-full justify-center"
               />
             )}
-            <ToolResetLink onClick={handleReset} label="START OVER" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -179,7 +185,7 @@ export function CompressPdfUI() {
               ],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Objects nothing references are dropped, streams that arrived uncompressed are
             deflated, and the file is repacked into object streams. Images are never
             re-encoded, so PDFs that are mostly photographs shrink least.

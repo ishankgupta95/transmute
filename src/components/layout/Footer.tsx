@@ -24,7 +24,7 @@ const SITE_LINKS = [
 ];
 
 const linkClass =
-  "font-body text-[12.5px] leading-none text-neutral-400 transition-colors duration-200 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "font-body text-[13px] leading-none text-neutral-400 transition-colors duration-200 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export function Footer() {
   return (
@@ -33,14 +33,14 @@ export function Footer() {
         <div className="mb-9 flex flex-col justify-between gap-10 md:flex-row md:gap-15">
           <div className="max-w-[300px]">
             <Logo size={19} className="mb-3" wordmarkClassName="text-[14px]" />
-            <p className="m-0 font-body text-[12.5px] leading-[1.6] text-text-muted">
+            <p className="m-0 font-body text-[13px] leading-[1.6] text-text-muted">
               Browser-based file tools. Free, private, and open about how they work.
             </p>
           </div>
 
           <div className="flex gap-14">
             <div className="flex flex-col gap-[9px]">
-              <span className="mb-0.5 font-mono text-[9.5px] leading-none font-medium tracking-[0.14em] text-text-muted">
+              <span className="mb-0.5 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted">
                 TOOLS
               </span>
               {categories.map((c) => (
@@ -54,7 +54,7 @@ export function Footer() {
             </div>
 
             <div className="flex flex-col gap-[9px]">
-              <span className="mb-0.5 font-mono text-[9.5px] leading-none font-medium tracking-[0.14em] text-text-muted">
+              <span className="mb-0.5 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted">
                 SITE
               </span>
               {SITE_LINKS.map((l) => (
@@ -66,7 +66,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-border pt-5.5 font-mono text-[11px] leading-none text-text-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-border pt-5.5 font-mono text-[12px] leading-none text-text-muted sm:flex-row sm:items-center sm:justify-between">
           <span>
             © <Year /> TRANSMUTE · BUILT BY{" "}
             <a

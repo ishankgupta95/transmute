@@ -159,7 +159,7 @@ describe("CropCircleUI — the output has to be able to hold transparency", () =
     drop();
     expect(
       screen.getByText(
-        "NO JPG HERE — JPEG HAS NO ALPHA CHANNEL, SO A CIRCLE SAVED AS JPEG IS A CIRCLE ON A WHITE SQUARE",
+        "No JPG here — JPEG has no alpha channel, so a circle saved as JPEG is a circle on a white square",
       ),
     ).toBeInTheDocument();
   });
@@ -174,7 +174,7 @@ describe("CropCircleUI — the output has to be able to hold transparency", () =
     drop();
     expect(
       screen.getByText(
-        "THE FILE IS STILL A SQUARE — THE CORNERS ARE TRANSPARENT, NOT ABSENT, BECAUSE EVERY IMAGE FORMAT IS A RECTANGLE",
+        "The file is still a square — the corners are transparent, not absent, because every image format is a rectangle",
       ),
     ).toBeInTheDocument();
   });

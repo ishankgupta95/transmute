@@ -249,7 +249,7 @@ export function ImageSplitterUI({ acceptFormats }: ImageSplitterUIProps) {
 
   if (!file) {
     return (
-      <DropZone accept={acceptFormats} onFiles={handleFiles} label="Upload an image to split into tiles" />
+      <DropZone accept={acceptFormats} onFiles={handleFiles} label="Drop an image to split into tiles" />
     );
   }
 
@@ -283,10 +283,10 @@ export function ImageSplitterUI({ acceptFormats }: ImageSplitterUIProps) {
                   <img src={tile.url} alt="" className="size-full object-contain" />
                 </button>
                 <figcaption className="flex flex-col gap-1">
-                  <span className="truncate font-mono text-[9.5px] leading-none text-text-muted">
+                  <span className="truncate font-mono text-[11px] leading-[1.4] text-text-muted">
                     {tile.result.fileName}
                   </span>
-                  <span className="font-mono text-[9.5px] leading-none text-accent-300">
+                  <span className="font-mono text-[11px] leading-none text-accent-300">
                     {formatFileSize(tile.result.newSize)}
                   </span>
                 </figcaption>
@@ -321,7 +321,7 @@ export function ImageSplitterUI({ acceptFormats }: ImageSplitterUIProps) {
         */}
         {across.length > 0 && (
           <CanvasFootnote>
-            ACROSS: {axisSum(across)} PX · DOWN: {axisSum(down)} PX
+            Across: {axisSum(across)} px · down: {axisSum(down)} px
           </CanvasFootnote>
         )}
 
@@ -332,19 +332,19 @@ export function ImageSplitterUI({ acceptFormats }: ImageSplitterUIProps) {
         */}
         {clamped && grid && (
           <CanvasFootnote>
-            THIS PICTURE HAS TOO FEW PIXELS FOR {rows} × {cols} — IT IS BEING CUT INTO{" "}
-            {grid.rows} × {grid.cols} INSTEAD, ONE TILE PER PIXEL AT MOST
+            This picture has too few pixels for {rows} × {cols} — it is being cut into{" "}
+            {grid.rows} × {grid.cols} instead, one tile per pixel at most
           </CanvasFootnote>
         )}
 
         {isNoOp && (
           <CanvasFootnote>
-            A 1 × 1 GRID IS THE PICTURE YOU ALREADY HAVE — RAISE THE ROWS OR THE COLUMNS
+            A 1 × 1 grid is the picture you already have — raise the rows or the columns
           </CanvasFootnote>
         )}
 
         {tiles && (
-          <CanvasFootnote>CLICK A TILE TO SAVE IT ON ITS OWN</CanvasFootnote>
+          <CanvasFootnote>Click a tile to save it on its own</CanvasFootnote>
         )}
 
         {error && <ErrorMessage message={error} />}
@@ -386,8 +386,8 @@ export function ImageSplitterUI({ acceptFormats }: ImageSplitterUIProps) {
                 primaryDisabled={isProcessing || isNoOp}
               />
             )}
-            {tiles && <ToolResetLink onClick={() => showTiles(null)} label="CHANGE THE GRID" />}
-            <ToolResetLink onClick={handleReset} label={tiles ? "SPLIT ANOTHER" : "CLEAR"} />
+            {tiles && <ToolResetLink onClick={() => showTiles(null)} label="Change the grid" />}
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -395,7 +395,7 @@ export function ImageSplitterUI({ acceptFormats }: ImageSplitterUIProps) {
           <ToolControl label="GRID">
             <div className="flex items-end gap-2">
               <label className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="font-body text-[11px] text-text-muted">Rows</span>
+                <span className="font-body text-[12px] text-text-muted">Rows</span>
                 <input
                   type="number"
                   min={1}
@@ -407,7 +407,7 @@ export function ImageSplitterUI({ acceptFormats }: ImageSplitterUIProps) {
                 />
               </label>
               <label className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="font-body text-[11px] text-text-muted">Columns</span>
+                <span className="font-body text-[12px] text-text-muted">Columns</span>
                 <input
                   type="number"
                   min={1}
@@ -420,7 +420,7 @@ export function ImageSplitterUI({ acceptFormats }: ImageSplitterUIProps) {
               </label>
             </div>
             {/* The ceiling is the engine's, not a number invented here. */}
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Up to {MAX_SPLIT_ROWS} rows by {MAX_SPLIT_COLS} columns. A row that does not divide
               evenly is not padded or stretched: the leftover pixels are handed out one per tile,
               so the tiles still add up to the picture exactly.
@@ -455,7 +455,7 @@ export function ImageSplitterUI({ acceptFormats }: ImageSplitterUIProps) {
 
         <ToolAdvanced
           rows={[
-            ["Tile order", "LEFT TO RIGHT, TOP TO BOTTOM"],
+            ["Tile order", "Left to right, top to bottom"],
             // The naming pattern is stated from a file that exists once one
             // does; before the run it is the engine's documented convention.
             [

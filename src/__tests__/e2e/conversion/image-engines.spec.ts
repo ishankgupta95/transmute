@@ -1,3 +1,4 @@
+import JSZip from "jszip";
 import { test, expect, type Page } from "@playwright/test";
 import { Buffer } from "node:buffer";
 import { crc32 as zlibCrc32, deflateSync } from "node:zlib";
@@ -575,7 +576,7 @@ test.describe("compress-png — oxipng, executed for the first time by any gate 
     // The page says so too, and the wording is the one the pixels just earned.
     await expect(
       surfaceOf(page).getByText(
-        "LOSSLESS — EVERY PIXEL COMES OUT IDENTICAL. ONLY THE ENCODING CHANGES",
+        "Lossless — every pixel comes out identical. Only the encoding changes",
       ),
     ).toBeVisible();
     await expect(alertsOf(page)).toHaveCount(0);
@@ -758,7 +759,7 @@ test.describe("ico-to-png — every image in the container, and a byte slice whe
     for (const part of parts) {
       await expect(
         surface.getByRole("button", {
-          name: new RegExp(`^${part.size} × ${part.size}, 32-bit, PNG · BYTE SLICE$`),
+          name: new RegExp(`^${part.size} × ${part.size}, 32-bit, PNG · copied$`),
         }),
         `the ${part.size}px entry must be listed as its own image`,
       ).toBeVisible({ timeout: 30_000 });
@@ -786,9 +787,18 @@ test.describe("ico-to-png — every image in the container, and a byte slice whe
       });
     }
 
+    // The main button hands over all of them at once.
+    const zip = await captureDownload(page, primaryAction(page, /^Download 3 PNGs \(ZIP\)$/));
+    expect(zip.name).toBe("favicon-png.zip");
+    const entries = (await JSZip.loadAsync(zip.bytes)).files;
+    for (const part of parts) {
+      const entry = await entries[`favicon-${part.size}x${part.size}.png`].async("nodebuffer");
+      expect(entry.equals(part.payload), `the ${part.size}px entry in the ZIP`).toBe(true);
+    }
+
     await expect(
       surface.getByText(
-        "EVERY ICON CAME OUT AS THE PNG ALREADY INSIDE THE FILE — NO DECODE, NO RE-ENCODE",
+        "Every icon came out as the PNG already inside the file — no decode, no re-encode",
       ),
     ).toBeVisible();
     await expect(alertsOf(page)).toHaveCount(0);

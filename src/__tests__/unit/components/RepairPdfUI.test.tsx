@@ -86,7 +86,7 @@ describe("RepairPdfUI — rc 0 and rc 3 are different results", () => {
     await repair();
 
     await waitFor(() =>
-      expect(screen.getByText(/THIS FILE PARSED CLEANLY — NOTHING NEEDED REPAIRING/)).toBeInTheDocument(),
+      expect(screen.getByText(/THIS FILE PARSED CLEANLY — NOTHING NEEDED REPAIRING/i)).toBeInTheDocument(),
     );
     // No claim of a rescue anywhere, and the stat says the same word.
     expect(screen.queryByText(/rebuilt what it could/)).toBeNull();
@@ -119,7 +119,7 @@ describe("RepairPdfUI — rc 0 and rc 3 are different results", () => {
     ).toBeInTheDocument();
 
     // And it must NOT be wearing the clean-file copy.
-    expect(screen.queryByText(/NOTHING NEEDED REPAIRING/)).toBeNull();
+    expect(screen.queryByText(/NOTHING NEEDED REPAIRING/i)).toBeNull();
     expect(screen.getByText("REPAIRED")).toBeInTheDocument();
     // The count is printed twice — the canvas stat and the rail row — and both
     // are derived from the same array, so either one landing proves the count.
@@ -137,10 +137,10 @@ describe("RepairPdfUI — rc 0 and rc 3 are different results", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText(/REBUILT WHAT IT COULD, BUT PRINTED NO DETAIL ABOUT WHAT WAS WRONG/),
+        screen.getByText(/REBUILT WHAT IT COULD, BUT PRINTED NO DETAIL ABOUT WHAT WAS WRONG/i),
       ).toBeInTheDocument(),
     );
-    expect(screen.queryByText(/NOTHING NEEDED REPAIRING/)).toBeNull();
+    expect(screen.queryByText(/NOTHING NEEDED REPAIRING/i)).toBeNull();
   });
 });
 

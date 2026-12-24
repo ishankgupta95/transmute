@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { jsonToCsv } from "@/lib/tools/json-to-csv";
-import { CutNote, cutPreview, ResultActions, useOpenTextFile } from "@/components/tools/OpenTextFile";
+import { CutNote, cutPreview, ResultActions, useOpenTextFile, TextInput } from "@/components/tools/OpenTextFile";
 import { ToolProgress } from "@/components/tools/ToolControls";
 import { useTextJob } from "@/hooks/useTextJob";
 import { triggerDownload } from "@/lib/utils/download";
@@ -70,10 +70,10 @@ export function JsonToCsvUI() {
             size={formatFileSize(new Blob([input]).size)}
             action={open.button}
           >
-            <textarea
+            <TextInput
               value={input}
               {...open.dropProps}
-              onChange={(e) => setInput(e.target.value)}
+              onValue={setInput}
               placeholder='[{"name": "Alice", "age": 30}, {"name": "Bob", "age": 25}]'
               aria-label="Input JSON array"
               className={TEXT_PANE_BODY}
@@ -114,7 +114,7 @@ export function JsonToCsvUI() {
               onPrimary={() => setSubmitted(input)}
               primaryDisabled={!input.trim() || job.working}
             />
-            {output && <ToolResetLink onClick={handleDownload} label={`SAVE ${outputName}`} />}
+            {output && <ToolResetLink onClick={handleDownload} label={`Save ${outputName}`} />}
           </>
         }
       >
@@ -125,7 +125,7 @@ export function JsonToCsvUI() {
               ["Columns", output ? String(job.value?.cols) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Nested objects flatten to dot-notation columns; arrays are kept as JSON in the cell.
           </span>
         </ToolAsideSection>

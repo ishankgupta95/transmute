@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { WarningMessage } from "@/components/tools/WarningMessage";
 import { DELIMITER_NAMES, tryCsvToJson, type CsvDelimiter } from "@/lib/tools/csv-to-json";
-import { CutNote, cutPreview, ResultActions, useOpenTextFile } from "@/components/tools/OpenTextFile";
+import { CutNote, cutPreview, ResultActions, useOpenTextFile, TextInput } from "@/components/tools/OpenTextFile";
 import { ToolProgress } from "@/components/tools/ToolControls";
 import { useTextJob } from "@/hooks/useTextJob";
 import { triggerDownload } from "@/lib/utils/download";
@@ -85,10 +85,10 @@ export function CsvToJsonUI() {
             size={formatFileSize(new Blob([input]).size)}
             action={open.button}
           >
-            <textarea
+            <TextInput
               value={input}
               {...open.dropProps}
-              onChange={(e) => setInput(e.target.value)}
+              onValue={setInput}
               placeholder={"name,age,city\nAlice,30,NYC\nBob,25,LA"}
               aria-label="Input CSV"
               className={TEXT_PANE_BODY}
@@ -132,7 +132,7 @@ export function CsvToJsonUI() {
               onPrimary={() => setSubmitted(input)}
               primaryDisabled={!input.trim() || job.working}
             />
-            {output && <ToolResetLink onClick={handleDownload} label={`SAVE ${outputName}`} />}
+            {output && <ToolResetLink onClick={handleDownload} label={`Save ${outputName}`} />}
           </>
         }
       >
@@ -153,7 +153,7 @@ export function CsvToJsonUI() {
               ["Separator", result ? DELIMITER_NAMES[result.delimiter] : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Quoted fields keep their commas and newlines; every value stays a string.
           </span>
         </ToolAsideSection>

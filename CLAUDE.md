@@ -52,6 +52,8 @@ is no WebKit/Safari run. Comments in specs describing WebKit measurements are hi
 - `src/lib/tools/` — Pure processing logic (no React), one file per tool
 - `src/components/tools/` — Tool UI components
 - `src/hooks/useFileProcessor.ts` — Generic file processing hook used by most tools
+- `src/hooks/useLatestRun.ts` — Any tool that awaits work outside `useFileProcessor` guards its state writes with
+  this, and cancels it on reset and on every setting that changes the result.
 
 ### Component pattern for tools
 

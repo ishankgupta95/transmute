@@ -7,7 +7,7 @@ import { WEBCRYPTO_MAX_BYTES } from "@/lib/tools/hash-digest";
 /*
  * THE SIZE-CLAIM GATE
  *
- * "NO SIZE CAP" (DropZone.tsx) and "MAX SIZE / NONE" (ToolPageLayout.tsx) are
+ * "No size limit" (DropZone.tsx) and "MAX SIZE / NONE" (ToolPageLayout.tsx) are
  * ABSOLUTE claims, and they render by default — from the ABSENCE of a field.
  * That is the dangerous direction: a tool that holds the whole file in memory
  * and then expands it makes the claim by doing nothing at all.
@@ -36,7 +36,7 @@ import { WEBCRYPTO_MAX_BYTES } from "@/lib/tools/hash-digest";
  * those. Calls, not definitions — `media-preview.ts` also exports
  * `extractFilmstrip`, which draws video frames and decodes no audio, and four
  * PDF UIs plus Mp4ToMp3UI import it. Treating the module as tainted would have
- * put a memory warning on /split-pdf and taken the honest "NO SIZE CAP" off
+ * put a memory warning on /split-pdf and taken the honest "No size limit" off
  * /mp4-to-mp3, whose input is MOUNTED rather than copied (verified end to end
  * at 2500 MiB — see the derivation block atop src/lib/tools/ffmpeg-loader.ts).
  *
@@ -47,7 +47,7 @@ import { WEBCRYPTO_MAX_BYTES } from "@/lib/tools/hash-digest";
  * for it here would be the same sin in the other direction.
  *
  * THE SECOND MEASURED SHAPE, added after /hash-generator was found printing
- * "NO SIZE CAP" over a 2.2 GB failure: a UI that reads the dropped file with
+ * "No size limit" over a 2.2 GB failure: a UI that reads the dropped file with
  * `await file.arrayBuffer()` and then hands that buffer to a WORKER CLIENT.
  * The worker clients transfer it (`hash-client.ts`: "`data` is TRANSFERRED to
  * the worker … it avoids copying a 100 MB file across the boundary"), so the
@@ -73,7 +73,7 @@ const readSrc = (rel: string) => readFileSync(join(SRC, rel), "utf8");
 
 /*
   Comments in these files QUOTE the very literals this gate looks for — the
-  doc comment on `DropZone.sizeCapMB` names "NO SIZE CAP", and the block above
+  doc comment on `DropZone.sizeCapMB` names "No size limit", and the block above
   each ternary explains why the absolute wording is reserved. Searching raw
   source would match the explanation instead of the code, so strip block
   comments and whole-line `//` comments before looking at what actually
@@ -167,8 +167,8 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
     /*
       The gate. A UI whose import closure reaches one of the entry
       points must pass EITHER `sizeCapMB` (a cap, so it prints the number) or
-      `practicalLimitNote` (a ceiling, so it prints MEMORY-BOUND and the
-      sentence). What it must not do is pass neither and print "NO SIZE CAP".
+      `practicalLimitNote` (a ceiling, so it prints Depends on memory and the
+      sentence). What it must not do is pass neither and print "No size limit".
     */
     const offenders = toolUIs
       .map((ui) => ({ ...ui, decodeSite: reachesAnInTabDecode(ui.rel) }))
@@ -216,7 +216,7 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
 
   it("every UI that ships a whole-file buffer to a worker says so on its drop zone", () => {
     /*
-      /hash-generator printed "NO SIZE CAP", read a 2.2 GB ISO with
+      /hash-generator printed "No size limit", read a 2.2 GB ISO with
       `await f.arrayBuffer()`, and showed nothing at all when the allocation
       was refused. The decode scan above could not see it — no AudioBuffer is
       involved — but the claim is the same class: an absolute promise over a
@@ -292,7 +292,7 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
       was a real ceiling on a page with no engine anywhere near it.
 
       Since 2026-09-13 both tools hash off `blob.stream()`. Nothing is
-      materialised, so "NO SIZE CAP" is TRUE and a note would be the false
+      materialised, so "No size limit" is TRUE and a note would be the false
       claim. Both halves are checked: the registry must carry no note, and the
       UI must no longer read one — because the prop is what renders the
       sentence, and leaving it wired would have made the zone print the falsy
@@ -332,7 +332,7 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
       path must still exist, and the threshold that routes to the buffered one
       must stay far below the renderer's single-allocation wall (~2 GB, derived
       at the top of ffmpeg-loader.ts). At 128 MiB an allocation is
-      unremarkable, every larger file still streams, and "NO SIZE CAP" stays
+      unremarkable, every larger file still streams, and "No size limit" stays
       true because nothing is refused at any size.
 
       The behaviour behind it — that an over-threshold file really does reach
@@ -369,7 +369,7 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
   });
 
   it("mp4-to-mp3 is left alone, because its claim is true", () => {
-    // It mounts its input instead of copying it, so "NO SIZE CAP" is honest and
+    // It mounts its input instead of copying it, so "No size limit" is honest and
     // must not be swept up by a broader scan. `ffmpeg-loader.test.ts` pins the
     // engine half of the same claim.
     const t = getToolBySlug("mp4-to-mp3");
@@ -384,7 +384,7 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
       `toolLimits["x"].practicalLimitNote` rather than retyping it, which is
       the right move — and it fails SILENTLY. Delete the registry field and the
       UI still passes the prop, still compiles, and quietly renders
-      "NO SIZE CAP" again, because `undefined` is the falsy branch. So the slug
+      "No size limit" again, because `undefined` is the falsy branch. So the slug
       each UI names has to still carry a note.
     */
     const broken: string[] = [];
@@ -448,7 +448,7 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
 
       DISCLOSURE  "Nothing is enforced, but …" — 29 of the 30 notes. Nothing is
                   ever compared against file.size, and the drop zone's
-                  MEMORY-BOUND token means precisely this.
+                  Depends on memory token means precisely this.
       ENFORCED    opens "Enforced:" — compress-png, whose ceiling is a
                   megapixel count that `maxSizeMB` cannot hold and whose UI
                   really does refuse the file. That form has to be PROVED
@@ -456,11 +456,11 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
                   which is what `corroboratesEnforcement` below is for.
 
     A third state on the render side is still open and is NOT this file's to
-    close: ToolPageLayout and DropZone print MEMORY-BOUND for anything with a
+    close: ToolPageLayout and DropZone print Depends on memory for anything with a
     note, and their own comments define that token as "a ceiling it does not
-    enforce" — so compress-png's spec row still reads MEMORY-BOUND over an
-    enforced refusal. The page copy itself is honest ("12 MEGAPIXELS,
-    ENFORCED"); the token is wrong and wants a field the two surfaces read.
+    enforce" — so compress-png's spec row still reads Depends on memory over an
+    enforced refusal. The page copy itself is honest ("12 megapixels,
+    enforced"); the token is wrong and wants a field the two surfaces read.
   */
   const DISCLOSURE = /\bnothing is enforced\b/i;
   const ENFORCED = /^\s*Enforced:\s/;
@@ -512,7 +512,7 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
         const source = codeOnly(ui!.source);
         expect(source, `${ui!.file}: nothing refuses the file`).toMatch(/primaryDisabled=/);
         expect(source, `${ui!.file}: the page never tells the user it is enforced`).toMatch(
-          /ENFORCED/,
+          /both enforced/,
         );
       }
     }
@@ -535,8 +535,8 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
       and the literal becomes unconditional again, which is where this started.
     */
     const guarded: [string, string][] = [
-      [`${TOOL_UI_DIR}/DropZone.tsx`, '"NO SIZE CAP"'],
-      [`${TOOL_UI_DIR}/ToolPageLayout.tsx`, '"NONE"'],
+      [`${TOOL_UI_DIR}/DropZone.tsx`, '"No size limit."'],
+      [`${TOOL_UI_DIR}/ToolPageLayout.tsx`, '"None"'],
     ];
     for (const [rel, literal] of guarded) {
       const source = codeOnly(readSrc(rel));
@@ -601,7 +601,7 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
       tools enforce 1.5 GB and seven more are memory-bound, and the wall behind
       those is V8's single-buffer limit, not RAM (ffmpeg-loader.ts:33-38). The
       tile now counts the tools that genuinely take a file of any size, which is
-      exactly the set that prints "NO SIZE CAP".
+      exactly the set that prints "No size limit".
     */
     const page = readSrc("app/page.tsx");
     const stats = /const STATS = \[[\s\S]*?\] as const;/.exec(codeOnly(page))?.[0];

@@ -13,8 +13,8 @@ import { useEffect } from "react";
  * every one in Firefox and Safari and every visit to the site in a normal tab.
  * So every path below is a silent `return`: no throw, no console noise, no
  * fallback UI, and (see the page copy) no printed claim that the feature is
- * there. `CapabilityReadout.tsx:10-11` is the precedent — a capability claim
- * we can't verify is a claim we don't make — and this component is one step
+ * there. A capability claim
+ * we can't verify is a claim we don't make, and this component is one step
  * stronger, because it can verify the answer and still says nothing when the
  * answer is no.
  *

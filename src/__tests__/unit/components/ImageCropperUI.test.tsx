@@ -125,7 +125,7 @@ describe("ImageCropperUI — the format picker reaches the encoder", () => {
 
     // Rotation and aspect belong to the crop frame and reset with it; the
     // saved-file format is a preference about the download and must survive.
-    fireEvent.click(screen.getByRole("button", { name: "CANCEL" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start over" }));
     fireEvent.click(screen.getByText("drop jpg"));
     await screen.findByAltText("Crop preview");
 

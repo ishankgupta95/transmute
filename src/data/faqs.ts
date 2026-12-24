@@ -301,7 +301,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Can I compress an animated GIF?",
       answer:
-        "You can upload a .gif, but the output is a still image of its first frame — the result warns you whenever that happens. The GIF re-encodes to JPG, or to WebP when it has transparency, so this works for single-frame GIFs but won't compress an animation.",
+        "You can open a .gif, but the output is a still image of its first frame — the result warns you whenever that happens. The GIF re-encodes to JPG, or to WebP when it has transparency, so this works for single-frame GIFs but won't compress an animation.",
     },
     {
       question: "Does compressing remove EXIF metadata?",
@@ -749,7 +749,7 @@ export const faqs: ToolFAQs = {
     {
       question: "What image should I upload?",
       answer:
-        "Upload a square image at least 512×512 pixels. PNG with a transparent background works best. Simple designs with bold shapes work better than photographs because favicons are very small.",
+        "Start with a square image at least 512×512 pixels. PNG with a transparent background works best. Simple designs with bold shapes work better than photographs because favicons are very small.",
     },
     {
       question: "Do I get the HTML tags too?",
@@ -1031,7 +1031,7 @@ export const faqs: ToolFAQs = {
     {
       question: "How are the tiles named?",
       answer:
-        "After their position in the grid, one-based and row-major: photo-r1c1.png is the top-left tile and photo-r2c3.png is the third tile in the second row. A file browser sorting by name puts them back in reading order, which is what you want when you upload a carousel in sequence.",
+        "After their position in the grid, one-based and row-major: photo-r1c1.png is the top-left tile and photo-r2c3.png is the third tile in the second row. A file browser sorting by name puts them back in reading order, which is what you want when you post a carousel in sequence.",
     },
     {
       question: "Can I save just one tile?",
@@ -2936,7 +2936,7 @@ export const faqs: ToolFAQs = {
         "Because it is almost entirely image data that is already compressed, and this tool never re-encodes or downsamples an image — a stream that already carries a compression filter is skipped by design. Scans and photo-heavy PDFs routinely come back byte-for-byte identical. The savings here come from structure: unreferenced objects, uncompressed streams, an old-style cross-reference table.",
     },
     {
-      question: "Do I have to upload the file again to switch modes?",
+      question: "Do I have to open the file again to switch modes?",
       answer:
         "No. The file is held by the page, not by either half, so flipping between Page size and File size keeps it loaded. Only that half's own settings and any finished output are dropped, since neither means anything under the other operation.",
     },
@@ -3893,7 +3893,7 @@ export const faqs: ToolFAQs = {
   // arm here, and these answers are the surface that has to keep it apart from
   // the two that are not. The size answers matter as much: the INPUT is
   // uncapped because it is mounted rather than copied, and the OUTPUT is the
-  // thing that can run a tab out of memory — the pages say "NO SIZE CAP" about
+  // thing that can run a tab out of memory — the pages say "No size limit" about
   // the file you hand over, and it is these answers that carry the rest.
   "extract-audio": [
     {
@@ -4046,9 +4046,9 @@ export const faqs: ToolFAQs = {
   // here and its answers are mostly about what a cell really stores.
   "xlsx-to-csv": [
     {
-      question: "My dates came out as numbers like 45678.",
+      question: "How are dates written?",
       answer:
-        "That is genuinely what the file stores. XLSX has no date type: a date is an ordinary number — days since 1899-12-30, or since 1904-01-01 in a workbook that declares the 1904 date system — and the only thing that makes it look like a date is a number format hanging off the cell's style. Writing it back out correctly means implementing Excel's whole format-code language, plus the 1904 epoch and the fictional 1900 leap day, and a date rendered on the wrong calendar is a silent error where 45678 is an obvious one. So the serial is written out unchanged, and the page reads the style table to count how many cells that affects and prints the number beside the preview.",
+        "As year-month-day, with the time after it when the cell has one: 2025-01-21 or 2025-01-21 14:30:00. XLSX has no date type — a date is a count of days with a display format hanging off it — so the page reads the format to recognise a date, works out the day, and writes it in the one order no country reads differently. The way the cell looked in Excel, such as 21-Jan-25, is not kept. Workbooks that count from 1904, as older Mac ones do, are read on their own calendar. If a workbook has lost its style table, a date cannot be told from a number, and the page says so.",
     },
     {
       question: "Excel opens the CSV with every row squashed into one column.",

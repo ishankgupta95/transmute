@@ -76,9 +76,9 @@ export function Navbar() {
         </div>
 
         <div className="ml-auto flex items-center gap-3.5">
-          <span className="hidden items-center gap-[7px] font-mono text-[10.5px] leading-none tracking-[0.05em] whitespace-nowrap text-text-muted xl:flex">
+          <span className="hidden items-center gap-[7px] font-body text-[13px] leading-none whitespace-nowrap text-text-muted xl:flex">
             <span className="size-[5px] animate-tm-blink rounded-full bg-success shadow-[0_0_8px_rgba(126,224,168,.7)] motion-reduce:animate-none" />
-            NOTHING LEAVES THIS TAB
+            Your files stay on this device
           </span>
           <SearchTrigger className="hidden sm:flex" />
           {/* Phones have no ⌘K, so the palette needs a tappable way in. */}

@@ -19,7 +19,7 @@ import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { cn } from "@/lib/utils/cn";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
-import { useOpenTextFile } from "@/components/tools/OpenTextFile";
+import { useOpenTextFile, TextInput } from "@/components/tools/OpenTextFile";
 import { ToolProgress } from "@/components/tools/ToolControls";
 import { useTextJob } from "@/hooks/useTextJob";
 import { diffTexts, type DiffMode, type DiffPart } from "@/lib/tools/text-diff";
@@ -78,10 +78,10 @@ export function TextDiffUI() {
             size={formatFileSize(new Blob([left]).size)}
             action={openLeft.button}
           >
-            <textarea
+            <TextInput
               {...openLeft.dropProps}
               value={left}
-              onChange={(e) => setLeft(e.target.value)}
+              onValue={setLeft}
               placeholder="Paste original text..."
               aria-label="Original text"
               className={TEXT_PANE_BODY}
@@ -93,10 +93,10 @@ export function TextDiffUI() {
             size={formatFileSize(new Blob([right]).size)}
             action={openRight.button}
           >
-            <textarea
+            <TextInput
               {...openRight.dropProps}
               value={right}
-              onChange={(e) => setRight(e.target.value)}
+              onValue={setRight}
               placeholder="Paste modified text..."
               aria-label="Modified text"
               className={TEXT_PANE_BODY}
@@ -143,8 +143,8 @@ export function TextDiffUI() {
         )}
         {diff.length > MAX_DRAWN_PARTS && (
           <CanvasFootnote>
-            SHOWING THE FIRST {MAX_DRAWN_PARTS.toLocaleString()} OF {diff.length.toLocaleString()}{" "}
-            PIECES
+            Showing the first {MAX_DRAWN_PARTS.toLocaleString()} of {diff.length.toLocaleString()}{" "}
+            pieces
           </CanvasFootnote>
         )}
       </div>
@@ -173,7 +173,7 @@ export function TextDiffUI() {
               { value: "lines" as const, label: "By line" },
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {mode === "words"
               ? "Word by word — best for prose."
               : "Line by line — best for code and config."}

@@ -91,7 +91,7 @@ const ROUTES: Record<string, readonly string[]> = {
 };
 
 const HEAD =
-  "flex aspect-square items-center justify-center font-mono text-[10px] leading-none font-medium tracking-[0.02em] text-neutral-400";
+  "flex aspect-square items-center justify-center font-mono text-[11px] leading-none font-medium tracking-[0.02em] text-neutral-400";
 
 /**
  * The grid declares `role="table"`, so it has to supply the row/cell levels an

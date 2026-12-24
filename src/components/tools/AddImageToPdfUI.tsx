@@ -457,7 +457,7 @@ export function AddImageToPdfUI() {
     invalidate();
   }, [invalidate]);
 
-  if (!file) return <DropZone accept=".pdf" onFiles={handleFiles} label="Upload a PDF" />;
+  if (!file) return <DropZone accept=".pdf" onFiles={handleFiles} label="Drop a PDF" />;
 
   // ── Derived readouts. Everything below describes the CURRENT settings, and
   //    `invalidate()` guarantees there is no finished file under them. ──
@@ -569,7 +569,7 @@ export function AddImageToPdfUI() {
             </div>
           ) : (
             <div className="flex h-[220px] items-center justify-center">
-              <span className="font-mono text-[10.5px] leading-none text-text-muted">
+              <span className="font-mono text-[12px] leading-none text-text-muted">
                 RENDERING PAGE {previewPage}
               </span>
             </div>
@@ -609,10 +609,10 @@ export function AddImageToPdfUI() {
         */}
         <CanvasFootnote>
           {!image
-            ? "CHOOSE A PNG OR JPEG UNDER IMAGE TO SEE IT ON THE PAGE"
+            ? "Choose a PNG or JPEG under Image to see it on the page"
             : rotation === 0
-              ? "CLICK OR DRAG ON THE PAGE TO PUT THE IMAGE'S TOP-LEFT CORNER THERE — THE X AND Y FIELDS DO THE SAME THING"
-              : `CLICK OR DRAG TO MOVE THE IMAGE — AT ${rotation}° IT SWINGS ABOUT ITS BOTTOM-LEFT CORNER, SO THE MARKER IS WHERE ITS TOP-LEFT WOULD SIT UNTURNED`}
+              ? "Click or drag on the page to put the image's top-left corner there — the X and Y fields do the same thing"
+              : `Click or drag to move the image — at ${rotation}° it swings about its bottom-left corner, so the marker is where its top-left would sit unturned`}
         </CanvasFootnote>
 
         {/*
@@ -648,8 +648,8 @@ export function AddImageToPdfUI() {
 
         {overflows && (
           <CanvasFootnote>
-            PART OF THE IMAGE FALLS PAST THE PAGE EDGE AT THIS POSITION AND SIZE — A READER SHOWS
-            ONLY WHAT IS INSIDE THE PAGE
+            Part of the image falls past the page edge at this position and size — a reader shows
+            only what is inside the page
           </CanvasFootnote>
         )}
 
@@ -682,7 +682,7 @@ export function AddImageToPdfUI() {
                 primaryDisabled={!image || !preview || status === "processing"}
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -706,7 +706,7 @@ export function AddImageToPdfUI() {
               e.target.value = "";
             }}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {image
               ? `${image.name} — ${image.width} × ${image.height} px, ${formatFileSize(
                   image.sourceSize,
@@ -730,7 +730,7 @@ export function AddImageToPdfUI() {
                 ]
               ).map(([label, value, set]) => (
                 <label key={label} className="flex min-w-0 flex-col gap-1">
-                  <span className="font-body text-[11px] text-text-muted">{label}</span>
+                  <span className="font-body text-[12px] text-text-muted">{label}</span>
                   <input
                     type="number"
                     min={0}
@@ -823,7 +823,7 @@ export function AddImageToPdfUI() {
               ]}
             />
             <label className="flex min-w-0 flex-col gap-1">
-              <span className="font-body text-[11px] text-text-muted">
+              <span className="font-body text-[12px] text-text-muted">
                 Page shown{pagesChoice === "one" ? ", and the one that gets the image" : ""}
               </span>
               <input
@@ -860,7 +860,7 @@ export function AddImageToPdfUI() {
                 { value: "under", label: "Under content" },
               ]}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {behind
                 ? "The image is drawn before the page's own content, so text and pictures cover it. A page with a filled background will hide it completely."
                 : "The image is drawn last, so it covers whatever is under it."}
@@ -885,20 +885,20 @@ export function AddImageToPdfUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT THIS DOES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The picture is drawn <strong>into the page&apos;s content</strong>, the same way the
             text around it is. It is not an annotation object, so nobody can click it in a reader
             and drag it or delete it — and neither can you. Keep the original PDF if you might
             want the page back without it.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             PNG and JPEG bytes go into the document as they are, so a photo is not re-compressed
             and a PNG&apos;s transparency is carried through as a soft mask — a logo with a
             transparent background stays transparent over the page. The one exception is an image
             whose EXIF Orientation is not 1: a PDF reader ignores that tag, so the picture is
             redrawn upright first and the canvas above says so.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Nothing else about the document is touched — no page is resized, reordered or
             re-encoded, and the text stays selectable. The pages you did not choose keep their
             content exactly as it arrived.

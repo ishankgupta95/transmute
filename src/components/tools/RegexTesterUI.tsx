@@ -241,7 +241,7 @@ export function RegexTesterUI() {
               </button>
             ))}
           </div>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {FLAGS.filter(({ flag }) => flagSet.has(flag))
               .map(({ flag, hint }) => `${flag} — ${hint}`)
               .join(" · ") || "No flags: first match only, case sensitive."}

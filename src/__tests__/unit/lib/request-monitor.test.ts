@@ -110,16 +110,16 @@ describe("tallyRequest classifies by origin", () => {
 describe("describeTally says requests, never bytes", () => {
   it("speaks the off-origin half only when there is one", () => {
     expect(describeTally({ sameOrigin: 14, crossOrigin: 0, foreignOrigins: [] })).toBe(
-      "14 REQUESTS · NONE OFF-ORIGIN",
+      "This page has made 14 requests, all to this site.",
     );
     expect(
       describeTally({ sameOrigin: 14, crossOrigin: 2, foreignOrigins: ["https://x.example"] }),
-    ).toBe("14 REQUESTS · 2 OFF-ORIGIN");
+    ).toBe("This page has made 16 requests, 2 of them to other sites for analytics.");
   });
 
   it("agrees with itself on one", () => {
     expect(describeTally({ sameOrigin: 1, crossOrigin: 0, foreignOrigins: [] })).toBe(
-      "1 REQUEST · NONE OFF-ORIGIN",
+      "This page has made 1 request, all to this site.",
     );
   });
 

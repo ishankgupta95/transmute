@@ -173,7 +173,7 @@ export function TimestampConverterUI() {
                 >
                   <label
                     htmlFor={meta.id}
-                    className="w-36 shrink-0 font-body text-[11.5px] leading-none text-text-muted"
+                    className="w-36 shrink-0 font-body text-[12.5px] leading-none text-text-muted"
                   >
                     {meta.label}
                   </label>
@@ -186,12 +186,12 @@ export function TimestampConverterUI() {
                     readOnly={meta.readOnly}
                     aria-readonly={meta.readOnly || undefined}
                     placeholder={meta.placeholder}
-                    className="min-w-0 flex-1 bg-transparent font-mono text-[12.5px] leading-none text-neutral-200 placeholder:text-text-muted focus:outline-none"
+                    className="min-w-0 flex-1 bg-transparent font-mono text-[13px] leading-none text-neutral-200 placeholder:text-text-muted focus:outline-none"
                   />
                   <button
                     onClick={() => handleCopy(meta.label, values[meta.id])}
                     aria-label={copied === meta.label ? `Copied ${meta.label}` : `Copy ${meta.label}`}
-                    className="flex-none cursor-pointer font-body text-[10.5px] leading-none text-accent transition-colors hover:text-accent-hover"
+                    className="flex-none cursor-pointer font-body text-[12px] leading-none text-accent transition-colors hover:text-accent-hover"
                   >
                     {copied === meta.label ? "Copied!" : "Copy"}
                   </button>
@@ -203,7 +203,7 @@ export function TimestampConverterUI() {
         </TextPanes>
 
         <CanvasFootnote>
-          EDIT ANY FIELD AND THE REST FOLLOW · CONVERTED IN THIS TAB
+          Edit any field and the rest follow · converted in this tab
         </CanvasFootnote>
       </div>
 
@@ -214,7 +214,7 @@ export function TimestampConverterUI() {
             primaryLabel="Now"
             onPrimary={handleNow}
             onReset={handleClear}
-            resetLabel="CLEAR"
+            resetLabel="Start over"
           />
         }
       >
@@ -239,7 +239,7 @@ export function TimestampConverterUI() {
               ["Local zone", localZone],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Edit any field above and the rest follow. Human-readable uses this
             device&apos;s locale, in the zone picked above.
           </span>

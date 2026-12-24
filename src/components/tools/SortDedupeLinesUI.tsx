@@ -174,12 +174,12 @@ export function SortDedupeLinesUI() {
   const cuts: string[] = [];
   if (mode === "file" && sourcePreview.length < source.length) {
     cuts.push(
-      `SOURCE SHOWS THE FIRST ${sourcePreview.length.toLocaleString()} OF ${source.length.toLocaleString()} CHARACTERS`,
+      `Source shows the first ${sourcePreview.length.toLocaleString()} of ${source.length.toLocaleString()} characters`,
     );
   }
   if (preview.length < output.length) {
     cuts.push(
-      `RESULT SHOWS THE FIRST ${preview.length.toLocaleString()} OF ${output.length.toLocaleString()} CHARACTERS — COPY AND DOWNLOAD CARRY ALL OF IT`,
+      `Result shows the first ${preview.length.toLocaleString()} of ${output.length.toLocaleString()} characters — copy and download carry all of it`,
     );
   }
 
@@ -345,7 +345,7 @@ export function SortDedupeLinesUI() {
               />
             )}
             {mode === "file" && file && (
-              <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             )}
           </>
         }
@@ -376,17 +376,17 @@ export function SortDedupeLinesUI() {
                 </option>
               ))}
             </select>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Ordering is the browser&rsquo;s own Unicode collation, not raw code-point
               order — so{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">apple</code>{" "}
+              <code className="font-mono text-[12px] text-neutral-300">apple</code>{" "}
               sorts before{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">Banana</code>,
+              <code className="font-mono text-[12px] text-neutral-300">Banana</code>,
               where a byte comparison would put every capital first. Natural adds numeric
               awareness, which is the only mode where{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">file2</code>{" "}
+              <code className="font-mono text-[12px] text-neutral-300">file2</code>{" "}
               comes before{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">file10</code>.
+              <code className="font-mono text-[12px] text-neutral-300">file10</code>.
             </span>
           </ToolControl>
 
@@ -401,7 +401,7 @@ export function SortDedupeLinesUI() {
                 { value: "last" as const, label: "Keep last" },
               ]}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               First and last mean first and last in YOUR file: de-duplication runs before
               the sort, so re-ordering never changes which copy survives. Keep last leaves
               that copy in the position it already occupied.
@@ -443,7 +443,7 @@ export function SortDedupeLinesUI() {
             ].map((row) => (
               <label
                 key={row.id}
-                className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300"
+                className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300"
               >
                 <input
                   type="checkbox"
@@ -454,11 +454,11 @@ export function SortDedupeLinesUI() {
                 {row.label}
               </label>
             ))}
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Case-sensitivity governs both the duplicate test and the sort. Turn it off
               and{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">API</code> and{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">api</code> become
+              <code className="font-mono text-[12px] text-neutral-300">API</code> and{" "}
+              <code className="font-mono text-[12px] text-neutral-300">api</code> become
               the same line. Reverse is applied last, after everything else. A leading
               byte-order mark is detached before any of this and written back at the front
               of the result — tick the last box to drop it instead.
@@ -491,7 +491,7 @@ export function SortDedupeLinesUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="THE ORDER OF OPERATIONS">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Trim, then drop blanks, then de-duplicate, then sort, then reverse — always in
             that order, so the counts above describe one another rather than compete.
             Trimming first is what makes a padded line equal to an unpadded one; sorting

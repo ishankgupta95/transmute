@@ -78,7 +78,7 @@ export function PdfResizerUI() {
           { value: "size", label: "File size" },
         ]}
       />
-      <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+      <span className="font-body text-[12px] leading-[1.5] text-text-muted">
         {mode === "dimensions"
           ? "Change the physical size of every page — A4, Letter, Legal and the rest."
           : "Rewrite the file to make it smaller without touching how any page looks."}
@@ -202,14 +202,14 @@ function PdfFileSizePanel({
           <CanvasFootnote>
             {noSmaller ? (
               <>
-                THIS PDF IS ALREADY COMPRESSED AS FAR AS THIS TOOL CAN TAKE IT — NOTHING
-                UNREFERENCED TO DROP, NOTHING LEFT UNDEFLATED, SO THE DOWNLOAD IS YOUR
-                ORIGINAL BYTES
+                This PDF is already compressed as far as this tool can take it — nothing
+                unreferenced to drop, nothing left undeflated, so the download is your
+                original bytes
               </>
             ) : (
               <>
-                REWRITING THIS PDF WOULD MAKE IT LARGER ({formatFileSize(result.size)})
-                — YOUR ORIGINAL IS ALREADY SMALLER, SO THE DOWNLOAD HANDS BACK THE ORIGINAL BYTES
+                Rewriting this PDF would make it larger ({formatFileSize(result.size)})
+                — your original is already smaller, so the download hands back the original bytes
               </>
             )}
           </CanvasFootnote>
@@ -217,8 +217,8 @@ function PdfFileSizePanel({
 
         {!result && (
           <CanvasFootnote>
-            STRUCTURAL ONLY — IMAGES ARE NEVER RE-ENCODED, SO A PDF MADE OF PHOTOGRAPHS OR SCANS
-            MAY COME BACK EXACTLY THE SAME SIZE
+            Structural only — images are never re-encoded, so a PDF made of photographs or scans
+            may come back exactly the same size
           </CanvasFootnote>
         )}
       </div>
@@ -246,7 +246,7 @@ function PdfFileSizePanel({
                 onPrimary={handleRun}
               />
             )}
-            <ToolResetLink onClick={onReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={onReset} label="Start over" />
           </>
         }
       >
@@ -263,7 +263,7 @@ function PdfFileSizePanel({
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT THIS DOES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Objects nothing references are dropped, streams that arrived uncompressed are
             deflated, and the file is repacked into object streams. Every page comes out looking
             identical because nothing about the content is touched.
@@ -274,13 +274,13 @@ function PdfFileSizePanel({
             JPEG — is skipped by design. Measured against this engine, a 7.4 MB
             PDF of full-page JPEGs came back byte-for-byte identical.
           */}
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Images are <strong>never</strong> re-encoded or downsampled, so a PDF that is mostly
             photographs or scanned pages often comes back the same size to the byte. The savings
             here are structural — they come from files that arrived with wasted objects or
             uncompressed streams, where the same rewrite can take off a third or more.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             There is no quality slider and no target size: you cannot ask this for &ldquo;under
             500 KB&rdquo;. It does one pass and reports what that was worth, and if the rewrite
             does not come out smaller you get your original bytes back.

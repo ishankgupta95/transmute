@@ -216,7 +216,7 @@ export function NormalizeAudioUI() {
         accept=".mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.wma"
         practicalLimitNote={PRACTICAL_LIMIT_NOTE}
         onFiles={handleFiles}
-        label="Upload an audio file to normalise"
+        label="Drop an audio file to normalise"
       />
     );
   }
@@ -252,16 +252,16 @@ export function NormalizeAudioUI() {
               Firefox and WMA anywhere draw nothing — while the normalise
               itself, which runs entirely inside FFmpeg, still works.
             */
-            <div className="flex h-full min-h-[170px] items-center justify-center px-3.5 text-center font-mono text-[10.5px] leading-none text-text-muted">
-              PREVIEW UNAVAILABLE — NORMALISING STILL RUNS
+            <div className="flex h-full min-h-[170px] items-center justify-center px-3.5 text-center font-mono text-[12px] leading-none text-text-muted">
+              Preview unavailable — normalising still runs
             </div>
           ) : (
             <WaveformSkeleton />
           )}
-          <span className="absolute bottom-2.5 left-3.5 font-mono text-[9.5px] leading-none text-text-muted">
+          <span className="absolute bottom-2 left-2 rounded-sm bg-[rgba(12,14,23,.72)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300">
             0:00
           </span>
-          <span className="absolute right-3.5 bottom-2.5 font-mono text-[9.5px] leading-none text-text-muted">
+          <span className="absolute right-2 bottom-2 rounded-sm bg-[rgba(12,14,23,.72)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300">
             {duration ? formatClock(duration) : "—"}
           </span>
         </CanvasStage>
@@ -319,7 +319,7 @@ export function NormalizeAudioUI() {
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "NORMALISE ANOTHER" : "START OVER"}
+                label="Start over"
               />
             )}
           </>
@@ -335,7 +335,7 @@ export function NormalizeAudioUI() {
               disabled={status === "processing"}
               options={TARGET_OPTIONS}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {selected.note}
             </span>
           </ToolControl>
@@ -361,7 +361,7 @@ export function NormalizeAudioUI() {
                 disabled={status === "processing"}
                 options={BITRATE_OPTIONS.map((b) => ({ value: b, label: String(b) }))}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 kbps. 192 is transparent for most material; 320 is the MP3 ceiling.
               </span>
             </ToolControl>
@@ -391,7 +391,7 @@ export function NormalizeAudioUI() {
               ],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {!detail
               ? "The whole file is measured first. If one gain reaches the target without clipping, that is all that changes. If the peaks are in the way, the level is adjusted across the file instead, and this panel says so."
               : detail.normalizationType === "linear"
@@ -419,12 +419,12 @@ export function NormalizeAudioUI() {
         */}
         <ToolAdvanced
           rows={[
-            ["Filter", "EBU R128 · FFMPEG"],
+            ["Filter", "EBU R128 · FFmpeg"],
             [
               "Sample rate",
-              format === "mp3" ? "MP3 RATES ONLY, 48 kHz CEILING" : "SOURCE RATE PINNED",
+              format === "mp3" ? "MP3 RATES ONLY, 48 kHz CEILING" : "Source rate pinned",
             ],
-            ["Tags & cover art", "NOT CARRIED OVER"],
+            ["Tags & cover art", "Not carried over"],
           ]}
         />
 
@@ -436,10 +436,10 @@ export function NormalizeAudioUI() {
               ["Out", result ? formatFileSize(result.newSize) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {FORMAT_NOTE[format]}
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Measured and re-encoded in this tab — the audio never leaves your device.
           </span>
         </ToolAsideSection>

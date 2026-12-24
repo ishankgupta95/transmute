@@ -310,7 +310,7 @@ export function BarcodeGeneratorUI() {
           </CodeBlock>
         )}
 
-        <ColorStage checkered caption={fresh ? `scan target · ${symbology.name}` : "scan target"}>
+        <ColorStage checkered={fresh} className={fresh ? undefined : "max-xl:h-44"} caption={fresh ? `scan target · ${symbology.name}` : undefined}>
           {fresh ? (
             /* eslint-disable-next-line @next/next/no-img-element -- an inline data: URL for an SVG we generated; nothing for next/image to optimise under output: "export" */
             <img
@@ -321,8 +321,8 @@ export function BarcodeGeneratorUI() {
               className="max-h-full max-w-full rounded-[10px] object-contain"
             />
           ) : (
-            <span className="px-6 text-center font-mono text-[10.5px] leading-[1.6] text-[rgba(22,24,38,.75)]">
-              {busy ? "DRAWING…" : "THE BARCODE APPEARS HERE ONCE YOU PRESS GENERATE"}
+            <span className="px-6 text-center font-body text-[13px] leading-[1.6] text-text-muted">
+              {busy ? "Drawing…" : "The barcode appears here once you press Generate"}
             </span>
           )}
         </ColorStage>
@@ -375,7 +375,7 @@ export function BarcodeGeneratorUI() {
                 ))}
               </optgroup>
             </select>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {symbology.note}
             </span>
           </ToolControl>
@@ -386,7 +386,7 @@ export function BarcodeGeneratorUI() {
           {(symbology.supportsText || symbology.supportsCheckDigit) && (
             <ToolControl label="PRINTED WITH THE CODE">
               {symbology.supportsText && (
-                <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+                <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
                   <input
                     type="checkbox"
                     checked={includeText}
@@ -398,7 +398,7 @@ export function BarcodeGeneratorUI() {
               )}
               {symbology.supportsCheckDigit && (
                 <>
-                  <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+                  <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
                     <input
                       type="checkbox"
                       checked={includeCheckDigit}
@@ -407,7 +407,7 @@ export function BarcodeGeneratorUI() {
                     />
                     Add a check character
                   </label>
-                  <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                  <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                     Code 39&rsquo;s modulo-43 check character is optional and is part of the
                     encoded data, not a hidden extra: a scanner that has not been told to verify
                     it reports it as one more character on the end.
@@ -429,7 +429,7 @@ export function BarcodeGeneratorUI() {
         <details className="group border-b border-border px-4">
           <summary className="flex cursor-pointer list-none items-center gap-2 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <span className={cn(MONO_LABEL, "text-text-muted")}>SIZE &amp; COLOUR</span>
-            <span className="font-mono text-[10px] leading-none text-text-muted opacity-60">
+            <span className="font-mono text-[11px] leading-none text-text-muted opacity-60">
               {scale}× ·{" "}
               {symbology.kind === "linear" ? `${barHeight} TALL · 4 SETTINGS` : "3 SETTINGS"}
             </span>
@@ -467,7 +467,7 @@ export function BarcodeGeneratorUI() {
                 hint="Taller bars survive a scanner swept at an angle. Matrix codes have no such setting — their height is fixed by the data, and stretching one stops it decoding."
               />
             )}
-            <label className="flex items-center justify-between gap-3 font-body text-[12.5px] text-neutral-300">
+            <label className="flex items-center justify-between gap-3 font-body text-[13px] text-neutral-300">
               Bars
               <input
                 type="color"
@@ -477,7 +477,7 @@ export function BarcodeGeneratorUI() {
                 className="size-8 cursor-pointer rounded-sm border border-border"
               />
             </label>
-            <label className="flex items-center justify-between gap-3 font-body text-[12.5px] text-neutral-300">
+            <label className="flex items-center justify-between gap-3 font-body text-[13px] text-neutral-300">
               Background
               <input
                 type="color"
@@ -487,7 +487,7 @@ export function BarcodeGeneratorUI() {
                 className="size-8 cursor-pointer rounded-sm border border-border"
               />
             </label>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Keep the bars much darker than the background: these two colours are checked the way
               everything else on this page is, and a pair that grades F for contrast — under 20%,
               which is where pale bars on white land — is refused rather than drawn, as is an
@@ -511,7 +511,7 @@ export function BarcodeGeneratorUI() {
               ["SVG", fresh ? formatFileSize(svgBytes) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Every code is drawn with the quiet zone its spec asks for — the blank margin a scanner
             needs to find the symbol at all: ten narrow bars either side of a linear code, four
             modules around a matrix one. Cropping it off is the commonest reason a printed barcode
@@ -520,7 +520,7 @@ export function BarcodeGeneratorUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT A SCANNER SEES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The block on the left is not the text you typed — it is what the code decodes to, worked
             out here. A 12-digit EAN-13 gains its check digit, and a UPC-E is expanded into the full
             UPC-A it compresses, so seven typed digits become twelve. A UPC symbol gets two lines,
@@ -530,10 +530,10 @@ export function BarcodeGeneratorUI() {
             article number. Where any of them differs from what you expected, the code is right and
             the expectation is wrong, which is much easier to find out now than on a pallet.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The linear symbologies carry bytes, not characters, and their defined alphabet stops at
             ASCII, so anything with an accent or an emoji is refused here rather than drawn as a
-            code that scans to <code className="font-mono text-[10.5px] text-neutral-300">Ã©</code>.
+            code that scans to <code className="font-mono text-[12px] text-neutral-300">Ã©</code>.
             QR, Data Matrix, PDF417 and Aztec declare their encoding and carry any script intact.
             Nothing is uploaded: the symbol is built and drawn in this tab, which matters when the
             number on it is a product you have not launched.

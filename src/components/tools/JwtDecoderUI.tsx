@@ -232,7 +232,7 @@ export function JwtDecoderUI() {
               ["Expiry", expiryLabel],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Decoding only — the signature is never verified, so never trust an unverified token.
           </span>
         </ToolAsideSection>

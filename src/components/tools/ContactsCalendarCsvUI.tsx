@@ -21,6 +21,7 @@ import {
   TextPanes,
 } from "@/components/tools/ToolCanvas";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { useCopied } from "@/hooks/useCopied";
 import { triggerDownload } from "@/lib/utils/download";
 import { formatFileSize } from "@/lib/utils/file-helpers";
@@ -45,7 +46,7 @@ const COPY: Record<
     plural: "contacts",
     empty:
       "No contacts came out of this file. A .vcf holds one or more BEGIN:VCARD blocks; if this one was exported from something unusual, or is a directory of files rather than a single export, there may be nothing here to read.",
-    footnote: "NOTHING LEFT THIS TAB — YOUR ADDRESS BOOK WAS READ IN THE BROWSER",
+    footnote: "Nothing left this tab — your address book was read in the browser",
   },
   ics: {
     accept: ".ics,.ical,.ifb",
@@ -53,7 +54,7 @@ const COPY: Record<
     plural: "events",
     empty:
       "No events came out of this file. A .ics holds one or more BEGIN:VEVENT blocks; a calendar containing only to-dos, journal entries or free/busy blocks has no events for this to list.",
-    footnote: "NOTHING LEFT THIS TAB — YOUR CALENDAR WAS READ IN THE BROWSER",
+    footnote: "Nothing left this tab — your calendar was read in the browser",
   },
 };
 
@@ -62,6 +63,7 @@ function outputName(name: string): string {
 }
 
 export function ContactsCalendarCsvUI({ kind }: { kind: Kind }) {
+  const latest = useLatestRun();
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<TabularResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +85,8 @@ export function ContactsCalendarCsvUI({ kind }: { kind: Kind }) {
     async (files: File[]) => {
       const f = files[0];
       if (!f) return;
-      setFile(f);
+      const isCurrent = latest.start();
+    setFile(f);
       setResult(null);
       setError(null);
       setElapsed(null);
@@ -93,24 +96,27 @@ export function ContactsCalendarCsvUI({ kind }: { kind: Kind }) {
       try {
         const text = await f.text();
         const { vcardToCsv, icsToCsv } = await import("@/lib/tools/contacts-calendar-csv");
-        const parsed = kind === "vcf" ? vcardToCsv(text) : icsToCsv(text);
+        if (!isCurrent()) return;
+      const parsed = kind === "vcf" ? vcardToCsv(text) : icsToCsv(text);
         setResult(parsed);
         const ms = performance.now() - startedAt;
         setElapsed(ms < 950 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
       } catch (err) {
+      if (!isCurrent()) return;
         setError(err instanceof Error ? err.message : "Could not read this file");
       }
     },
-    [clearCopied, kind],
+    [clearCopied, kind, latest],
   );
 
   const handleReset = useCallback(() => {
+    latest.cancel();
     setFile(null);
     setResult(null);
     setError(null);
     setElapsed(null);
     clearCopied();
-  }, [clearCopied]);
+  }, [clearCopied, latest]);
 
   if (!file) return <DropZone accept={copyFor.accept} onFiles={handleFiles} />;
 
@@ -187,8 +193,8 @@ export function ContactsCalendarCsvUI({ kind }: { kind: Kind }) {
 
         {csv.length > PREVIEW_LIMIT && (
           <CanvasFootnote>
-            PREVIEWING THE FIRST {PREVIEW_LIMIT.toLocaleString()} OF {csv.length.toLocaleString()}{" "}
-            CHARACTERS — COPY AND DOWNLOAD CARRY ALL OF IT
+            Previewing the first {PREVIEW_LIMIT.toLocaleString()} of {csv.length.toLocaleString()}{" "}
+            characters — copy and download carry all of it
           </CanvasFootnote>
         )}
 
@@ -208,7 +214,7 @@ export function ContactsCalendarCsvUI({ kind }: { kind: Kind }) {
                 className="w-full justify-center"
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -223,7 +229,7 @@ export function ContactsCalendarCsvUI({ kind }: { kind: Kind }) {
         </ToolAsideSection>
 
         <ToolAsideSection label="COLUMNS">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {kind === "vcf"
               ? "Derived from your file. A contact with three emails gives the sheet three email columns, numbered — not one cell with three addresses crammed in, which no importer can read back."
               : "Derived from your file. Times are written exactly as the calendar stores them, with the time zone in its own column: converting them would mean guessing which zone you wanted."}
@@ -231,7 +237,7 @@ export function ContactsCalendarCsvUI({ kind }: { kind: Kind }) {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT YOU GET">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {kind === "vcf"
               ? "One row per contact, with the name split into its parts and photos left out — a base64 portrait is not something a spreadsheet can use. Anything without a column is named above rather than dropped silently."
               : "One row per event as the file stores it. A repeating event is ONE row carrying its rule, not one row per occurrence: expanding it would mean inventing dates the file does not contain."}

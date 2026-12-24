@@ -338,7 +338,7 @@ const BUNDLED_SENTENCE = BUNDLED.map(
   than the absolute claim it replaced if the count is right.
 
   So the denominator is the tools that take a file (`!t.takesNoFile`), and the
-  two halves of the sentence partition exactly that set: 104 print "NO SIZE CAP"
+  two halves of the sentence partition exactly that set: 104 print "No size limit"
   because they have no ceiling anyone has found, 48 name one. (Those were 66
   and 26 when this was written at 92 file-taking tools; there are 152 now. The
   rendered numbers are computed, so only this sentence went stale.)
@@ -402,7 +402,7 @@ export default function Home() {
 
         <div className="relative mx-auto grid max-w-[1440px] items-start gap-12 lg:grid-cols-[1fr_420px] lg:gap-18">
           <div className="max-w-[640px]">
-            <div className="mb-[30px] inline-flex items-center gap-[9px] rounded-[6px] border border-accent/35 px-[11px] py-1.5 font-mono text-[10.5px] leading-none font-medium tracking-[0.14em] whitespace-nowrap text-accent-300">
+            <div className="mb-[30px] inline-flex items-center gap-[9px] rounded-[6px] border border-accent/35 px-[11px] py-1.5 font-mono text-[12px] leading-none font-medium tracking-[0.06em] whitespace-nowrap text-accent-300">
               {TOOL_COUNT} TOOLS · 0 SERVERS · 0 ACCOUNTS
             </div>
 
@@ -433,7 +433,7 @@ export default function Home() {
             <h2 className="m-0 font-display text-2xl leading-[1.2] font-medium tracking-[-0.02em] text-text-primary">
               Five workshops
             </h2>
-            <span className="font-mono text-[11px] leading-none text-text-muted">
+            <span className="font-mono text-[12px] leading-none text-text-muted">
               {TOOL_COUNT} TOOLS TOTAL
             </span>
           </div>
@@ -464,7 +464,7 @@ export default function Home() {
                         {w.icon}
                       </svg>
                     </span>
-                    <span className="font-mono text-[11px] leading-none font-medium text-text-muted">
+                    <span className="font-mono text-[12px] leading-none font-medium text-text-muted">
                       {count}
                     </span>
                   </div>
@@ -474,7 +474,7 @@ export default function Home() {
                   <div className="font-body text-xs leading-[1.55] text-text-muted">
                     {w.blurb}
                   </div>
-                  <div className="mt-auto font-mono text-[10.5px] leading-none tracking-[0.06em] text-text-muted">
+                  <div className="mt-auto font-mono text-[12px] leading-none tracking-[0.06em] text-text-muted">
                     {cat.engine}
                   </div>
                 </Link>
@@ -497,15 +497,15 @@ export default function Home() {
               stays put and only the file gets smaller.
             </p>
             <div className="flex flex-wrap gap-6.5">
-              <span className="flex items-center gap-[9px] font-body text-[11.5px] leading-none text-text-muted">
+              <span className="flex items-center gap-[9px] font-body text-[12.5px] leading-none text-text-muted">
                 <span className="size-[13px] rounded-[3px] bg-accent" />
                 Converts
               </span>
-              <span className="flex items-center gap-[9px] font-body text-[11.5px] leading-none text-text-muted">
+              <span className="flex items-center gap-[9px] font-body text-[12.5px] leading-none text-text-muted">
                 <span className="size-[13px] rounded-[3px] border-[1.5px] border-accent" />
                 Optimises in place
               </span>
-              <span className="flex items-center gap-[9px] font-body text-[11.5px] leading-none text-text-muted">
+              <span className="flex items-center gap-[9px] font-body text-[12.5px] leading-none text-text-muted">
                 <span className="size-[13px] rounded-[3px] border border-neutral-800" />
                 Not a route
               </span>
@@ -524,7 +524,7 @@ export default function Home() {
               <span className="font-mono text-[40px] leading-none font-medium text-neutral-100">
                 {s.n}
               </span>
-              <span className="font-body text-[12.5px] leading-[1.5] text-neutral-100/68">
+              <span className="font-body text-[13px] leading-[1.5] text-neutral-100/68">
                 {s.label}
               </span>
             </div>
@@ -557,7 +557,7 @@ export default function Home() {
                 href={`/${p.slug}`}
                 className="flex items-center gap-4 border-b border-border py-[15px] transition-[padding-left] duration-[220ms] hover:pl-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                <span className="w-5 flex-none font-mono text-[10.5px] leading-none text-text-muted">
+                <span className="w-5 flex-none font-mono text-[12px] leading-none text-text-muted">
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
@@ -568,7 +568,7 @@ export default function Home() {
                     {p.desc}
                   </span>
                 </span>
-                <span className="flex-none font-mono text-[10.5px] leading-none whitespace-nowrap text-accent-300">
+                <span className="flex-none font-mono text-[12px] leading-none whitespace-nowrap text-accent-300">
                   {getWorkspaceTool(p.slug)?.route}
                 </span>
               </Link>
@@ -597,7 +597,7 @@ export default function Home() {
           <div className="overflow-x-auto rounded-[11px] border border-border">
             <div className="min-w-[560px]">
               <div
-                className={`${ENGINE_GRID} border-b border-border bg-text-primary/3 px-[18px] py-[11px] font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] text-text-muted`}
+                className={`${ENGINE_GRID} border-b border-border bg-text-primary/3 px-[18px] py-[11px] font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted`}
               >
                 <span>ENGINE</span>
                 <span>HANDLES</span>
@@ -609,17 +609,17 @@ export default function Home() {
                   key={e.name}
                   className={`${ENGINE_GRID} items-center border-b border-border px-[18px] py-3.5`}
                 >
-                  <span className="font-mono text-[12.5px] leading-none font-medium text-text-primary">
+                  <span className="font-mono text-[13px] leading-none font-medium text-text-primary">
                     {e.name}
                   </span>
-                  <span className="font-body text-[12.5px] leading-[1.4] text-text-muted">
+                  <span className="font-body text-[13px] leading-[1.4] text-text-muted">
                     {e.handles}
                   </span>
-                  <span className="text-right font-mono text-[11.5px] leading-none text-neutral-400">
+                  <span className="text-right font-mono text-[12.5px] leading-none text-neutral-400">
                     {e.size}
                   </span>
                   <span
-                    className={`text-right font-mono text-[10px] leading-none font-medium tracking-[0.06em] whitespace-nowrap ${
+                    className={`text-right font-mono text-[11px] leading-none font-medium tracking-[0.06em] whitespace-nowrap ${
                       e.when === "BUILT IN" ? "text-success" : "text-text-muted"
                     }`}
                   >
@@ -628,8 +628,8 @@ export default function Home() {
                 </div>
               ))}
             </div>
-            <p className="m-0 border-t border-border px-[18px] py-3.5 font-body text-[12px] leading-[1.6] text-text-muted">
-              <span className="font-mono text-[9.5px] tracking-[0.12em] text-neutral-400">
+            <p className="m-0 border-t border-border px-[18px] py-3.5 font-body text-[12.5px] leading-[1.6] text-text-muted">
+              <span className="font-mono text-[11px] tracking-[0.06em] text-neutral-400">
                 BUNDLED, NOT SERVED
               </span>{" "}
               &mdash; a handful of tools reach for a parsing library that arrives inside

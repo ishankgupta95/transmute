@@ -60,15 +60,15 @@ function StatusRow({ status, vendor }: { status: StatusCode; vendor?: string }) 
         >
           {status.code}
         </code>
-        <span className="font-body text-[12.5px] leading-none font-medium text-neutral-200">
+        <span className="font-body text-[13px] leading-none font-medium text-neutral-200">
           {status.phrase}
         </span>
-        <span className="font-mono text-[10px] leading-none text-text-muted">
+        <span className="font-mono text-[11px] leading-none text-text-muted">
           {status.reference}
         </span>
       </div>
 
-      <span className="font-body text-[11.5px] leading-[1.55] text-text-muted">
+      <span className="font-body text-[12.5px] leading-[1.55] text-text-muted">
         {status.summary}
       </span>
 
@@ -90,7 +90,7 @@ function Chip({ children, tone }: { children: React.ReactNode; tone: "ok" | "war
   return (
     <span
       className={cn(
-        "rounded-[5px] border px-2 py-1 font-body text-[10.5px] leading-[1.35]",
+        "rounded-[5px] border px-2 py-1 font-body text-[12px] leading-[1.35]",
         tone === "ok" && "border-success/35 bg-success/8 text-success",
         tone === "warn" && "border-warning/35 bg-warning/8 text-warning",
         tone === "neutral" && "border-border bg-text-primary/3 text-text-muted",
@@ -133,7 +133,7 @@ function RailNote({
         )}
       >
         <span className={cn(MONO_LABEL, "text-text-muted")}>{label}</span>
-        <span className="font-mono text-[10px] leading-none text-text-muted opacity-60">
+        <span className="font-mono text-[11px] leading-none text-text-muted opacity-60">
           {gist}
         </span>
         <span
@@ -143,7 +143,7 @@ function RailNote({
           &rsaquo;
         </span>
       </summary>
-      <div className="-mx-4 animate-tm-drawer border-t border-border bg-text-primary/3 px-4 py-3.5 font-body text-[10.5px] leading-[1.5] text-text-muted motion-reduce:animate-none">
+      <div className="-mx-4 animate-tm-drawer border-t border-border bg-text-primary/3 px-4 py-3.5 font-body text-[12px] leading-[1.5] text-text-muted motion-reduce:animate-none">
         {children}
       </div>
     </details>
@@ -156,19 +156,19 @@ function InlineNote({ summary, children }: { summary: string; children: React.Re
     <details className="group">
       <summary
         className={cn(
-          "flex cursor-pointer list-none items-center gap-1.5 font-body text-[10.5px] leading-[1.5] text-text-muted",
+          "flex cursor-pointer list-none items-center gap-1.5 font-body text-[12px] leading-[1.5] text-text-muted",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         )}
       >
         <span
           aria-hidden="true"
-          className="font-mono text-[11px] leading-none transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none"
+          className="font-mono text-[12px] leading-none transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none"
         >
           &rsaquo;
         </span>
         {summary}
       </summary>
-      <p className="animate-tm-drawer pt-2 font-body text-[10.5px] leading-[1.5] text-text-muted motion-reduce:animate-none">
+      <p className="animate-tm-drawer pt-2 font-body text-[12px] leading-[1.5] text-text-muted motion-reduce:animate-none">
         {children}
       </p>
     </details>
@@ -215,7 +215,7 @@ export function HttpStatusCodesUI() {
           <TextPane
             label={cls === "all" ? "Every HTTP status code" : `${cls} status codes`}
             action={
-              <span className="font-mono text-[11px] text-accent-300">
+              <span className="font-mono text-[12px] text-accent-300">
                 {total}{" "}OF{" "}{ALL_STATUSES.length}{" "}SHOWN
               </span>
             }
@@ -224,7 +224,7 @@ export function HttpStatusCodesUI() {
               <div className="flex items-center gap-3 border-b border-border px-3.5 py-3">
                 <label
                   htmlFor="status-search"
-                  className="shrink-0 font-body text-[11.5px] leading-none text-text-muted"
+                  className="shrink-0 font-body text-[12.5px] leading-none text-text-muted"
                 >
                   Search
                 </label>
@@ -250,16 +250,16 @@ export function HttpStatusCodesUI() {
               */}
               <div className="max-h-[28rem] overflow-y-auto md:max-h-[32rem] xl:max-h-[38rem]">
                 {total === 0 && (
-                  <p className="px-3.5 py-6 font-body text-[12.5px] leading-[1.6] text-text-muted">
+                  <p className="px-3.5 py-6 font-body text-[13px] leading-[1.6] text-text-muted">
                     Nothing matches{" "}
-                    <code className="font-mono text-[11.5px] text-neutral-300">{query}</code> in the{" "}
+                    <code className="font-mono text-[12.5px] text-neutral-300">{query}</code> in the{" "}
                     {cls === "all" ? "registry" : `${cls} range`}. A bare number is matched as the
                     START of a code and as an RFC number, so{" "}
-                    <code className="font-mono text-[11.5px] text-neutral-300">50</code> finds the
+                    <code className="font-mono text-[12.5px] text-neutral-300">50</code> finds the
                     500s,{" "}
-                    <code className="font-mono text-[11.5px] text-neutral-300">6585</code> finds the
+                    <code className="font-mono text-[12.5px] text-neutral-300">6585</code> finds the
                     four codes RFC 6585 defines, and{" "}
-                    <code className="font-mono text-[11.5px] text-neutral-300">04</code> finds
+                    <code className="font-mono text-[12.5px] text-neutral-300">04</code> finds
                     nothing.
                   </p>
                 )}
@@ -270,8 +270,8 @@ export function HttpStatusCodesUI() {
 
                 {vendor.length > 0 && (
                   <div className="border-y border-border bg-text-primary/3 px-3.5 py-2.5">
-                    <span className="font-mono text-[9.5px] leading-none tracking-[0.12em] text-warning">
-                      NOT IN THE IANA REGISTRY — {vendor.length}{" "}VENDOR{" "}
+                    <span className="font-mono text-[11px] leading-none tracking-[0.06em] text-warning">
+                      Not in the IANA registry — {vendor.length}{" "}VENDOR{" "}
                       {vendor.length === 1 ? "CODE" : "CODES"}
                     </span>
                   </div>
@@ -301,8 +301,8 @@ export function HttpStatusCodesUI() {
         */}
         <CanvasFootnote>
           {numericQuery
-            ? "A BARE NUMBER MATCHES THE START OF A CODE, AND AN RFC NUMBER"
-            : "SEARCH MATCHES THE CODE, THE REASON PHRASE, THE DESCRIPTION AND THE RFC"}
+            ? "A bare number matches the start of a code, and an RFC number"
+            : "Search matches the code, the reason phrase, the description and the RFC"}
         </CanvasFootnote>
       </div>
 
@@ -320,13 +320,13 @@ export function HttpStatusCodesUI() {
             onPrimary={handleCopy}
             primaryDisabled={total === 0}
             onReset={handleReset}
-            resetLabel="CLEAR FILTERS"
+            resetLabel="Clear filters"
           />
         }
       >
         <ToolAsideSection label="CLASS">
           <ToolChoice label="Status class" value={cls} onChange={setCls} options={CLASS_OPTIONS} />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {cls === "all"
               ? "The first digit is the whole contract: a client that does not recognise 418 is still required to treat it as a 4xx."
               : STATUS_CLASSES.find((c) => c.id === cls)?.blurb}
@@ -334,7 +334,7 @@ export function HttpStatusCodesUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="NON-STANDARD CODES">
-          <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+          <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
             <input
               type="checkbox"
               checked={showVendor}
@@ -359,9 +359,9 @@ export function HttpStatusCodesUI() {
               ["Total shown", String(total)],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Copy hands you one line per visible code —{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">
+            <code className="font-mono text-[12px] text-neutral-300">
               code, phrase, reference
             </code>{" "}
             — not the descriptions.
@@ -372,8 +372,8 @@ export function HttpStatusCodesUI() {
           RFC 9110 §15.1 names exactly twelve codes a cache may reuse with no explicit freshness
           header: 200, 203, 204, 206, 300, 301, 308, 404, 405, 410, 414 and 501. Those carry the
           green chip. Nothing here says a response &ldquo;cannot&rdquo; be cached — that is
-          decided by <code className="font-mono text-[10.5px] text-neutral-300">Cache-Control</code>{" "}
-          and <code className="font-mono text-[10.5px] text-neutral-300">Expires</code>, not by
+          decided by <code className="font-mono text-[12px] text-neutral-300">Cache-Control</code>{" "}
+          and <code className="font-mono text-[12px] text-neutral-300">Expires</code>, not by
           the status code. The one to remember is 404: a 404 served during a deploy can be
           cached by an intermediary after the page exists.
         </RailNote>

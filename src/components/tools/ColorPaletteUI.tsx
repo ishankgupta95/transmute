@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { useImageDimensions } from "@/hooks/useImageDimensions";
 import { imageMeta } from "@/lib/utils/canvas-meta";
@@ -25,6 +26,7 @@ interface ColorPaletteUIProps {
 }
 
 export function ColorPaletteUI({ acceptFormats }: ColorPaletteUIProps) {
+  const latest = useLatestRun();
   const [file, setFile] = useState<File | null>(null);
   // Hook-owned: revoked on unmount and when a second image is dropped. The
   // hand-rolled createObjectURL leaked on every route change away from here.
@@ -40,17 +42,20 @@ export function ColorPaletteUI({ acceptFormats }: ColorPaletteUIProps) {
   const sourceDims = useImageDimensions(file);
 
   const extract = useCallback(async (f: File, count: number) => {
+    const isCurrent = latest.start();
     setColors([]);
     setError(null);
     setIsProcessing(true);
     try {
       const palette = await extractColorPalette(f, count);
+      if (!isCurrent()) return;
       setColors(palette);
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Failed to extract colors");
     }
     setIsProcessing(false);
-  }, []);
+  }, [latest]);
 
   const handleFiles = useCallback(
     async (files: File[]) => {
@@ -83,10 +88,12 @@ export function ColorPaletteUI({ acceptFormats }: ColorPaletteUIProps) {
   }, [copyAll, colors]);
 
   const handleReset = useCallback(() => {
+    latest.cancel();
+    setIsProcessing(false);
     setFile(null);
     setColors([]);
     setError(null);
-  }, []);
+  }, [latest]);
 
   if (!file) {
     return <DropZone accept={acceptFormats} onFiles={handleFiles} />;
@@ -155,7 +162,7 @@ export function ColorPaletteUI({ acceptFormats }: ColorPaletteUIProps) {
               onPrimary={handleCopyAll}
               primaryDisabled={colors.length === 0}
               onReset={handleReset}
-              resetLabel="ANALYZE ANOTHER"
+              resetLabel="Start over"
             />
           </>
         }
@@ -170,7 +177,7 @@ export function ColorPaletteUI({ acceptFormats }: ColorPaletteUIProps) {
               disabled={isProcessing}
               options={[4, 6, 8, 10, 12].map((n) => ({ value: n, label: String(n) }))}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Changing this re-analyses the same image. Click any swatch to copy its hex.
             </span>
           </ToolControl>

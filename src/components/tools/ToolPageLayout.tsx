@@ -2,18 +2,18 @@ import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import type { FAQ } from "@/data/faqs";
 import type { Tool } from "@/data/tools";
-import { getToolBySlug, getToolsByCategory, tools } from "@/data/tools";
+import { getToolBySlug, getToolsByCategory } from "@/data/tools";
 import { getToolCopy } from "@/data/tool-copy";
 import { getCategoryBySlug } from "@/data/categories";
-import { getWorkspaceTool, pipelineByArchetype } from "@/data/workspace";
+import { getWorkspaceTool } from "@/data/workspace";
 import { ToolSchema } from "@/components/seo/ToolSchema";
 import { BreadcrumbSchema } from "@/components/seo/BreadcrumbSchema";
 import { ToolUsedTracker } from "@/components/tools/ToolUsedTracker";
 import { RequestReadout } from "@/components/tools/RequestReadout";
-import { CapabilityReadout } from "@/components/tools/CapabilityReadout";
 import { RecentOutputs } from "@/components/tools/RecentOutputs";
+import { ScrollToCurrent } from "@/components/tools/ScrollToCurrent";
 import { cn } from "@/lib/utils/cn";
-import { TOOL_SURFACE } from "@/components/workspace/shared";
+import { SCROLL_CLASS, TOOL_SURFACE } from "@/components/workspace/shared";
 import {
   DEFAULT_SURFACE_HEIGHTS,
   toolSurfaceHeights,
@@ -34,16 +34,16 @@ interface ToolPageLayoutProps {
 const BAND = "mx-auto flex w-full max-w-[1440px]";
 
 const MONO_LABEL =
-  "font-mono text-[9.5px] leading-none font-medium tracking-[0.14em] text-text-muted";
+  "font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted";
 /*
   The doc's spec panel is a 250px key/value column beside the h1 — one mono row
   per fact, key left, value right — not the four stacked tiles this used to
   draw across the full measure.
 */
 const SPEC_ROW =
-  "flex items-center justify-between gap-3 bg-bg-primary px-[13px] py-2.5 font-mono text-[11px] leading-none";
+  "flex items-center justify-between gap-3 bg-bg-primary px-[13px] py-2.5 font-mono text-[12px] leading-none";
 const SPEC_KEY = "flex-none text-text-muted";
-const SPEC_VALUE = "min-w-0 truncate text-right text-neutral-300";
+const SPEC_VALUE = "min-w-0 truncate leading-[1.4] text-right text-neutral-300";
 const H2 = "m-0 font-display text-xl leading-[1.2] font-medium text-text-primary";
 
 /**
@@ -72,8 +72,6 @@ export function ToolPageLayout({
   const surface = toolSurfaceHeights[tool.slug] ?? DEFAULT_SURFACE_HEIGHTS;
   const category = getCategoryBySlug(tool.category);
   const siblings = getToolsByCategory(tool.category);
-  const pipeline = ws ? (pipelineByArchetype[ws.kind] ?? []) : [];
-  const toolIndex = tools.findIndex((t) => t.slug === tool.slug) + 1;
 
   // `relatedTools` lives in the server-only copy module, not on `Tool` — see
   // the header of src/data/tool-copy.ts for why. This component is server-only
@@ -111,10 +109,10 @@ export function ToolPageLayout({
           )}
         />
         <span className="flex min-w-0 flex-col items-start gap-0.5">
-          <span className="max-w-[170px] truncate font-body text-[12.5px] leading-[1.25] font-medium">
+          <span className="max-w-[170px] truncate font-body text-[13px] leading-[1.25] font-medium">
             {t.name}
           </span>
-          <span className="font-mono text-[9.5px] leading-none tracking-[0.04em] opacity-[0.62]">
+          <span className="font-mono text-[11px] leading-none">
             {getWorkspaceTool(t.slug)?.route}
           </span>
         </span>
@@ -146,11 +144,12 @@ export function ToolPageLayout({
         running past it.
       */}
       <div className="flex flex-col border-b border-border lg:min-h-[calc(100vh-58px)]">
-        <div className="border-b border-border bg-nocturne-chrome">
+        {/* A phone shows the same trail in the category row below. */}
+        <div className="hidden border-b border-border bg-nocturne-chrome lg:block">
           <div className={cn(BAND, "items-center gap-4 px-4 py-2 md:px-11")}>
             <nav
               aria-label="Breadcrumb"
-              className="flex min-w-0 items-center gap-[7px] font-mono text-[11px] leading-none whitespace-nowrap text-text-muted"
+              className="flex min-w-0 items-center gap-[7px] font-mono text-[12px] leading-none whitespace-nowrap text-text-muted"
             >
               <Link
                 href="/"
@@ -170,44 +169,40 @@ export function ToolPageLayout({
               <span aria-hidden="true" className="opacity-45">
                 /
               </span>
-              <span className="truncate text-text-primary">{tool.name}</span>
+              <span className="truncate leading-[1.4] text-text-primary">{tool.name}</span>
             </nav>
 
-            {/* Repeated verbatim in the status bar, so it is dropped on small screens. */}
-            <div className="ml-auto hidden flex-none items-center gap-[7px] lg:flex">
-              {/* 2.2.2: a 3.2s infinite blink on all 171 tool pages needs a way
-                  out. The navbar's identical dot already carries this
-                  (Navbar.tsx), so its absence here was an oversight. */}
-              <span className="size-1.5 animate-tm-blink rounded-full bg-success motion-reduce:animate-none" />
-              <span className="font-mono text-[10.5px] leading-none tracking-[0.04em] whitespace-nowrap text-text-muted">
-                LOCAL · NO UPLOAD
-              </span>
-            </div>
           </div>
         </div>
 
         {/*
           Below lg the design's Tablet/Phone screens are canvas-first: no rail,
-          no pipeline strip, just the bar and the tool. The rail collapses to a
+          just the bar and the tool. The rail collapses to a
           one-row disclosure rather than disappearing, so in-category
           navigation survives on touch.
         */}
         <details className="group border-b border-border bg-nocturne-rail lg:hidden">
           <summary className={cn(BAND, "cursor-pointer list-none items-center gap-2.5 px-4 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent")}>
-            <span className={MONO_LABEL}>
-              ALL {(category?.shortName ?? tool.category).toUpperCase()} TOOLS
+            <span className="font-body text-sm leading-none text-neutral-300">
+              {category?.shortName ?? tool.category} tools
             </span>
-            <span className="font-mono text-[9.5px] leading-none text-text-muted">
+            <span className="font-mono text-[12px] leading-none text-text-muted">
               {siblings.length}
             </span>
             <span
               aria-hidden="true"
-              className="ml-auto font-mono text-[11px] leading-none text-text-muted transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none"
+              className="ml-auto font-mono text-[12px] leading-none text-text-muted transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none"
             >
               ▸
             </span>
           </summary>
           <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-px px-2 pb-3 sm:grid-cols-2">
+            <Link
+              href={`/${tool.category}`}
+              className="px-[13px] py-2.5 font-body text-[13px] leading-none text-accent-300 sm:col-span-2"
+            >
+              See all with descriptions
+            </Link>
             {railLinks}
           </div>
         </details>
@@ -223,50 +218,37 @@ export function ToolPageLayout({
               height of the whole shell — so the canvas band measured an
               identical 967px at 1440×900 and 1920×1080 and no preview inside
               it could track the viewport. Capping the rail at the band's own
-              height (viewport − navbar − top bar − status bar) hands the row
+              height (viewport − navbar − top bar) hands the row
               back to the canvas and lets the list scroll, which is what its
               `overflow-y-auto` was always meant to do.
             */
-            className="hidden flex-none flex-col border-border bg-nocturne-rail lg:flex lg:max-h-[calc(100vh-124px)] lg:w-[214px] lg:border-r"
+            className="hidden flex-none flex-col border-border bg-nocturne-rail lg:flex lg:max-h-[calc(100vh-94px)] lg:w-[214px] lg:border-r"
           >
             <div className="flex items-baseline justify-between px-3 pt-3.5 pb-2">
               <span className={MONO_LABEL}>TOOLS</span>
-              <span className="font-mono text-[9.5px] leading-none text-text-muted">
+              <span className="font-mono text-[11px] leading-none text-text-muted">
                 {siblings.length}
               </span>
             </div>
-            <div className="flex flex-1 flex-col gap-px overflow-y-auto px-2 pb-2.5">
+            <ScrollToCurrent
+              className={cn("flex flex-1 flex-col gap-px overflow-y-auto px-2 pb-2.5", SCROLL_CLASS)}
+            >
               {railLinks}
-            </div>
+            </ScrollToCurrent>
             {/* The doc's RECENT OUTPUT section — real saved downloads,
                 hidden until one exists. */}
             <RecentOutputs />
           </nav>
 
           <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex items-center gap-2 border-b border-border px-4 py-2 md:px-[18px] lg:h-11 lg:py-0">
-              <span className={cn(MONO_LABEL, "hidden lg:mr-1 lg:inline")}>PIPELINE</span>
-              {pipeline.map((step, i) => (
-                <span
-                  key={step}
-                  className={cn(
-                    "hidden h-6 flex-none items-center rounded-[6px] border px-2.5 font-body text-[11px] leading-none font-medium whitespace-nowrap lg:flex",
-                    i === 0
-                      ? "border-accent/55 bg-accent/12 text-accent-200"
-                      : "border-border text-neutral-400",
-                  )}
-                >
-                  {i > 0 ? `▸ ${step}` : step}
-                </span>
-              ))}
-              <div className="flex min-w-0 items-center gap-3 font-mono text-[10.5px] leading-none text-text-muted lg:ml-auto lg:whitespace-nowrap">
-                <span className="flex-none">ENGINE {ws?.engine}</span>
-                <span aria-hidden="true" className="flex-none opacity-40">
-                  ·
-                </span>
-                <span className="truncate">ACCEPTS {ws?.accept}</span>
-              </div>
-            </div>
+            <header className="flex flex-col gap-1.5 border-b border-border px-4 py-4 md:px-[26px]">
+              <h1 className="m-0 font-display text-xl leading-[1.25] font-medium tracking-[-0.01em] text-text-primary md:text-2xl">
+                {tool.h1}
+              </h1>
+              <p className="m-0 max-w-[760px] font-body text-sm leading-[1.5] text-neutral-400">
+                {tool.subtitle}
+              </p>
+            </header>
 
             {/*
               The canvas — the real, working tool.
@@ -306,18 +288,9 @@ export function ToolPageLayout({
                  */
                 data-tool-surface=""
                 /*
-                 * WCAG 1.3.1 / 2.4.6. Everything above the fold used to be
-                 * heading-less — the rail's title is a <div>, CanvasHeader is a
-                 * <span> — so a screen-reader user navigating by heading passed
-                 * every control on the page before hearing anything, and the
-                 * first heading they hit was the marketing <h1> below the tool.
-                 * ExifViewerUI's group headings were left orphaned at h3 with no
-                 * h1 or h2 above them for the same reason.
-                 *
-                 * The name is visually hidden because the design deliberately
-                 * has no title over the canvas. `sr-only` is
-                 * `position:absolute`, so this is NOT a grid item and cannot
-                 * disturb the two-column `TOOL_SURFACE` layout.
+                 * Named for assistive tech with the tool's short name; the
+                 * visible title is the <h1> above. `sr-only` is
+                 * `position:absolute`, so it is not a grid item.
                  */
                 aria-labelledby="tool-surface-heading"
                 style={
@@ -340,96 +313,40 @@ export function ToolPageLayout({
           </div>
         </div>
 
-        <div className="border-t border-border bg-nocturne-status">
-          <div
-            className={cn(
-              BAND,
-              "min-h-[30px] flex-wrap items-center gap-y-1 px-4 py-1.5 font-mono text-[10px] leading-none tracking-[0.04em] text-text-muted md:px-11 lg:h-[30px] lg:py-0",
-            )}
-          >
-            {/*
-              The engine's NAME. It used to be its name plus READY.
-
-              The value is a registry string — workspace.ts: "`engine` names the
-              library the tool's lib/ module actually imports" — and nothing on
-              this page checks whether that library is anywhere near the device.
-              Every engine with a download is fetched on first use, so this cell
-              read "WEB AUDIO·LAME·FFMPEG READY" on /wma-to-mp3 while the 32 MB
-              core had not been requested at all, and read exactly the same in an
-              offline tab with no copy of it stored anywhere.
-
-              The precedent is two cells to the right: CapabilityReadout replaced
-              the design doc's seeded "SIMD ✓ · THREADS 8" with this machine's own
-              values, because "a capability claim we can't verify is a claim we
-              don't make". The name is a fact this file can stand behind and is
-              what the PIPELINE strip labels ENGINE 40px above; the readiness was
-              the half nothing measured, so the word is gone rather than moved.
-
-              STILL UNDONE: the bar cannot yet say whether the engine is present
-              on THIS device. Earning a readiness word needs a Cache API probe and
-              a per-tool engine→artifact map, and the map is the hard half — the
-              PDF tools' "PDF-LIB" is a ~445 KB bundle under /workers/, not page
-              JS, so a "nothing to download" badge derived from this string would
-              be a new false claim in place of the old one.
-            */}
-            <span className="flex items-center gap-1.5">
-              <span className="size-[5px] rounded-full bg-accent" />
-              {ws?.engine}
-            </span>
-            <span aria-hidden="true" className="px-3 opacity-30">
-              │
-            </span>
-            <span>
-              TOOL {toolIndex} OF {tools.length}
-            </span>
-            <span className="hidden sm:contents">
-              <CapabilityReadout />
-            </span>
-            <span className="ml-auto flex items-center gap-3.5">
-              {/*
-                Was the literal string `0 BYTES SENT`. True, and unfalsifiable —
-                the same objection that took READY off the ENGINE cell two
-                stanzas up. `RequestReadout` counts this document's own resource
-                timeline instead, and deliberately says REQUESTS rather than
-                bytes, because the API exposes bytes RECEIVED and nothing at all
-                about a request body. The narrower sentence is the one the
-                measurement can carry.
-              */}
-              <RequestReadout />
-              <span aria-hidden="true" className="hidden opacity-30 sm:inline">
-                │
-              </span>
-              <span className="hidden sm:inline">{tools.length} TOOLS INSTALLED</span>
-            </span>
-          </div>
-        </div>
       </div>
 
       {/* ══ Below the fold — documentation ══════════════════════ */}
       <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-14 px-4 pt-14 pb-12 md:px-10">
-        {/* h1 + lede on the left, the spec panel beside them at 250px. */}
+        {/* The steps on the left, the spec panel beside them at 250px. */}
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:gap-14">
-          <div className="min-w-0 flex-1">
-            <h1 className="m-0 mb-3 font-display text-[clamp(26px,4.5vw,32px)] leading-[1.15] font-medium tracking-[-0.02em] text-text-primary">
-              {tool.h1}
-            </h1>
-            <p className="m-0 max-w-[600px] font-body text-[15px] leading-[1.65] text-neutral-400">
-              {tool.subtitle}
-            </p>
-          </div>
+          <section className="min-w-0 flex-1">
+            <h2 className={cn(H2, "mb-5")}>How it works</h2>
+            <ol className="m-0 flex list-none flex-col gap-4 p-0">
+              {howToSteps.map((step, i) => (
+                <li key={i} className="flex items-baseline gap-3.5">
+                  <span className="flex-none font-mono text-[13px] leading-none font-medium text-accent">
+                    {i + 1}
+                  </span>
+                  <span className="max-w-[600px] font-body text-[15px] leading-[1.6] text-neutral-300">
+                    {step}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
 
           <div className="flex w-full flex-col gap-2.5 md:w-[250px] md:flex-none">
             <div className="flex flex-col gap-px overflow-hidden rounded-[9px] border border-border bg-border">
               <div className={SPEC_ROW}>
-                <span className={SPEC_KEY}>ENGINE</span>
+                <span className={SPEC_KEY}>Engine</span>
                 <span className={SPEC_VALUE}>{ws?.engine}</span>
               </div>
               <div className={SPEC_ROW}>
-                <span className={SPEC_KEY}>ACCEPTS</span>
+                <span className={SPEC_KEY}>Accepts</span>
                 <span className={SPEC_VALUE}>{ws?.accept}</span>
               </div>
               <div className={SPEC_ROW}>
-                <span className={SPEC_KEY}>MAX SIZE</span>
+                <span className={SPEC_KEY}>Max size</span>
                 {/*
                   Three states, matching DropZone's. "NONE" is an absolute
                   claim and is only printed for tools that can carry it — the
@@ -443,46 +360,23 @@ export function ToolPageLayout({
                   {tool.maxSizeMB
                     ? `${tool.maxSizeMB} MB`
                     : tool.practicalLimitNote
-                      ? "MEMORY-BOUND"
-                      : "NONE"}
+                      ? "Depends on memory"
+                      : "None"}
                 </span>
               </div>
               <div className={SPEC_ROW}>
-                <span className={SPEC_KEY}>UPLOAD</span>
-                <span className={cn(SPEC_VALUE, "text-success")}>NEVER</span>
+                <span className={SPEC_KEY}>Upload</span>
+                <span className={cn(SPEC_VALUE, "text-success")}>Never</span>
               </div>
             </div>
             {!tool.maxSizeMB && tool.practicalLimitNote && (
-              <p className="m-0 font-body text-[11.5px] leading-[1.5] text-text-muted">
+              <p className="m-0 font-body text-[12.5px] leading-[1.5] text-text-muted">
                 {tool.practicalLimitNote}
               </p>
             )}
+            <RequestReadout />
           </div>
         </div>
-
-        {howToSteps.length > 0 && (
-          <>
-            <div aria-hidden="true" className={RULE} />
-            {/*
-              The doc's three-column how-to. Its cells carry a titled headline
-              over the body copy; `howToSteps` is a flat `string[]` shared with
-              the HowTo structured data, so the title tier waits on a metadata
-              change (owner call) — the grid does not.
-            */}
-            <section className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-[34px]">
-              {howToSteps.map((step, i) => (
-                <div key={i} className="flex flex-col gap-[9px]">
-                  <span className="font-mono text-[11px] leading-none font-medium text-accent">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className="font-body text-[13px] leading-[1.6] text-neutral-400">
-                    {step}
-                  </span>
-                </div>
-              ))}
-            </section>
-          </>
-        )}
 
         {(aboutText || faqs.length > 0 || relatedTools.length > 0) && (
           <div aria-hidden="true" className={RULE} />
@@ -491,7 +385,7 @@ export function ToolPageLayout({
         {aboutText && (
           <section className={DOC_SECTION}>
             <h2 className={H2}>About {tool.name}</h2>
-            <p className="m-0 max-w-[620px] font-body text-sm leading-[1.75] text-neutral-400">
+            <p className="m-0 max-w-[620px] font-body text-[15px] leading-[1.7] text-neutral-400">
               {aboutText}
             </p>
           </section>
@@ -503,7 +397,7 @@ export function ToolPageLayout({
             <div className="flex flex-col">
               {faqs.map((faq, i) => (
                 <details key={i} className="group border-b border-border">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-body text-sm leading-[1.4] font-medium text-text-primary transition-colors duration-200 hover:text-accent-200">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-body text-[15px] leading-[1.4] font-medium text-text-primary transition-colors duration-200 hover:text-accent-200">
                     {faq.question}
                     <span
                       aria-hidden="true"
@@ -512,7 +406,7 @@ export function ToolPageLayout({
                       +
                     </span>
                   </summary>
-                  <p className="m-0 max-w-[620px] pb-5 font-body text-[13px] leading-[1.65] text-text-muted">
+                  <p className="m-0 max-w-[620px] pb-5 font-body text-sm leading-[1.65] text-neutral-400">
                     {faq.answer}
                   </p>
                 </details>
@@ -540,11 +434,11 @@ export function ToolPageLayout({
                     <span className="font-body text-[13.5px] leading-[1.3] text-neutral-300">
                       {related.name}
                     </span>
-                    <span className="line-clamp-2 font-body text-[11.5px] leading-[1.45] text-text-muted">
+                    <span className="line-clamp-2 font-body text-[12.5px] leading-[1.45] text-text-muted">
                       {related.description}
                     </span>
                   </span>
-                  <span className="flex-none font-mono text-[10px] leading-none whitespace-nowrap text-text-muted">
+                  <span className="flex-none font-mono text-[11px] leading-none whitespace-nowrap text-text-muted">
                     {getWorkspaceTool(related.slug)?.route}
                   </span>
                 </Link>

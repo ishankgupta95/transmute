@@ -570,7 +570,7 @@ describe("convertImage — HEIC", () => {
   
     it("reports a clear failure when the decoder script itself will not load", async () => {
       /*
-        ⚠ THE GLOBAL IS LEFT IN PLACE ON PURPOSE. Deleting it, as this test
+        ⚠ THE GLOBAL IS Left in place ON PURPOSE. Deleting it, as this test
         first did, makes the conversion fail through the missing-global branch
         instead — same message, different code path — so the script's `onerror`
         handler could be deleted entirely and the test would still pass. With a

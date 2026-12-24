@@ -201,7 +201,7 @@ const TEXT_LINE_HEIGHT_PT = 24;
 const FIELD_CLASS =
   "w-full rounded-md border border-border bg-bg-elevated px-2.5 py-2 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 
-const HINT_CLASS = "font-body text-[10.5px] leading-[1.5] text-text-muted";
+const HINT_CLASS = "font-body text-[12px] leading-[1.5] text-text-muted";
 
 const LINK_CLASS =
   "cursor-pointer self-start rounded-sm text-xs text-accent transition-colors hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:text-text-muted";
@@ -1053,7 +1053,7 @@ export function PdfEditorUI() {
     }
   }, [deleted, edits, file]);
 
-  if (!file) return <DropZone accept=".pdf" onFiles={handleFiles} label="Upload a PDF to edit" />;
+  if (!file) return <DropZone accept=".pdf" onFiles={handleFiles} label="Drop a PDF to edit" />;
 
   const hasWork = liveEdits.length > 0 || deleted.length > 0;
   const canRun =
@@ -1320,24 +1320,24 @@ export function PdfEditorUI() {
           processor assumes the other way round.
         */}
         <CanvasFootnote>
-          THE TEXT ALREADY IN THIS PDF CANNOT BE EDITED — A PAGE HOLDS GLYPHS AT FIXED
-          COORDINATES, NOT PARAGRAPHS. YOU ADD NEW MARKS OVER IT, AND THEY ARE PAINTED IN
-          PERMANENTLY.
+          The text already in this PDF cannot be edited — a page holds glyphs at fixed
+          coordinates, not paragraphs. You add new marks over it, and they are painted in
+          permanently.
         </CanvasFootnote>
 
         <CanvasFootnote>
-          WHITEOUT IS PAINT, NOT REDACTION — THE COVERED TEXT IS STILL IN THE FILE AND STILL
-          COPYABLE. THE DASHED OUTLINES ARE GUIDES AND ARE NOT DRAWN INTO THE DOWNLOAD.
+          Whiteout is paint, not redaction — the covered text is still in the file and still
+          copyable. The dashed outlines are guides and are not drawn into the download.
         </CanvasFootnote>
 
         <CanvasFootnote>
           {pageIsDeleted
-            ? "THIS PAGE IS MARKED FOR DELETION — ITS MARKS WILL NOT BE DRAWN. PRESS KEEP THIS PAGE TO PUT IT BACK."
+            ? "This page is marked for deletion — its marks will not be drawn. Press Keep this page to put it back."
             : drawArmed
-              ? "DRAG ON THE PAGE TO DRAW A LINE · EACH DRAG IS ONE MARK · FREEHAND IS THE ONE VERB A KEYBOARD CANNOT DRAW"
+              ? "Drag on the page to draw a line · each drag is one mark · freehand is the one verb a keyboard cannot draw"
               : selected
-                ? "DRAG ON THE PAGE TO PLACE THE SELECTED MARK · A WHITEOUT DRAG SETS ITS SIZE · OR TYPE ITS POSITION IN THE FIELDS"
-                : "ADD A MARK, THEN DRAG ON THE PAGE TO PLACE IT — OR TYPE ITS POSITION IN THE FIELDS"}
+                ? "Drag on the page to place the selected mark · a whiteout drag sets its size · or type its position in the fields"
+                : "Add a mark, then drag on the page to place it — or type its position in the fields"}
         </CanvasFootnote>
 
         {wouldEmptyDocument && (
@@ -1401,7 +1401,7 @@ export function PdfEditorUI() {
                 primaryDisabled={!canRun}
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -1441,7 +1441,7 @@ export function PdfEditorUI() {
               disabled={status === "processing" || pageCount === 0}
               className={chipClass(
                 pageIsDeleted,
-                "self-start rounded-[6px] px-2.5 py-[7px] text-[11.5px] disabled:cursor-not-allowed disabled:opacity-45",
+                "self-start rounded-[6px] px-2.5 py-[7px] text-[12.5px] disabled:cursor-not-allowed disabled:opacity-45",
               )}
               aria-pressed={pageIsDeleted}
             >
@@ -1465,7 +1465,7 @@ export function PdfEditorUI() {
                     disabled={status === "processing"}
                     className={chipClass(
                       true,
-                      "rounded-[6px] px-2 py-[6px] text-[11px] disabled:opacity-45",
+                      "rounded-[6px] px-2 py-[6px] text-[12px] disabled:opacity-45",
                     )}
                   >
                     {`Page ${p} · deleted`}
@@ -1483,7 +1483,7 @@ export function PdfEditorUI() {
                 disabled={status === "processing" || !preview || pageIsDeleted}
                 className={chipClass(
                   false,
-                  "rounded-[6px] px-1 py-[7px] text-[11.5px] text-text-muted disabled:cursor-not-allowed disabled:opacity-45",
+                  "rounded-[6px] px-1 py-[7px] text-[12.5px] text-text-muted disabled:cursor-not-allowed disabled:opacity-45",
                 )}
               >
                 Add text
@@ -1494,7 +1494,7 @@ export function PdfEditorUI() {
                 disabled={status === "processing" || !preview || pageIsDeleted}
                 className={chipClass(
                   false,
-                  "rounded-[6px] px-1 py-[7px] text-[11.5px] text-text-muted disabled:cursor-not-allowed disabled:opacity-45",
+                  "rounded-[6px] px-1 py-[7px] text-[12.5px] text-text-muted disabled:cursor-not-allowed disabled:opacity-45",
                 )}
               >
                 Add image
@@ -1505,7 +1505,7 @@ export function PdfEditorUI() {
                 disabled={status === "processing" || !preview || pageIsDeleted}
                 className={chipClass(
                   false,
-                  "rounded-[6px] px-1 py-[7px] text-[11.5px] text-text-muted disabled:cursor-not-allowed disabled:opacity-45",
+                  "rounded-[6px] px-1 py-[7px] text-[12.5px] text-text-muted disabled:cursor-not-allowed disabled:opacity-45",
                 )}
               >
                 Whiteout
@@ -1521,7 +1521,7 @@ export function PdfEditorUI() {
                 className={chipClass(
                   drawArmed,
                   cn(
-                    "rounded-[6px] px-1 py-[7px] text-[11.5px] disabled:cursor-not-allowed disabled:opacity-45",
+                    "rounded-[6px] px-1 py-[7px] text-[12.5px] disabled:cursor-not-allowed disabled:opacity-45",
                     !drawArmed && "text-text-muted",
                   ),
                 )}
@@ -1571,7 +1571,7 @@ export function PdfEditorUI() {
                     className={chipClass(
                       edit.id === selectedId,
                       cn(
-                        "rounded-[6px] px-2 py-[7px] text-[11.5px] disabled:opacity-45",
+                        "rounded-[6px] px-2 py-[7px] text-[12.5px] disabled:opacity-45",
                         edit.id !== selectedId && "text-text-muted",
                       ),
                     )}
@@ -1626,7 +1626,7 @@ export function PdfEditorUI() {
               */}
               <div className="grid grid-cols-2 gap-2">
                 <label className="flex min-w-0 flex-col gap-1">
-                  <span className="font-body text-[11px] text-text-muted">X %</span>
+                  <span className="font-body text-[12px] text-text-muted">X %</span>
                   <input
                     type="number"
                     min={0}
@@ -1640,7 +1640,7 @@ export function PdfEditorUI() {
                   />
                 </label>
                 <label className="flex min-w-0 flex-col gap-1">
-                  <span className="font-body text-[11px] text-text-muted">Y %</span>
+                  <span className="font-body text-[12px] text-text-muted">Y %</span>
                   <input
                     type="number"
                     min={0}
@@ -1655,7 +1655,7 @@ export function PdfEditorUI() {
                 </label>
                 {(selected.kind === "whiteout" || selected.kind === "image") && (
                   <label className="flex min-w-0 flex-col gap-1">
-                    <span className="font-body text-[11px] text-text-muted">Width %</span>
+                    <span className="font-body text-[12px] text-text-muted">Width %</span>
                     <input
                       type="number"
                       min={0.5}
@@ -1671,7 +1671,7 @@ export function PdfEditorUI() {
                 )}
                 {selected.kind === "whiteout" && (
                   <label className="flex min-w-0 flex-col gap-1">
-                    <span className="font-body text-[11px] text-text-muted">Height %</span>
+                    <span className="font-body text-[12px] text-text-muted">Height %</span>
                     <input
                       type="number"
                       min={0.5}
@@ -1708,7 +1708,7 @@ export function PdfEditorUI() {
                 disabled={status === "processing"}
                 className={cn(FIELD_CLASS, "resize-y font-body leading-[1.45]")}
               />
-              <label className="flex items-center justify-between gap-3 font-body text-[12.5px] text-neutral-300">
+              <label className="flex items-center justify-between gap-3 font-body text-[13px] text-neutral-300">
                 Size in points
                 <input
                   type="number"
@@ -1722,7 +1722,7 @@ export function PdfEditorUI() {
                   className={cn(FIELD_CLASS, "w-24")}
                 />
               </label>
-              <label className="flex items-center justify-between gap-3 font-body text-[12.5px] text-neutral-300">
+              <label className="flex items-center justify-between gap-3 font-body text-[13px] text-neutral-300">
                 Bold
                 <input
                   type="checkbox"
@@ -1745,7 +1745,7 @@ export function PdfEditorUI() {
           {selected?.kind === "image" && (
             <ToolControl label="IMAGE">
               <div className="flex flex-col gap-1">
-                <span className="font-mono text-[11px] break-all text-neutral-300">
+                <span className="font-mono text-[12px] break-all text-neutral-300">
                   {selected.image ? selected.image.name : "No picture chosen yet"}
                 </span>
                 {selected.image && (
@@ -1773,7 +1773,7 @@ export function PdfEditorUI() {
 
           {selected?.kind === "draw" && (
             <ToolControl label="INK">
-              <label className="flex items-center justify-between gap-3 font-body text-[12.5px] text-neutral-300">
+              <label className="flex items-center justify-between gap-3 font-body text-[13px] text-neutral-300">
                 Thickness in points
                 <input
                   type="number"
@@ -1811,7 +1811,7 @@ export function PdfEditorUI() {
                     disabled={status === "processing"}
                     options={INK_SWATCHES.map((s) => ({ value: s.value as string, label: s.label }))}
                   />
-                  <label className="flex items-center justify-between gap-3 font-body text-[12.5px] text-neutral-300">
+                  <label className="flex items-center justify-between gap-3 font-body text-[13px] text-neutral-300">
                     Custom colour
                     <input
                       type="color"
@@ -1928,13 +1928,13 @@ export function PdfEditorUI() {
         <ToolAdvanced
           rows={[
             ["Existing text", "NOT EDITABLE"],
-            ["Marks", "DRAWN INTO THE PAGE"],
+            ["Marks", "Drawn into the page"],
             ["Annotation objects", "NONE WRITTEN"],
-            ["Whiteout", "PAINT · NOT REDACTION"],
+            ["Whiteout", "Paint · not redaction"],
             ["Text font", "HELVETICA · WINANSI"],
             ["Text line spacing", `${TEXT_LINE_HEIGHT_PT} PT FIXED`],
-            ["Placement", "% OF PAGE AS DISPLAYED"],
-            ["Order", "MARKS FIRST, THEN DELETIONS"],
+            ["Placement", "% of page as displayed"],
+            ["Order", "Marks first, then deletions"],
           ]}
         />
       </ToolAside>

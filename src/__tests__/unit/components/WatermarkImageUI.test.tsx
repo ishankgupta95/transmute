@@ -24,7 +24,7 @@ import type { ProcessedResult } from "@/hooks/useFileProcessor";
 */
 
 const CROP_IT_OFF = /anyone can crop it off, clone it out or paint over it/i;
-const PREVIEW_FOOTNOTE = "THE PREVIEW REDRAWS AS YOU TYPE — APPLY ENCODES THE FILE";
+const PREVIEW_FOOTNOTE = "The preview redraws as you type — Apply encodes the file";
 
 const SOURCE_W = 1600;
 const SOURCE_H = 900;

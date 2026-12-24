@@ -197,7 +197,7 @@ test.describe("conversion hardening — fidelity", () => {
     await uploadFixture(page, await SAMPLES.pdf60());
 
     await expect(
-      page.getByText(/THUMBNAILS RENDERED FOR THE FIRST 50 OF 60 PAGES/),
+      page.getByText(/Thumbnails rendered for the first 50 of 60 pages/),
     ).toBeVisible({ timeout: 60_000 });
 
     const range = page.getByLabel("Page range");
@@ -231,7 +231,7 @@ test.describe("conversion hardening — error paths", () => {
 
     // The same page must still work with a good file afterwards. (In the
     // error state the reset affordance reads CANCEL.)
-    const resetLink = page.getByRole("button", { name: /START OVER|CLEAR|CONVERT ANOTHER|CANCEL/i });
+    const resetLink = page.getByRole("button", { name: "Start over" });
     if (await resetLink.count()) await resetLink.first().click();
     await uploadFixture(page, await SAMPLES.mp3());
     await primaryAction(page, /^Convert$/).click();
@@ -291,7 +291,7 @@ test.describe("conversion hardening — lifecycle", () => {
       const wav = assertWav(bytes);
       expect(wav.peak, `run ${run} must not be silence`).toBeGreaterThan(0.05);
 
-      const reset = page.getByRole("button", { name: /START OVER|CLEAR|CONVERT ANOTHER/i });
+      const reset = page.getByRole("button", { name: "Start over" });
       await reset.first().click();
     }
   });

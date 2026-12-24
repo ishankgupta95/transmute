@@ -395,8 +395,8 @@ export function SubtitleConverterUI() {
 
             {outputText.length > PREVIEW_LIMIT && (
               <CanvasFootnote>
-                PREVIEWING THE FIRST {PREVIEW_LIMIT.toLocaleString()} OF{" "}
-                {outputText.length.toLocaleString()} CHARACTERS — COPY AND DOWNLOAD CARRY ALL OF IT
+                Previewing the first {PREVIEW_LIMIT.toLocaleString()} of{" "}
+                {outputText.length.toLocaleString()} characters — copy and download carry all of it
               </CanvasFootnote>
             )}
           </>
@@ -408,7 +408,7 @@ export function SubtitleConverterUI() {
         footer={
           <>
             {outputText && <DownloadButton blob={blob} fileName={fileName} className="w-full justify-center" />}
-            {mode === "file" && file && <ToolResetLink onClick={handleReset} label="CHANGE FILE" />}
+            {mode === "file" && file && <ToolResetLink onClick={handleReset} label="Start over" />}
           </>
         }
       >
@@ -444,16 +444,16 @@ export function SubtitleConverterUI() {
               aria-invalid={offsetMs === null || undefined}
               className={cn(FIELD_CLASS, "w-full", offsetMs === null && "border-error")}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Positive moves subtitles later, negative earlier. Seconds by default
-              (<code className="font-mono text-[10.5px] text-neutral-300">-1.2</code>), or say{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">250ms</code> or{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">00:00:02,500</code>.
+              (<code className="font-mono text-[12px] text-neutral-300">-1.2</code>), or say{" "}
+              <code className="font-mono text-[12px] text-neutral-300">250ms</code> or{" "}
+              <code className="font-mono text-[12px] text-neutral-300">00:00:02,500</code>.
             </span>
           </ToolControl>
 
           <ToolControl label="FRAME RATE">
-            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
               <input
                 type="checkbox"
                 checked={retime}
@@ -471,7 +471,7 @@ export function SubtitleConverterUI() {
                   <div key={row.id} className="flex items-center gap-2">
                     <label
                       htmlFor={`fps-${row.id}`}
-                      className="w-[70px] shrink-0 font-body text-[12.5px] leading-[1.2] text-neutral-300"
+                      className="w-[70px] shrink-0 font-body text-[13px] leading-[1.2] text-neutral-300"
                     >
                       {row.text}
                     </label>
@@ -491,10 +491,10 @@ export function SubtitleConverterUI() {
                 ))}
               </div>
             )}
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               For a film transferred between PAL and NTSC, where the subtitles drift further out
               the longer you watch. Every cue time is multiplied by{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">timed-for ÷ playing-at</code>
+              <code className="font-mono text-[12px] text-neutral-300">timed-for ÷ playing-at</code>
               , and the time shift above is applied afterwards. If the gap is constant from the
               first line, the shift alone is what you want.
             </span>
@@ -509,7 +509,7 @@ export function SubtitleConverterUI() {
               ["Last cue ends", result ? formatDuration(result.endMs) : "—"],
             ]}
           />
-          <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+          <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
             <input
               type="checkbox"
               checked={addBom}
@@ -518,7 +518,7 @@ export function SubtitleConverterUI() {
             />
             Start the file with a UTF-8 byte-order mark
           </label>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The download is UTF-8 either way. A few Windows players and set-top boxes only treat a
             subtitle file as UTF-8 when it opens with this three-byte mark; most software ignores
             it, and web players and browsers do not need it.
@@ -549,7 +549,7 @@ export function SubtitleConverterUI() {
                 </option>
               ))}
             </select>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Detection believes a byte-order mark, spots UTF-16 by its zero bytes, and otherwise
               tests the bytes strictly against UTF-8. Bytes that fail that test are read as
               Windows-1252 and flagged as a guess — this file does not say what it is, so nothing
@@ -560,17 +560,17 @@ export function SubtitleConverterUI() {
         )}
 
         <ToolAsideSection label="WHAT CHANGES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The cue timings and the words always survive. So do{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">&lt;i&gt;</code>,{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">&lt;b&gt;</code> and{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">&lt;u&gt;</code> between SRT
+            <code className="font-mono text-[12px] text-neutral-300">&lt;i&gt;</code>,{" "}
+            <code className="font-mono text-[12px] text-neutral-300">&lt;b&gt;</code> and{" "}
+            <code className="font-mono text-[12px] text-neutral-300">&lt;u&gt;</code> between SRT
             and WebVTT, and they become ASS&rsquo;s own toggles on the way out. Reading an ASS file
             is the one direction that loses formatting, italics included. Cues come out sorted by
             start time, and SRT and WebVTT are renumbered from 1. Nothing is uploaded: the file is
             read, converted and written in this tab.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {targetFormat === "srt" &&
               "SubRip writes its timestamps with a comma before the milliseconds. It has no header, no positioning and no styles beyond the three inline tags."}
             {targetFormat === "vtt" &&

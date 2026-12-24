@@ -30,9 +30,9 @@ const ALGOS = ["md5", "sha1", "sha256", "sha512"] as const;
 /*
   ⚠ NO `practicalLimitNote` PROP ON THE ZONE, and that is now the honest state
   rather than an oversight. This arm used to read the whole file into one
-  ArrayBuffer, so the zone could not print the absolute "NO SIZE CAP" and took
+  ArrayBuffer, so the zone could not print the absolute "No size limit" and took
   its sentence off the registry instead. Since 2026-09-13 the digests come off
-  `blob.stream()` and there is no allocation to cap, so "NO SIZE CAP" is true
+  `blob.stream()` and there is no allocation to cap, so "No size limit" is true
   again — and the registry field it used to read is gone, which
   `size-claims.test.ts` checks in both directions.
 */
@@ -62,6 +62,10 @@ export function HashGeneratorUI() {
       });
       if (runIdRef.current !== id) return;
       setHashes(result);
+    } catch (err) {
+      if (runIdRef.current === id) {
+        setError(err instanceof Error ? err.message : "Could not compute the hashes");
+      }
     } finally {
       if (runIdRef.current === id) setProgress(null);
     }
@@ -71,6 +75,7 @@ export function HashGeneratorUI() {
     async (text: string) => {
       setInput(text);
       setHashes(null);
+      setError(null);
       if (!text) {
         // Bump the id so an in-flight run cannot repopulate an empty input.
         runIdRef.current++;
@@ -101,8 +106,6 @@ export function HashGeneratorUI() {
         token still guards a slow hash from writing its result over a file the
         user has since replaced.
       */
-      const id = ++runIdRef.current;
-      if (runIdRef.current !== id) return;
       await run(f);
     },
     [run],
@@ -145,6 +148,9 @@ export function HashGeneratorUI() {
             <DropZone
               accept="*/*"
               onFiles={handleFiles}
+              acceptLabel="any file"
+              compact={fileName !== null}
+              label={fileName ? "Hash another file" : undefined}
             />
             {error && <ErrorMessage message={error} />}
             {fileName && (
@@ -171,7 +177,7 @@ export function HashGeneratorUI() {
               }
               onCopy={(value, i) => handleCopy(ALGOS[i], value)}
             />
-            <CanvasFootnote>COMPUTED IN THIS TAB · SUBTLECRYPTO · NOTHING UPLOADED</CanvasFootnote>
+            <CanvasFootnote>Computed in this tab · SubtleCrypto · nothing uploaded</CanvasFootnote>
           </>
         )}
       </div>
@@ -196,7 +202,7 @@ export function HashGeneratorUI() {
               { value: "file" as const, label: "File" },
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Hashes recompute as you type — there is nothing to run.
           </span>
         </ToolAsideSection>

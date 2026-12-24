@@ -16,6 +16,28 @@
 
 ---
 
+## Landed 2026-12-24 — UI pass and second audit
+
+- [x] **Tool pages rewritten for reading:** larger text, sentence case instead of ~350 all-caps notes, a filled
+  main button that stays in view on phones, a readable request readout. The workspace lost its pipeline strip,
+  status bar and capability readout (decoration, not controls). `e2e/conversion/phone-layout.spec.ts`.
+- [x] **A slow run no longer lands on top of a newer one.** 20 tools had no check; they use `useLatestRun`, and
+  changing a setting mid-run drops the run. `staleResults.test.tsx` fails without the guard.
+- [x] **Long text no longer freezes the page.** Above 300,000 characters `TextInput` shows the start, read-only,
+  and uses all of it. Opening a 6.6 MB CSV: 791 → 53 ms.
+- [x] **XLSX dates come out as dates** (`2025-01-21`, not `45678`). Checked against openpyxl: 4,000 values, both
+  calendars, no mismatch.
+- [x] **CSV: a quote inside a value (`5" pipe`) swallowed the rest of the file.** 20,000 random files now match
+  Python's reader. **JSON → CSV** rounded ids past 2^53 and lost empty objects and clashing paths.
+- [x] **XML formatter works on the source text**, so the declaration, DOCTYPE, entities and quote style survive.
+- [x] **Contacts and calendars:** quoted-printable names (`=E6=9D=8E`), repeated phone types, `tel:` numbers, an
+  event's DURATION, and no apostrophe in front of `+44…`.
+- [x] Cron: `*/2` in a day field counts as unrestricted, as cron itself does.
+- Measured and left alone: a one-hour recording takes 24 s to normalise; the crop tool holds the page ~0.4 s on a
+  5 MB photo; compress-png takes ~6 s on a large 16-bit PNG.
+
+---
+
 ## Landed 2026-12-24 — page loading, HEIC, dependencies
 
 - [x] **Tools are usable sooner: ~2.3 s → ~2.0 s** (mobile, 4× CPU, 1.6 Mbps, gzip; 234 → 190 KB of script

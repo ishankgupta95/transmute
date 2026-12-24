@@ -63,7 +63,7 @@ describe("opened directly, with nothing shared", () => {
 
   it("makes no claim about a capability it cannot verify", async () => {
     // `launchQueue` is absent here, and the readout says so rather than
-    // staying silent or claiming otherwise (CapabilityReadout.tsx:10-11).
+    // staying silent or claiming otherwise.
     render(<OpenWithClient />);
     await waitFor(() =>
       expect(

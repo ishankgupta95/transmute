@@ -40,11 +40,11 @@ import type { RemuxResult } from "@/lib/tools/video-remux";
 
 /** Said AFTER a run, and ONLY when `RemuxResult.streamCopied` is true. */
 const COPIED_RESULT_NOTE =
-  "THE AUDIO TRACK IS GONE AND THE PICTURE WAS NOT RE-ENCODED — THE VIDEO WAS COPIED ACROSS BIT FOR BIT.";
+  "The audio track is gone and the picture was not re-encoded — the video was copied across bit for bit.";
 
 /** The other half of the same fact, for a run that did not stream-copy. */
 const TRANSCODED_RESULT_NOTE =
-  "THE AUDIO TRACK IS GONE, BUT THIS RUN DID NOT COPY THE VIDEO ACROSS UNTOUCHED — THE PICTURE IN THE DOWNLOAD IS A NEW ENCODE.";
+  "The audio track is gone, but this run did not copy the video across untouched — the picture in the download is a new encode.";
 
 /** The pre-flight's one refusal. Stated as a fact about the file, not a failure. */
 const NO_AUDIO_MESSAGE =
@@ -277,7 +277,7 @@ export function MuteVideoUI({ acceptFormats, sizeCapMB }: MuteVideoUIProps) {
               />
             )}
             {status !== "processing" && (
-              <ToolResetLink onClick={handleReset} label={result ? "MUTE ANOTHER" : "CHANGE FILE"} />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             )}
           </>
         }
@@ -299,12 +299,12 @@ export function MuteVideoUI({ acceptFormats, sizeCapMB }: MuteVideoUIProps) {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT THIS DOES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The audio track is dropped and the video track is copied into the new file without
             being decoded, so the picture in the download is the same bytes that went in and the
             run takes milliseconds. The container stays what it was.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The audio is removed from the copy, not from your file — your original keeps its sound
             and is not touched.
           </span>

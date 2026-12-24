@@ -272,7 +272,7 @@ describe("CompareStage", () => {
   it("names the before and after images in side-by-side mode too", () => {
     renderCompare();
 
-    fireEvent.click(screen.getByRole("button", { name: "SIDE BY SIDE" }));
+    fireEvent.click(screen.getByRole("button", { name: "Side by side" }));
 
     expect(screen.getByAltText("ORIGINAL")).toBeTruthy();
     expect(screen.getByAltText("COMPRESSED")).toBeTruthy();
@@ -281,7 +281,7 @@ describe("CompareStage", () => {
   it("names the diff canvas (WCAG 1.1.1)", () => {
     renderCompare();
 
-    fireEvent.click(screen.getByRole("button", { name: "DIFF" }));
+    fireEvent.click(screen.getByRole("button", { name: "Diff" }));
 
     const diff = screen.getByRole("img", {
       name: "Pixel difference between the input and the output, amplified four times",

@@ -166,7 +166,7 @@ export function RemoveSilenceUI() {
         accept=".mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.wma"
         practicalLimitNote={PRACTICAL_LIMIT_NOTE}
         onFiles={handleFiles}
-        label="Upload an audio file to trim silence from"
+        label="Drop an audio file to trim silence from"
       />
     );
   }
@@ -193,16 +193,16 @@ export function RemoveSilenceUI() {
           {peaks ? (
             <Waveform peaks={peaks} startPct={0} endPct={100} />
           ) : waveState === "failed" ? (
-            <div className="flex h-full min-h-[170px] items-center justify-center px-3.5 text-center font-mono text-[10.5px] leading-none text-text-muted">
-              PREVIEW UNAVAILABLE — TRIMMING STILL RUNS
+            <div className="flex h-full min-h-[170px] items-center justify-center px-3.5 text-center font-mono text-[12px] leading-none text-text-muted">
+              Preview unavailable — trimming still runs
             </div>
           ) : (
             <WaveformSkeleton />
           )}
-          <span className="absolute bottom-2.5 left-3.5 font-mono text-[9.5px] leading-none text-text-muted">
+          <span className="absolute bottom-2 left-2 rounded-sm bg-[rgba(12,14,23,.72)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300">
             0:00
           </span>
-          <span className="absolute right-3.5 bottom-2.5 font-mono text-[9.5px] leading-none text-text-muted">
+          <span className="absolute right-2 bottom-2 rounded-sm bg-[rgba(12,14,23,.72)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300">
             {duration ? formatClock(duration) : "—"}
           </span>
         </CanvasStage>
@@ -258,7 +258,7 @@ export function RemoveSilenceUI() {
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "TRIM ANOTHER" : "START OVER"}
+                label="Start over"
               />
             )}
           </>
@@ -277,7 +277,7 @@ export function RemoveSilenceUI() {
                 { value: "all" as const, label: "Every gap" },
               ]}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {MODE_NOTE[mode]}
             </span>
           </ToolControl>
@@ -329,7 +329,7 @@ export function RemoveSilenceUI() {
                 disabled={status === "processing"}
                 options={BITRATE_OPTIONS.map((b) => ({ value: b, label: String(b) }))}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">kbps</span>
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">kbps</span>
             </ToolControl>
           )}
         </ToolControlGroup>
@@ -343,8 +343,8 @@ export function RemoveSilenceUI() {
         <ToolAdvanced
           rows={[
             ["Filter", "FFMPEG SILENCEREMOVE"],
-            ["Sample rate", format === "mp3" ? "SOURCE, MP3 CEILING 48 kHz" : "SOURCE RATE KEPT"],
-            ["Tags & cover art", "NOT CARRIED OVER"],
+            ["Sample rate", format === "mp3" ? "SOURCE, MP3 CEILING 48 kHz" : "Source rate kept"],
+            ["Tags & cover art", "Not carried over"],
           ]}
         />
 
@@ -357,12 +357,12 @@ export function RemoveSilenceUI() {
               ["Out", result ? formatFileSize(result.newSize) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {detail && detail.removedSeconds > 0
               ? `${detail.originalSeconds.toFixed(1)} s in, ${detail.newSeconds.toFixed(1)} s out — ${detail.removedSeconds.toFixed(1)} s of silence gone.`
               : "The three durations are FFmpeg's own report of what it read and what it wrote. They carry its hundredth-of-a-second resolution, so treat them as accurate to about a twentieth of a second, not to the millisecond."}
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Trimmed and re-encoded in this tab — the audio never leaves your device.
           </span>
         </ToolAsideSection>

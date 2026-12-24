@@ -10,14 +10,17 @@ import {
   ToolDone,
   ToolOutput,
   ToolResetLink,
+  ToolSlider,
 } from "@/components/tools/ToolAside";
 import { CanvasFootnote, CanvasHeader } from "@/components/tools/ToolCanvas";
 import { ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import type { GifEditResult } from "@/lib/tools/gif-edit";
 
 export function GifMakerUI({ acceptFormats }: { acceptFormats: string }) {
+  const latest = useLatestRun();
   const [files, setFiles] = useState<File[]>([]);
   const [result, setResult] = useState<GifEditResult | null>(null);
   const [delayMs, setDelayMs] = useState(100);
@@ -34,7 +37,8 @@ export function GifMakerUI({ acceptFormats }: { acceptFormats: string }) {
 
   const run = useCallback(
     async (list: File[], ms: number) => {
-      setResult(null);
+      const isCurrent = latest.start();
+    setResult(null);
       setError(null);
       setElapsed(null);
       setPercent(0);
@@ -44,20 +48,22 @@ export function GifMakerUI({ acceptFormats }: { acceptFormats: string }) {
         const { makeGif } = await import("@/lib/tools/gif-edit");
         const made = await makeGif(list, {
           delayMs: ms,
-          onProgress: (p) => setPercent(Math.round(p * 100)),
+          onProgress: (p) => isCurrent() && setPercent(Math.round(p * 100)),
         });
-        setResult(made);
+        if (!isCurrent()) return;
+      setResult(made);
         const t = performance.now() - startedAt;
         setElapsed(t < 950 ? `${Math.round(t)} ms` : `${(t / 1000).toFixed(1)} s`);
         setStatus("done");
       } catch (err) {
+      if (!isCurrent()) return;
         setError(err instanceof Error ? err.message : "Could not build a GIF from these images");
         setStatus("error");
       } finally {
-        setPercent(null);
+        if (isCurrent()) setPercent(null);
       }
     },
-    [],
+    [latest],
   );
 
   const handleFiles = useCallback(
@@ -78,13 +84,14 @@ export function GifMakerUI({ acceptFormats }: { acceptFormats: string }) {
   );
 
   const handleReset = useCallback(() => {
+    latest.cancel();
     setFiles([]);
     setResult(null);
     setError(null);
     setElapsed(null);
     setPercent(null);
     setStatus("idle");
-  }, []);
+  }, [latest]);
 
   if (files.length === 0) return <DropZone accept={acceptFormats} multiple onFiles={handleFiles} />;
 
@@ -106,15 +113,15 @@ export function GifMakerUI({ acceptFormats }: { acceptFormats: string }) {
               className="mx-auto max-h-[52vh] max-w-full rounded-[9px] border border-border"
             />
             <CanvasFootnote>
-              {result.width}×{result.height} · {result.frameCount} FRAMES ·{" "}
+              {result.width}×{result.height} · {result.frameCount} frames ·{" "}
               {(result.durationMs / 1000).toFixed(2)}s · {formatFileSize(result.blob.size)}
             </CanvasFootnote>
           </>
         )}
 
         <CanvasFootnote>
-          FRAMES ARE ORDERED BY FILENAME — PICTURES OF DIFFERENT SHAPES ARE FITTED, NEVER
-          STRETCHED OR CROPPED
+          Frames are ordered by filename — pictures of different shapes are fitted, never
+          stretched or cropped
         </CanvasFootnote>
 
         {error && <ErrorMessage message={error} />}
@@ -134,26 +141,23 @@ export function GifMakerUI({ acceptFormats }: { acceptFormats: string }) {
                 className="w-full justify-center"
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE IMAGES" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
         <ToolAsideSection label="TIMING">
-          <label className="flex flex-col gap-1.5 font-body text-[12.5px] text-neutral-300">
-            <span>{delayMs} ms per frame · {(1000 / delayMs).toFixed(1)} fps</span>
-            <input
-              type="range"
-              min={20}
-              max={1000}
-              step={10}
-              value={delayMs}
-              onChange={(e) => setDelayMs(Number(e.target.value))}
-              className="accent-accent"
-            />
-          </label>
+          <ToolSlider
+            label="Time per frame"
+            display={`${delayMs} ms · ${(1000 / delayMs).toFixed(1)} fps`}
+            min={20}
+            max={1000}
+            step={10}
+            value={delayMs}
+            onChange={setDelayMs}
+          />
           <button
             onClick={() => void run(files, delayMs)}
-            className="mt-1 cursor-pointer self-start text-[12px] text-accent hover:text-accent-hover"
+            className="mt-1 cursor-pointer self-start text-[12.5px] text-accent hover:text-accent-hover"
           >
             Rebuild GIF
           </button>
@@ -170,7 +174,7 @@ export function GifMakerUI({ acceptFormats }: { acceptFormats: string }) {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT YOU GET">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             One GIF, each picture shown for the same length of time, ordered by filename. Every
             frame of a GIF has to be the same size, so pictures of different shapes are fitted
             inside the canvas with the spare space left transparent rather than stretched.

@@ -255,8 +255,8 @@ export function CharsetConverterUI() {
 
             {text.length > PREVIEW_LIMIT && (
               <CanvasFootnote>
-                PREVIEWING THE FIRST {PREVIEW_LIMIT.toLocaleString()} OF{" "}
-                {text.length.toLocaleString()} CHARACTERS — COPY AND DOWNLOAD CARRY ALL OF IT
+                Previewing the first {PREVIEW_LIMIT.toLocaleString()} of{" "}
+                {text.length.toLocaleString()} characters — copy and download carry all of it
               </CanvasFootnote>
             )}
           </>
@@ -274,7 +274,7 @@ export function CharsetConverterUI() {
                 className="w-full justify-center"
               />
             )}
-            {file && <ToolResetLink onClick={handleReset} label="CHANGE FILE" />}
+            {file && <ToolResetLink onClick={handleReset} label="Start over" />}
           </>
         }
       >
@@ -298,7 +298,7 @@ export function CharsetConverterUI() {
                   </optgroup>
                 ))}
               </select>
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 Nothing in a plain text file records its own encoding, so detection believes a
                 byte-order mark, spots UTF-16 by its zero bytes, and otherwise tests the bytes
                 strictly against UTF-8. Bytes that fail that test are read as Windows-1252 and
@@ -322,7 +322,7 @@ export function CharsetConverterUI() {
                   ],
                 ]}
               />
-              <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+              <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
                 <input
                   type="checkbox"
                   checked={addBom}
@@ -331,7 +331,7 @@ export function CharsetConverterUI() {
                 />
                 Start the file with a UTF-8 byte-order mark
               </label>
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 The download is UTF-8 either way. Excel on Windows opens a CSV as the system
                 codepage unless the file opens with this three-byte mark; most other software
                 ignores it, and web pages and browsers do not need it.
@@ -340,10 +340,10 @@ export function CharsetConverterUI() {
           </>
         ) : (
           <ToolAsideSection label="ONE DIRECTION">
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               This reads a file in any of 25 encodings and writes UTF-8. It cannot go the other
               way: the browser can decode Shift_JIS, KOI8-R and Windows-1251, but{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">TextEncoder</code> only
+              <code className="font-mono text-[12px] text-neutral-300">TextEncoder</code> only
               ever writes UTF-8, so producing legacy bytes is not something this page can do.
               Drop a file and the encoding picker appears here.
             </span>

@@ -174,8 +174,8 @@ export function UnlockPdfUI() {
         output ? (
           <CanvasFootnote>
             {protection === "restrictions-only"
-              ? "THE USAGE RESTRICTIONS ARE GONE — THE DOWNLOAD IS AN UNENCRYPTED PDF."
-              : "THE PASSWORD AND ANY USAGE RESTRICTIONS ARE GONE — THE DOWNLOAD OPENS WITHOUT ONE."}
+              ? "The usage restrictions are gone — the download is an unencrypted PDF."
+              : "The password and any usage restrictions are gone — the download opens without one."}
           </CanvasFootnote>
         ) : null
       }
@@ -207,19 +207,19 @@ export function UnlockPdfUI() {
                       placeholder="Required"
                       disabled={disabled}
                     />
-                    <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                    <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                       The password that opens the document. There is no way to guess or crack one
                       here — without it the file stays shut.
                     </span>
                     {output && (
-                      <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                      <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                         It was cleared from this page the moment the unlocked copy was written, so
                         nothing here is still holding it.
                       </span>
                     )}
                   </>
                 ) : (
-                  <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                  <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                     Not needed for this file. It opens without a password, and its restrictions
                     come off without one too.
                   </span>
@@ -238,16 +238,16 @@ export function UnlockPdfUI() {
             </ToolAsideSection>
 
             <ToolAsideSection label="WHAT THIS DOES">
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 qpdf decrypts the document in this tab and writes it back out without encryption.
                 The pages, text, images and form fields come through unchanged; nothing is
                 uploaded.
               </span>
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 You need the password that opens the file. This is not a cracker: there is no
                 guessing, no wordlist and no recovery here.
               </span>
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 A file that only carries restrictions is a different case — it opens for anyone,
                 and its restrictions come off without a password. That is how PDF permissions
                 work: they are recorded in the file and honoured by readers, not held shut by the

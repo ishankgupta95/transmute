@@ -78,7 +78,7 @@ const LIVE = [
 ] as const;
 
 const ROW =
-  "flex justify-between bg-bg-primary px-3.5 py-2.5 font-mono text-[11px] leading-none";
+  "flex justify-between bg-bg-primary px-3.5 py-2.5 font-mono text-[12px] leading-none";
 
 /*
   The doc swaps the two big format words on `tmSlide .45s cubic-bezier(.2,.7,.3,1)`.
@@ -106,7 +106,7 @@ export function LiveEngine() {
 
   return (
     <div className="overflow-hidden rounded-[14px] bg-nocturne-sunken shadow-[0_0_0_1px_var(--color-neutral-800),0_24px_60px_rgba(0,0,0,.55)]">
-      <div className="flex h-[34px] items-center justify-between border-b border-border px-3.5 font-mono text-[9.5px] leading-none font-medium tracking-[0.14em] text-text-muted">
+      <div className="flex h-[34px] items-center justify-between border-b border-border px-3.5 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted">
         <span>LIVE ENGINE</span>
         <span className="flex items-center gap-1.5">
           <span className="size-[5px] animate-[tm-blink-deep_1.6s_ease-in-out_infinite] rounded-full bg-accent motion-reduce:animate-none" />
@@ -126,7 +126,7 @@ export function LiveEngine() {
         <div className="relative flex h-[250px] w-full max-w-[331px] items-stretch">
           {/* IN — the file as it arrived: square, still open. */}
           <div className="flex w-[53%] min-w-0 flex-col justify-center gap-[9px] border-2 border-r-0 border-accent px-3 sm:px-5">
-            <span className="font-mono text-[9.5px] leading-none font-medium tracking-[0.16em] text-text-muted">
+            <span className="font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted">
               IN
             </span>
             <span
@@ -135,7 +135,7 @@ export function LiveEngine() {
             >
               {live.from}
             </span>
-            <span className="font-mono text-[10.5px] leading-[1.45] whitespace-pre-line text-text-muted">
+            <span className="font-mono text-[12px] leading-[1.45] whitespace-pre-line text-text-muted">
               {live.inMeta}
             </span>
           </div>
@@ -147,7 +147,7 @@ export function LiveEngine() {
 
           {/* OUT — resolved into the arc. */}
           <div className="flex w-[45%] min-w-0 flex-col justify-center gap-[9px] rounded-r-full border-2 border-l-0 border-accent bg-accent/22 px-3 sm:px-[18px]">
-            <span className="font-mono text-[9.5px] leading-none font-medium tracking-[0.16em] text-accent-200/70">
+            <span className="font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-200/70">
               OUT
             </span>
             <span
@@ -156,7 +156,7 @@ export function LiveEngine() {
             >
               {live.to}
             </span>
-            <span className="font-mono text-[10.5px] leading-[1.45] whitespace-pre-line text-accent-300">
+            <span className="font-mono text-[12px] leading-[1.45] whitespace-pre-line text-accent-300">
               {live.outMeta}
             </span>
           </div>

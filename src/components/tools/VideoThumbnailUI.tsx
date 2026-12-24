@@ -62,7 +62,7 @@ const ACCEPT = toolLimits["video-thumbnail"].acceptFormats;
  * `size-claims.test.ts` scans this file's raw source for
  * `toolLimits["…"].practicalLimitNote` and checks the registry really
  * carries a note for that slug — the gate that stops this line silently
- * rendering "NO SIZE CAP" if the registry entry ever loses its note. Hiding the
+ * rendering "No size limit" if the registry entry ever loses its note. Hiding the
  * slug behind a constant would slip past the scan.
  */
 const PRACTICAL_LIMIT_NOTE = toolLimits["video-thumbnail"].practicalLimitNote;
@@ -301,8 +301,8 @@ export function VideoThumbnailUI() {
 
         {thumb && (
           <CanvasFootnote>
-            CAPTURED AT {formatTime(thumb.timeSeconds)} — THE FRAME THE DECODER ACTUALLY
-            PRESENTED, WHICH IS THE TIME IN THE FILENAME
+            Captured at {formatTime(thumb.timeSeconds)} — the frame the decoder actually
+            presented, which is the time in the filename
           </CanvasFootnote>
         )}
       </div>
@@ -338,7 +338,7 @@ export function VideoThumbnailUI() {
             {!busy && (
               <ToolResetLink
                 onClick={handleReset}
-                label={thumb ? "CAPTURE ANOTHER" : "CHANGE FILE"}
+                label="Start over"
               />
             )}
           </>
@@ -361,7 +361,7 @@ export function VideoThumbnailUI() {
               type="button"
               onClick={useCurrentPosition}
               disabled={busy || duration <= 0}
-              className="h-8 w-full cursor-pointer rounded-md border border-border bg-transparent font-display text-[12px] leading-none font-medium text-text-primary transition-colors duration-200 hover:border-accent/40 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+              className="h-8 w-full cursor-pointer rounded-md border border-border bg-transparent font-display text-[12.5px] leading-none font-medium text-text-primary transition-colors duration-200 hover:border-accent/40 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
             >
               Use the player&rsquo;s position
             </button>
@@ -375,7 +375,7 @@ export function VideoThumbnailUI() {
               onChange={touch(setWidth)}
               options={WIDTHS}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Never upscaled. A width wider than the video keeps the video&rsquo;s own size, so
               the still is always real pixels.
             </span>
@@ -389,7 +389,7 @@ export function VideoThumbnailUI() {
               onChange={touch(setFormat)}
               options={FORMATS}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {FORMAT_NOTE[format]}
             </span>
           </ToolControl>
@@ -423,7 +423,7 @@ export function VideoThumbnailUI() {
               ["File", thumb ? formatFileSize(thumb.newSize) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The two time rows are not always the same number, and that is the
             point: a video carries pictures only at its own frame times, so the
             still is the one showing at the moment you picked. The
@@ -432,12 +432,12 @@ export function VideoThumbnailUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="HOW THE FRAME IS TAKEN">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The browser&rsquo;s own video decoder reads the clip, and the frame at
             your moment is drawn onto a canvas and encoded there.
             Nothing is uploaded, and no conversion engine is downloaded for it.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             One frame is one frame: this is a still from your video, not a
             re-encode of it, so the picture quality is whatever the source
             carries at that moment.

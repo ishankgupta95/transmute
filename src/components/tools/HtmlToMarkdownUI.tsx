@@ -8,6 +8,7 @@ import {
   cutPreview,
   ResultActions,
   useOpenTextFile,
+  TextInput,
 } from "@/components/tools/OpenTextFile";
 import {
   ToolActions,
@@ -72,10 +73,10 @@ export function HtmlToMarkdownUI() {
             size={formatFileSize(new Blob([input]).size)}
             action={open.button}
           >
-            <textarea
+            <TextInput
               value={input}
               {...open.dropProps}
-              onChange={(e) => setInput(e.target.value)}
+              onValue={setInput}
               placeholder={"<h1>Hello World</h1>\n<p>This is <strong>bold</strong> and <em>italic</em>.</p>"}
               aria-label="Input HTML"
               className={TEXT_PANE_BODY}
@@ -122,7 +123,7 @@ export function HtmlToMarkdownUI() {
               ["Out", output ? `${output.length} chars` : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Links, images, headings and lists are preserved; inline styles are dropped.
           </span>
         </ToolAsideSection>

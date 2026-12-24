@@ -284,7 +284,7 @@ describe("CompressPngUI — a superseded run owns nothing", () => {
     await waitFor(() => expect(optimisePng).toHaveBeenCalled());
 
     // Out through the reset link and back in with another file, while A burns.
-    fireEvent.click(screen.getByRole("button", { name: "CLEAR" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start over" }));
     fireEvent.click(screen.getByText("drop"));
     await screen.findByRole("group", { name: "Optimization level" });
     return finishA;
@@ -325,7 +325,7 @@ describe("CompressPngUI — the lossless claim is qualified by the one switch th
     stubWorkerPipeline();
     await drop();
 
-    expect(screen.getByText(/EVERY PIXEL COMES OUT IDENTICAL/)).toBeInTheDocument();
+    expect(screen.getByText(/EVERY PIXEL COMES OUT IDENTICAL/i)).toBeInTheDocument();
   });
 
   it("stops claiming it the moment the alpha rewrite is turned on", async () => {
@@ -334,9 +334,9 @@ describe("CompressPngUI — the lossless claim is qualified by the one switch th
 
     fireEvent.click(screen.getByLabelText("Rewrite fully-transparent pixels"));
 
-    expect(screen.queryByText(/EVERY PIXEL COMES OUT IDENTICAL/)).toBeNull();
+    expect(screen.queryByText(/EVERY PIXEL COMES OUT IDENTICAL/i)).toBeNull();
     expect(
-      screen.getByText(/ONLY PIXELS THAT CAN CHANGE ARE THE FULLY TRANSPARENT ONES/),
+      screen.getByText(/ONLY PIXELS THAT CAN CHANGE ARE THE FULLY TRANSPARENT ONES/i),
     ).toBeInTheDocument();
   });
 
@@ -352,7 +352,7 @@ describe("CompressPngUI — the lossless claim is qualified by the one switch th
     fireEvent.click(screen.getByLabelText("Rewrite fully-transparent pixels"));
 
     expect(screen.queryByText("UNCHANGED")).toBeNull();
-    expect(screen.getByText("UNCHANGED WHERE ALPHA > 0")).toBeInTheDocument();
+    expect(screen.getByText("Unchanged where alpha > 0")).toBeInTheDocument();
   });
 
   it("points the DIFF caption at what that view can actually show", async () => {

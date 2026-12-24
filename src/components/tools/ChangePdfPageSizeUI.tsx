@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import type { PdfPageSizeName } from "@/lib/tools/pdf-engine";
 import { PDF_PAGE_SIZES, changePdfPageSize, loadPdfjsDocument } from "@/lib/tools/pdf-engine";
 import {
@@ -76,9 +77,10 @@ export interface PdfPageSizeToolProps {
 export function PdfPageSizeTool({
   file,
   onReset,
-  resetLabel = "CHANGE FILE",
+  resetLabel = "Start over",
   railHeader,
 }: PdfPageSizeToolProps) {
+  const latest = useLatestRun();
   const [size, setSize] = useState<PdfPageSizeName>("a4");
   /*
     `null` means "nobody has picked one — follow the document", and it is the
@@ -165,10 +167,11 @@ export function PdfPageSizeTool({
     settings with no way to re-run short of re-uploading.
   */
   const invalidate = useCallback(() => {
+    latest.cancel();
     setResult(null);
     setElapsed(null);
-    setStatus((s) => (s === "done" ? "idle" : s));
-  }, []);
+    setStatus("idle");
+  }, [latest]);
 
   /*
     Opening on the orientation the document already has means the default run
@@ -189,6 +192,7 @@ export function PdfPageSizeTool({
       : { width: base.width, height: base.height };
 
   const handleRun = useCallback(async () => {
+    const isCurrent = latest.start();
     setStatus("processing");
     setError(null);
     setElapsed(null);
@@ -200,6 +204,7 @@ export function PdfPageSizeTool({
         height: target.height,
         scaleContent,
       });
+      if (!isCurrent()) return;
       setResult(new Blob([bytes as BlobPart], { type: "application/pdf" }));
       // A tiny PDF finishes in tens of milliseconds; "Done in 0.0 s" reads
       // like a stopwatch that never started. Sub-second runs report ms.
@@ -207,10 +212,11 @@ export function PdfPageSizeTool({
       setElapsed(ms < 950 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
       setStatus("done");
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Failed to change the page size");
       setStatus("error");
     }
-  }, [file, target.width, target.height, scaleContent]);
+  }, [file, target.width, target.height, scaleContent, latest]);
 
   const sizeLabel = SIZE_OPTIONS.find((o) => o.value === size)?.label ?? size.toUpperCase();
   const targetPt = `${Math.round(target.width)} × ${Math.round(target.height)} PT`;
@@ -294,8 +300,8 @@ export function PdfPageSizeTool({
 
         <CanvasFootnote>
           {scaleContent
-            ? `EVERY PAGE BECOMES ${targetPt} AND ITS CONTENT IS SCALED TO FIT AND CENTRED — NOTHING IS CUT OFF`
-            : `EVERY PAGE BECOMES ${targetPt} WITH THE CONTENT LEFT WHERE IT IS — A SMALLER SHEET CUTS INTO IT, A BIGGER ONE ADDS BLANK SPACE`}
+            ? `Every page becomes ${targetPt} and its content is scaled to fit and centred — nothing is cut off`
+            : `Every page becomes ${targetPt} with the content left where it is — a smaller sheet cuts into it, a bigger one adds blank space`}
         </CanvasFootnote>
 
         {error && <ErrorMessage message={error} />}
@@ -347,7 +353,7 @@ export function PdfPageSizeTool({
               disabled={status === "processing"}
               options={SIZE_OPTIONS}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {sizeLabel} {effectiveOrientation} is {pageSizeLabel(target.width, target.height)}.
             </span>
           </ToolControl>
@@ -384,7 +390,7 @@ export function PdfPageSizeTool({
                 { value: "box", label: "Box only" },
               ]}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {scaleContent ? (
                 <>
                   <strong>Scale the page content to fit.</strong> Everything on the page is
@@ -432,7 +438,7 @@ export function PdfPageSizeTool({
             /BBox and /Matrix and is never re-rendered, so a filled-in form's
             box and its drawn text can still come out at different sizes.
           */}
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Every page in the file is resized. Text stays selectable and images are never
             re-encoded. One limitation worth knowing: links, comments and form fields are moved
             and scaled with the content, so they stay over what they belong to — but a

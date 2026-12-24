@@ -247,7 +247,7 @@ describe("ProtectPdfUI — the download always matches the loaded file", () => {
     await waitFor(() => expect(protectPdf).toHaveBeenCalledTimes(1));
 
     // Reset, drop a fresh document, and only THEN let the old run land.
-    fireEvent.click(screen.getByText("CHANGE FILE"));
+    fireEvent.click(screen.getByText("Start over"));
     await waitFor(() => expect(screen.getByText("drop")).toBeInTheDocument());
     fireEvent.click(screen.getByText("drop"));
     await waitFor(() => expect(screen.getByLabelText("Password")).not.toBeDisabled());

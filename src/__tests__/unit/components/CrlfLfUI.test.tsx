@@ -62,24 +62,24 @@ describe("CrlfLfUI truncation notice", () => {
     expect(shown.endsWith("\n")).toBe(true);
 
     const shownSource = screen.getByLabelText("Source text").textContent ?? "";
-    const marked = screen.getByText(/SHOWS THE FIRST/).textContent ?? "";
-    expect(marked).toContain(`SOURCE SHOWS THE FIRST ${shownSource.length.toLocaleString()} OF ${markedSource.toLocaleString()} CHARACTERS (␍␊ MARKS INCLUDED)`);
-    expect(marked).toContain(`OUTPUT SHOWS THE FIRST ${shown.length.toLocaleString()} OF ${markedOutput.toLocaleString()} CHARACTERS (␍␊ MARKS INCLUDED)`);
-    expect(marked).toContain("COPY AND DOWNLOAD CARRY ALL OF IT");
+    const marked = screen.getByText(/SHOWS THE FIRST/i).textContent ?? "";
+    expect(marked).toContain(`Source shows the first ${shownSource.length.toLocaleString()} of ${markedSource.toLocaleString()} characters (␍␊ marks included)`);
+    expect(marked).toContain(`Output shows the first ${shown.length.toLocaleString()} of ${markedOutput.toLocaleString()} characters (␍␊ marks included)`);
+    expect(marked).toContain("copy and download carry all of it");
 
     // Turning the marks off makes the LF output fit, so its notice goes away
     // rather than repeating a stale total.
     fireEvent.click(screen.getByLabelText("Show ␍ and ␊ in the panes"));
-    const plain = screen.getByText(/SHOWS THE FIRST/).textContent ?? "";
-    expect(plain).not.toContain("MARKS INCLUDED");
-    expect(plain).toContain(`OF ${source.length.toLocaleString()} CHARACTERS`);
-    expect(plain).not.toContain("OUTPUT SHOWS THE FIRST");
+    const plain = screen.getByText(/SHOWS THE FIRST/i).textContent ?? "";
+    expect(plain).not.toContain("marks included");
+    expect(plain).toContain(`of ${source.length.toLocaleString()} characters`);
+    expect(plain).not.toContain("Output shows the first");
     expect((screen.getByLabelText("Converted text").textContent ?? "").length).toBe(lfOutput);
   });
 
   it("says nothing when the whole result fits", async () => {
     await dropFile("a\r\nb\r\n");
-    expect(screen.queryByText(/SHOWS THE FIRST/)).toBeNull();
+    expect(screen.queryByText(/SHOWS THE FIRST/i)).toBeNull();
   });
 });
 

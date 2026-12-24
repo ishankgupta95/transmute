@@ -227,7 +227,7 @@ async function assertOnlyImages(bytes: Uint8Array, pageCount: number): Promise<v
       if (text.items.length > 0 || annotations.length > 0) throw failed();
     }
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }
 
@@ -293,6 +293,6 @@ export async function redactPdf(
       reducedPages,
     };
   } finally {
-    await source.destroy();
+    await source.loadingTask.destroy();
   }
 }

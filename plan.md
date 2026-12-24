@@ -16,6 +16,60 @@
 
 ---
 
+## Landed 2026-12-24 — page loading, HEIC, dependencies
+
+- [x] **Tools are usable sooner: ~2.3 s → ~2.0 s** (mobile, 4× CPU, 1.6 Mbps, gzip; 234 → 190 KB of script
+  first). A tool's chunk is now preloaded from the HTML (`components/tools/client-only.tsx`), and the
+  33 KB registry no longer loads ahead of it: the palette's dialog is fetched when idle, and tool screens
+  read `data/tool-limits.ts`. `server-only-copy.test.ts` fails if a tool screen imports the registry.
+- [x] **HEIC and TIFF pixels go straight to the worker** instead of through a PNG (`decodeRaster`). 12 MP:
+  HEIC 926 → 528 ms, TIFF 256 → 108 ms.
+- [x] **Next 16.5, React 19.3, pdf.js 6 and every in-range update.** Advisories 35 → 6, none with a
+  compatible fix (`svgo`'s and `@tailwindcss/typography`'s parsers).
+- [x] **JPEG 2000 scans rendered as blank pages** — pdf.js keeps that decoder in a file the app never
+  supplied. pdf.js 6 moved fax and JBIG2 out the same way. `pdf-engine.ts` now supplies both;
+  `e2e/conversion/pdf-scan-codecs.spec.ts` checks the pixels.
+- Held back on purpose: `libheif-js` 1.23.2 (1.23.7 links OpenH264, and /licenses says decode-only),
+  `zxing-wasm` 3.1.3, `eslint-plugin-react-hooks` 7.0.1 (7.1 adds 116 errors on unchanged code),
+  Playwright 1.59.1, FFmpeg 0.12 (0.13 replaces the GPL core, so the source offer changes with it).
+- npm 11.4.2 crashes resolving this tree (`edgesOut`); `npx npm@latest install` works, and `npm ci` is fine.
+
+---
+
+## Landed 2026-12-24 — audit fixes: resize, GIF, CSV, cron
+
+- [x] **`resize-image` squashed large results.** Each side was clamped to 8192 on its own, so 5000 × 3000 at
+  200% came out 8192 × 6000. It now shares `planResize` / `fitWithinCanvas` with the edit verbs
+  (`image-edit-core.ts`), shrinks the picture whole, and says so.
+- [x] **GIF resize, speed, reverse and maker turned see-through areas black.** They now write through
+  `lib/tools/gif-writer.ts`, which keeps one palette entry for "empty" and clears a frame before one
+  with gaps. A GIF pixel is on or off, so soft edges are cut at half.
+- [x] **`csv-to-json` dropped repeated columns and extra cells, and read only commas.** Now in
+  `lib/tools/csv-to-json.ts`: everything is kept under a made-up name and reported, and the separator is
+  detected with a manual override. Two FAQ answers were false (numbers converted, file upload) and are fixed.
+- [x] **`cron-expression-generator` looked one year ahead and accepted anything.** `lib/tools/cron.ts` finds
+  runs decades out, reads `MON`/`JAN` names, and rejects impossible values and dates that never come.
+
+---
+
+## Landed 2026-12-24 — the video pipeline rebuild
+
+- [x] **Video tools decode the file instead of playing it.** `/compress-video`, `/compress-video-to-size`,
+  `/webm-to-mp4`, `/video-to-gif`, `/video-to-images`, `/video-thumbnail` and the trimmer's Exact frame
+  now run in one worker (`lib/tools/video-engine.ts`, Mediabunny + WebCodecs). The old way played the
+  clip in a hidden `<video>`, which lost frames in a background tab (54 of 180 kept), always lost the
+  first frame, turned rotated phone clips sideways, dropped unreadable soundtracks without a word, and
+  could not run faster than playback. Each is pinned by `e2e/conversion/video-decode.spec.ts`, proven
+  to fail on the old engine.
+- [x] **Untagged WebM colours** — the raw decoder assumes BT.709 for a clip that names no colour matrix;
+  Chrome's player assumes BT.601 below 720 px high. `assumePlayerColours` follows the player (measured
+  over eight sizes); without it greens came out ~20 levels off.
+- [x] **`mp4-muxer` (deprecated upstream) no longer ships.** `gif-to-mp4` writes through Mediabunny too,
+  which keeps the last frame's own length, so the two-half-frames workaround below is gone.
+- [ ] The engine also reads MKV. The video tools still accept `.mp4,.webm,.mov`; widening is a product call.
+
+---
+
 ## Landed 2026-12-23 — 190 → 193 tools
 
 - [x] **`heic-to-png`** — the existing HEIC engine with PNG as the target; alpha kept, checked against
@@ -2439,7 +2493,7 @@ All engine work goes through `pdf-engine-core.ts` → `pdf.worker.js` (leaf-impo
     as a cause the reader could do nothing about; since the PWA work landed, qpdf is one of the
     storable bundles. It deliberately does NOT claim the engine IS stored — that needs a Cache
     API lookup this component does not make, and eviction is per-origin, total and silent.
-  * **STILL OPEN — the first-frame drop.** `requestVideoFrameCallback` only fires for NEWLY
+  * **FIXED 2026-12-24 (see the top of this file) — the first-frame drop.** `requestVideoFrameCallback` only fires for NEWLY
     PRESENTED frames, so the frame already showing at the start position is never delivered:
     first `mediaTime` is 1/24 (MP4) / 0.041 (WebM), never 0, in both engines. `/compress-video`
     and `/webm-to-mp4` therefore drop their first frame. Left alone deliberately — fixing it

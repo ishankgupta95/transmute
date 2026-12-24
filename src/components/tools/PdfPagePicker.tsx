@@ -78,7 +78,7 @@ export function usePdfPageThumbnails(file: File | null, pageCount: number): stri
         }
         if (!cancelled) setThumbnails(thumbs);
       } finally {
-        await doc.destroy();
+        await doc.loadingTask.destroy();
         doc = null;
       }
     })();
@@ -94,7 +94,7 @@ export function usePdfPageThumbnails(file: File | null, pageCount: number): stri
         identical in RotatePdfUI and PdfPageReorderUI.
       */
       thumbsLoadedRef.current = false;
-      void doc?.destroy();
+      void doc?.loadingTask.destroy();
     };
   }, [file, pageCount]);
 

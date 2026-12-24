@@ -12,35 +12,25 @@ import {
 import { assertZip } from "./validators";
 
 /**
- * WHERE THE FRAME WALK STOPS — the end-of-clip contract that /video-to-images,
- * /video-to-gif, /compress-video and /webm-to-mp4 all inherit from the single
- * `playAndExtractFrames` in `lib/tools/video-utils.ts`.
- *
- * This exists because that walk was carried as a defect ("the last planned
- * frame is dropped at end-of-clip; give the outstanding moment one more frame
- * callback after `ended`") and the measurement said otherwise. The numbers,
- * taken from the fixture's own boxes and from headless Chromium and WebKit:
+ * WHERE THE PICTURES STOP — the end-of-clip contract for /video-to-images,
+ * from the fixture's own boxes:
  *
  *   · `sample-video.mp4`'s video track is ONE `stts` entry — 48 samples of
- *     2400/57600 s. Its last picture is presented at 1.958333 s and the track
- *     ends at exactly 2.000000 s. The 2.089796 s the element reports as
- *     `duration` is the AUDIO track (`mdhd` timescale 44100, duration 92160).
- *   · rVFC delivered all 48 of those pictures before `ended` fired, in every
- *     run of both engines. The walk loses nothing it is given.
- *   · So the third moment "every 1 s" plans — 2.000 s, planned off `duration`
- *     — is a moment this file HAS NO PICTURE AT, and the tool's warning about
- *     it is true rather than a symptom.
- *   · Seeking there after `ended` does return a frame: `mediaTime` 1.958333,
- *     pixel-identical to the one already saved. Recovering it would file a
- *     duplicate under a timestamp the clip has no picture at.
+ *     2400/57600 s. Its last picture starts at 1.958333 s and the track ends at
+ *     exactly 2.000000 s. The 2.089796 s the clip reports as its length is the
+ *     AUDIO track (`mdhd` timescale 44100, duration 92160).
+ *   · So the third moment "every 1 s" plans — 2.000 s, planned off the length —
+ *     is a moment this file HAS NO PICTURE AT, and the tool's warning about it
+ *     is true. Filling it would file a duplicate of the last picture under a
+ *     time the clip has no picture at.
  *
- * Every assertion below is chosen to go red on that "recovery": a third entry
+ * Every assertion below is chosen to go red on that duplicate: a third entry
  * would have to claim a moment at or after 2.000 s, or repeat a picture, or
  * break the saved+missing arithmetic. And the counts here are EXACT: the
  * sibling case in `frame-export.spec.ts` asserts `fewer than 3` and then builds
  * its expected sentence out of the number it got back, and that PAIR of
  * assertions is self-consistent at one frame or at zero — so on its own it
- * cannot tell "the clip has no picture at 2 s" from "the walk lost the 1 s
+ * cannot tell "the clip has no picture at 2 s" from "the engine lost the 1 s
  * frame as well". `toBe(2)` below is what separates them.
  *
  * TITLE TRAP — `playwright.config.ts:62` sets `grepInvert: /gif|FFmpeg|MP4/i`

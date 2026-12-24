@@ -19,7 +19,7 @@ import {
 } from "@/components/tools/ToolCanvas";
 import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN, SCROLL_CLASS } from "@/components/workspace/shared";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import { cn } from "@/lib/utils/cn";
 import { triggerDownload } from "@/lib/utils/download";
 import { formatFileSize } from "@/lib/utils/file-helpers";
@@ -77,7 +77,7 @@ const ROW_LIMIT = 300;
   with no cap on it is still a ceiling, and the sentence says so. Nothing is
   compared against `file.size`; this is a disclosure, not a limit.
 */
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("har-viewer")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["har-viewer"].practicalLimitNote;
 
 const GRID = "grid grid-cols-[58px_52px_minmax(0,1fr)_86px_78px_72px] items-center gap-3";
 

@@ -44,7 +44,7 @@ const hoisted = vi.hoisted(() => {
   const mockPdfjsDoc = {
     numPages: 2,
     getPage: vi.fn().mockResolvedValue(mockPdfjsPage),
-    destroy: vi.fn().mockResolvedValue(undefined),
+    loadingTask: { destroy: vi.fn().mockResolvedValue(undefined) },
   };
   return { mockPdfjsDoc, mockPdfjsPage, mockRenderTask };
 });
@@ -341,7 +341,7 @@ describe("pdf-engine", () => {
     setupCanvasMock();
 
     mockPdfjsDoc.getPage.mockResolvedValue(mockPdfjsPage);
-    mockPdfjsDoc.destroy.mockResolvedValue(undefined);
+    mockPdfjsDoc.loadingTask.destroy.mockResolvedValue(undefined);
     mockPdfjsPage.getViewport.mockReturnValue({ width: 800, height: 600 });
     mockPdfjsPage.render.mockReturnValue(mockRenderTask);
   });
@@ -2733,13 +2733,13 @@ describe("pdf-engine", () => {
       // pdf.js pins the parsed document in its worker until destroy() — a
       // leak of the whole document per conversion otherwise.
       await pdfToImages(fakePdfData);
-      expect(mockPdfjsDoc.destroy).toHaveBeenCalledTimes(1);
+      expect(mockPdfjsDoc.loadingTask.destroy).toHaveBeenCalledTimes(1);
     });
 
     it("destroys the document even when a page fails to render", async () => {
       mockPdfjsPage.render.mockReturnValue({ promise: Promise.reject(new Error("boom")) });
       await expect(pdfToImages(fakePdfData)).rejects.toThrow("boom");
-      expect(mockPdfjsDoc.destroy).toHaveBeenCalledTimes(1);
+      expect(mockPdfjsDoc.loadingTask.destroy).toHaveBeenCalledTimes(1);
     });
 
     it("releases each page's operator list after rendering", async () => {
@@ -2882,7 +2882,7 @@ describe("pdf-engine", () => {
 
     it("destroys the document it opened", async () => {
       await renderPageToCanvas(fakePdfData, 1);
-      expect(mockPdfjsDoc.destroy).toHaveBeenCalledTimes(1);
+      expect(mockPdfjsDoc.loadingTask.destroy).toHaveBeenCalledTimes(1);
     });
 
     it("creates a new document internally", async () => {

@@ -256,10 +256,10 @@ describe("RecentOutputs (P3-9, WCAG 1.3.1)", () => {
   });
   afterEach(() => localStorage.clear());
 
-  it("does not dress an unclickable row as clickable", () => {
+  it("does not dress an unclickable row as clickable", async () => {
     render(<RecentOutputs />);
 
-    const orphanRow = screen.getByText("orphan.png").parentElement!;
+    const orphanRow = (await screen.findByText("orphan.png")).parentElement!;
     expect(orphanRow.tagName).toBe("SPAN");
     // Positive control: the row that IS a link wears exactly these styles.
     const knownRow = screen.getByText("known.png").parentElement!;

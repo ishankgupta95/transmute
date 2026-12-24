@@ -517,7 +517,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Is there a maximum output size?",
       answer:
-        "Yes — both dimensions are capped at 8192 px, and percentage mode goes up to 500% of the original, still within that cap. Anything larger is clamped to the limit rather than rejected.",
+        "Yes — the longest edge is capped at 8192 px, and percentage mode goes up to 500% of the original, still within that cap. Anything larger is scaled down as a whole, so the picture keeps its shape, and the page tells you the size it used.",
     },
   ],
   "resize-image-to-20kb": [
@@ -3480,7 +3480,7 @@ export const faqs: ToolFAQs = {
     {
       question: "What video formats are supported?",
       answer:
-        "MP4, WebM, and MOV — whatever your browser can play back natively, since the tool decodes frames straight from a video element rather than shipping its own decoder.",
+        "MP4, WebM, and MOV — whatever your browser can play back natively, since the tool uses the browser's own video decoders rather than shipping one.",
     },
     {
       question: "Why is my GIF so large?",
@@ -3529,17 +3529,17 @@ export const faqs: ToolFAQs = {
     {
       question: "What video formats can I trim?",
       answer:
-        "MP4, WebM, MOV, AVI, and MKV. The trimmed output uses the same format as your input.",
+        "MP4, WebM, MOV, AVI, and MKV. A Fast trim keeps the same format as your input; an Exact frame trim is always an MP4.",
     },
     {
       question: "Is the video re-encoded when trimming?",
       answer:
-        "No. The tool uses stream copy mode (-c copy) which copies the video and audio data without re-encoding. This is nearly instant and preserves original quality.",
+        "Not with Fast, the default. It uses stream copy mode (-c copy), which copies the video and audio data without re-encoding, so it is nearly instant and preserves the original quality. Exact frame does re-encode, because that is the only way to start on any frame.",
     },
     {
       question: "Why doesn't the trim start exactly where I set it?",
       answer:
-        "Stream copy mode can only cut at keyframes. The actual start time may be slightly before your requested time. For frame-accurate trimming, re-encoding would be needed.",
+        "Stream copy mode can only cut at keyframes. The actual start time may be slightly before your requested time, and the page tells you when it is. Choose Exact frame to start exactly where you set it.",
     },
     {
       question: "Why is there a 1.5 GB limit?",
@@ -3593,7 +3593,7 @@ export const faqs: ToolFAQs = {
     {
       question: "How long does conversion take?",
       answer:
-        "It depends on the video length and your device. Encoding runs through the browser's built-in WebCodecs API, which uses your hardware encoder where one is available, so a 1-minute clip is usually well under a minute. This needs Chrome or Edge — Firefox and older Safari don't expose the encoder.",
+        "It depends on the video length and your device. Encoding runs through the browser's built-in WebCodecs API, which uses your hardware encoder where one is available, so a 1-minute clip is usually well under a minute, and it carries on if you switch to another tab. This needs Chrome or Edge — Firefox and older Safari don't expose the encoder.",
     },
     {
       question: "Can I convert a 4K WebM?",
@@ -3620,7 +3620,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Is there a file size limit?",
       answer:
-        "No limit is enforced, but everything runs in your browser tab, so files much beyond ~100 MB risk exhausting its memory. Trimming the clip first is usually the better route for very long recordings.",
+        "No limit is enforced, and your file is read from disk a piece at a time, so a source of several hundred megabytes is fine. The compressed MP4 is held in the tab until you save it, so a video of several hours can still run out of memory. Trimming it first is the better route there.",
     },
     {
       question: "Can the output end up bigger than my original?",
@@ -4014,17 +4014,27 @@ export const faqs: ToolFAQs = {
     {
       question: "Can I paste CSV text directly?",
       answer:
-        "Yes. You can paste CSV content into the text area or upload a .csv file. Both methods produce the same JSON output.",
+        "Yes, pasting is how this page works: copy the rows from your spreadsheet or file and paste them into the text area. Cells copied straight from Excel or Google Sheets arrive separated by tabs, and those are recognised too.",
     },
     {
       question: "How are numeric values handled?",
       answer:
-        "Values that look like numbers are automatically converted to JSON numbers. Everything else is kept as a string.",
+        "Every value stays a string, exactly as it was written. Turning them into numbers would drop the leading zeros of a postcode or an order id and round very long codes, so that choice is left to you.",
     },
     {
       question: "Does it handle quoted fields with commas?",
       answer:
         "Yes. The parser correctly handles fields enclosed in double quotes, including fields that contain commas, newlines, or escaped quotes.",
+    },
+    {
+      question: "Can it read semicolon- or tab-separated data?",
+      answer:
+        "Yes. The separator is worked out from your data — comma, semicolon, tab or pipe — and shown next to the result. If the guess is wrong, for instance because the values themselves are full of commas, pick the separator yourself and convert again.",
+    },
+    {
+      question: "What if two columns have the same name, or a row is too long?",
+      answer:
+        "Nothing is dropped. A JSON object can hold only one value per name, so a second 'email' column becomes 'email_2', and values beyond the last header go under names like 'column_4'. The page tells you whenever it had to make up a name.",
     },
   ],
   // The spreadsheet route into the CSV pair above: an .xlsx is unzipped
@@ -4337,6 +4347,11 @@ export const faqs: ToolFAQs = {
       answer:
         "Standard Unix cron uses 5 fields (minute through day-of-week). Some systems like Quartz and AWS add a 6th field for seconds. This tool generates standard 5-field expressions.",
     },
+    {
+      question: "Can I use names like MON-FRI or JAN?",
+      answer:
+        "Yes. Three-letter month and weekday names work in the expression field, in capitals or not, on their own or in lists and ranges. Values that cannot exist, such as minute 99, are rejected with the range that field accepts, and a date that never comes, such as 31 February, is pointed out too.",
+    },
   ],
   "text-diff": [
     {
@@ -4489,7 +4504,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Is there a file size limit on the input?",
       answer:
-        "Nothing is enforced, but everything happens in one browser tab: the clip is read into a buffer, its audio is decoded to 32-bit float, and the new MP4 is assembled beside both. Clips much past ~100 MB risk exhausting the tab's memory. For a long recording, trimming first is both faster and safer.",
+        "Nothing is enforced. Your clip is read from disk a piece at a time, so a source of several hundred megabytes is fine; only the new MP4 is held in the tab, and here you are the one choosing its size. For a long recording, trimming first is still faster and leaves more quality for the part you keep.",
     },
   ],
   "subtitle-converter": [
@@ -4742,12 +4757,12 @@ export const faqs: ToolFAQs = {
     {
       question: "Why is the captured time different from the one I asked for?",
       answer:
-        "A video carries pictures only at its own frame times. The seek lands the playhead where you asked and the decoder presents the first frame at or after it, so the still can come from slightly later. The result is stamped with the time it really came from and that is the time in the filename — the page prints both numbers rather than only the one you typed.",
+        "A video carries pictures only at its own frame times. You get the picture that is on screen at the moment you chose, and it usually appeared a few hundredths of a second before that. The result is stamped with the time it really came from and that is the time in the filename — the page prints both numbers rather than only the one you typed.",
     },
     {
-      question: "Why can't I capture right at the end of the clip?",
+      question: "Can I capture the very last frame?",
       answer:
-        "The frame walk needs a moment after the seek for the decoder to present something, so a request inside the last quarter-second is pulled back. The page warns about that before you click and names the time it will use instead.",
+        "Yes. Drag the time slider to the end. A clip's stated length is often its audio, which carries on a little past the final picture, so a request in that gap gives you the last picture there is, stamped with its real time.",
     },
     {
       question: "Can I get a bigger image than the video?",

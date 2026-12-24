@@ -144,7 +144,7 @@ export function PdfPageSizeTool({
           setStatus("error");
         }
       } finally {
-        await doc?.destroy();
+        await doc?.loadingTask.destroy();
         doc = null;
       }
     })();
@@ -154,7 +154,7 @@ export function PdfPageSizeTool({
       // ran for this file", and a teardown (StrictMode, Fast Refresh) makes
       // that false again — leaving it true strands the tool with no page size.
       probedRef.current = false;
-      void doc?.destroy();
+      void doc?.loadingTask.destroy();
     };
   }, [file]);
 

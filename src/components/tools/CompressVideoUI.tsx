@@ -14,6 +14,8 @@ import { useFileProcessor, type FileProcessorContext } from "@/hooks/useFileProc
 import { useIsClient } from "@/hooks/useIsClient";
 import {
   isWebCodecsEncodeSupported,
+  WEBCODECS_AAC_MESSAGE,
+  WEBCODECS_MP4_METADATA_MESSAGE,
   WEBCODECS_UNSUPPORTED_MESSAGE,
 } from "@/lib/utils/webcodecs-support";
 import { videoMeta, type Dimensions } from "@/lib/utils/canvas-meta";
@@ -37,7 +39,7 @@ import {
 } from "@/components/tools/ToolCanvas";
 import { extractFilmstrip } from "@/lib/tools/media-preview";
 import { cn } from "@/lib/utils/cn";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 
 /** Frame count the doc's strip draws. */
 const FILMSTRIP_FRAMES = 16;
@@ -56,14 +58,14 @@ export type CompressVideoMode = "preset" | "target-size";
 
   One entry per slug this component serves. Deliberately looked up HERE rather
   than taken as a prop: size-claims.test.ts scans this file for
-  `getToolBySlug("…")?.practicalLimitNote` and asserts the registry actually
+  `toolLimits["…"].practicalLimitNote` and asserts the registry actually
   carries a sentence for each slug it finds. A prop would satisfy the scan
   while quietly passing `undefined`, and the drop zone would print
   "NO SIZE CAP" over a path that reads the whole file into one buffer.
 */
 const PRACTICAL_LIMIT_NOTE: Record<CompressVideoMode, string | undefined> = {
-  preset: getToolBySlug("compress-video")?.practicalLimitNote,
-  "target-size": getToolBySlug("compress-video-to-size")?.practicalLimitNote,
+  preset: toolLimits["compress-video"].practicalLimitNote,
+  "target-size": toolLimits["compress-video-to-size"].practicalLimitNote,
 };
 
 const PRESETS: { value: CompressionPreset; label: string; desc: string }[] = [
@@ -92,11 +94,11 @@ const FALLBACK_TARGET_MB = 25;
 /*
   ── THE PRE-FLIGHT, and why the typeof check was not one ──────────────
 
-  `isWebCodecsEncodeSupported` asks whether VideoEncoder, AudioEncoder,
-  VideoFrame and requestVideoFrameCallback EXIST. Modern WebKit and Gecko
+  `isWebCodecsEncodeSupported` asks whether VideoEncoder, VideoDecoder,
+  AudioEncoder and VideoFrame EXIST. Modern WebKit and Gecko
   define all four, so `unsupported` stayed false on both of this component's
   slugs, no banner rendered, Compress was enabled, and the failure arrived
-  from inside the encode — in Safari as mp4-muxer's own
+  from inside the encode — in Safari as the old MP4 writer's own
   "null is not an object (evaluating 'track.info.decoderConfig.colorSpace')".
   The page's copy asserts the opposite in two places ("Safari and Firefox are
   told so up front rather than part-way through an encode"), so the question
@@ -105,15 +107,14 @@ const FALLBACK_TARGET_MB = 25;
   Two things are asked, both cheap and both deterministic:
 
     1. AAC. `mp4a.40.2` is the only audio codec this pipeline muxes, and
-       Firefox ships no AAC encoder at all. `assertAacEncodable` in the engine
+       Firefox ships no AAC encoder at all. `openAacTrack` in the engine
        already refuses — but only after a file is dropped, only after Compress
        is clicked, and only for a clip whose audio actually decoded, so a
        SILENT clip in Firefox slipped past it entirely.
 
     2. H.264, and then the codec description the encoder is supposed to return
-       with its first chunk. mp4-muxer reads that description out of the
-       metadata, so an encoder that omits it cannot write an MP4 here whatever
-       `isConfigSupported` said — and `isConfigSupported` is the only thing
+       with its first chunk. An encoder that omits it cannot write an MP4 here
+       whatever `isConfigSupported` said — and `isConfigSupported` is the only thing
        that can be asked without encoding. One 64 × 48 frame settles it, in
        milliseconds, with no DOM and none of the user's video.
 
@@ -123,27 +124,13 @@ const FALLBACK_TARGET_MB = 25;
   no `decoderConfig`, disables the button.
 */
 
-/*
-  Both sentences are duplicated from video-compress.ts rather than imported,
-  and they have to stay identical to the constants exported there. A static
-  import of that module would pull mp4-muxer and the whole encode path into
-  the eager bundle of two tool pages that mostly never encode anything — the
-  same trade `pdf-extract-images.ts` documents for its two load-failure
-  sentences. If one changes, both change.
-*/
-const PREFLIGHT_AAC_MESSAGE =
-  "This browser can't encode the audio track — its WebCodecs implementation doesn't support AAC. Please use Chrome or Edge.";
-
-const PREFLIGHT_MP4_METADATA_MESSAGE =
-  "This browser can't write the compressed MP4 — its video encoder doesn't return the H.264 codec description the container needs. Please use Chrome or Edge.";
-
 /** Big enough for a real H.264 macroblock grid, small enough to be free. */
 const PROBE_WIDTH = 64;
 const PROBE_HEIGHT = 48;
 
 /**
  * Encode one frame and report whether the encoder returned a codec
- * description with it — the exact thing mp4-muxer will reach for.
+ * description with it — the exact thing an MP4 cannot be written without.
  *
  * An I420 buffer rather than a canvas, so the probe touches no DOM and runs
  * the same way in a page and in a test.
@@ -199,12 +186,12 @@ export async function encodePipelineProblem(): Promise<string | null> {
       sampleRate: 48_000,
       bitrate: 128_000,
     });
-    if (aac.supported === false) return PREFLIGHT_AAC_MESSAGE;
+    if (aac.supported === false) return WEBCODECS_AAC_MESSAGE;
   } catch {
     // Inconclusive — see the block above.
   }
   try {
-    if (!(await returnsDecoderConfig())) return PREFLIGHT_MP4_METADATA_MESSAGE;
+    if (!(await returnsDecoderConfig())) return WEBCODECS_MP4_METADATA_MESSAGE;
   } catch {
     // Inconclusive.
   }
@@ -228,7 +215,7 @@ export function CompressVideoUI({
   mode = "preset",
   defaultTargetSizeKb,
   acceptFormats = ".mp4,.webm,.mov",
-}: CompressVideoUIProps = {}) {
+}: CompressVideoUIProps) {
   const targetMode = mode === "target-size";
   // Read only after mount so the static export can't bake the build
   // machine's (absent) encoder support into the prerendered HTML.
@@ -491,6 +478,9 @@ export function CompressVideoUI({
         {status === "error" && (
           <ErrorMessage message={error} />
         )}
+        {result?.warnings?.map((warning) => (
+          <WarningMessage key={warning} message={warning} />
+        ))}
         {/* The same pre-flight banner as the drop state — it is what explains
             the disabled primary once a file is already loaded. */}
         {unsupportedMessage && status !== "error" && (
@@ -695,7 +685,7 @@ export function CompressVideoUI({
             </span>
           )}
           <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
-            Re-encoded with WebCodecs in this tab. Long clips take a while — keep the tab open.
+            Re-encoded with WebCodecs in this browser. You can switch tabs while it runs; just don’t close this one.
           </span>
         </ToolAsideSection>
       </ToolAside>

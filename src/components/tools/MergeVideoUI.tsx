@@ -19,7 +19,7 @@ import { CanvasFootnote, CanvasHeader, StatStrip } from "@/components/tools/Tool
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import {
   codecLabel,
   compareMergeInputs,
@@ -70,8 +70,8 @@ import {
   fallback covers the window in which this component exists and its registry
   row does not.
 */
-const TOOL = getToolBySlug("merge-video");
-const ACCEPT = TOOL?.acceptFormats ?? ".mp4,.mov,.mkv,.webm";
+const TOOL = toolLimits["merge-video"];
+const ACCEPT = TOOL.acceptFormats;
 
 /** "1.5 GB" — the same string the zone's own badge prints for this cap. */
 const TOTAL_CAP_LABEL = formatFileSize(MERGE_TOTAL_MAX_BYTES);
@@ -295,7 +295,7 @@ export function MergeVideoUI() {
         <DropZone
           accept={ACCEPT}
           multiple
-          sizeCapMB={TOOL?.maxSizeMB}
+          sizeCapMB={TOOL.maxSizeMB}
           sizeCapReason={SIZE_CAP_REASON}
           onFiles={handleFiles}
           disabled={status === "processing"}

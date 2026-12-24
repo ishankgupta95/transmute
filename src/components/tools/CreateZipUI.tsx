@@ -22,7 +22,7 @@ import {
 } from "@/components/tools/ToolCanvas";
 import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import { cn } from "@/lib/utils/cn";
 import { formatDelta, formatFileSize } from "@/lib/utils/file-helpers";
 import {
@@ -297,7 +297,7 @@ export function CreateZipUI() {
             onFiles={addFiles}
             label="Drop the files you want in one archive"
             acceptLabel="ANY FILE"
-            practicalLimitNote={getToolBySlug("create-zip")?.practicalLimitNote}
+            practicalLimitNote={toolLimits["create-zip"].practicalLimitNote}
           />
         ) : (
           <>

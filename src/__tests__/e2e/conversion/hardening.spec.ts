@@ -91,7 +91,7 @@ test.describe("conversion hardening — fidelity", () => {
     expect(png.height).toBe(512);
   });
 
-  test("gif honours the trimmed range and stamps real frame timing", async ({ page }) => {
+  test("gif honours the trimmed range and its frame timing", async ({ page }) => {
     await page.goto("/video-to-gif");
     await uploadFixture(page, await SAMPLES.mp4());
 
@@ -107,24 +107,15 @@ test.describe("conversion hardening — fidelity", () => {
     const { bytes } = await captureDownload(page, dl);
 
     const gif = assertGif(bytes);
-    // 1 s at the default 10 fps. ~20 frames would mean the range was ignored.
-    expect(gif.frames).toBeGreaterThanOrEqual(6);
-    expect(gif.frames).toBeLessThanOrEqual(15);
-    // Real per-frame delays: total playback must track the selected second.
-    expect(gif.durationMs).toBeGreaterThan(600);
-    expect(gif.durationMs).toBeLessThan(1500);
     /*
-      The total alone cannot catch the regression this test is named for. The
-      constant-delay bug stamped every frame with round(1000/fps) = 100 ms, and
-      11 frames x 100 ms = 1100 ms — comfortably inside the window above. What
-      separates a real capture from a constant is the SPREAD: rVFC delivers on
-      display refresh, so measured gaps come back varied (observed 80-130 ms
-      across runs, 4-5 distinct values), while the bug produces exactly one.
+      One second at the default 10 fps is ten frames of 100 ms, exactly. Until
+      2026-12-24 this asked for UNEVEN delays: the frames were whatever a
+      playing <video> happened to present, so an even set could only mean the
+      gaps had not been measured. They are now picked off an exact grid, and
+      any drift from it is the bug.
     */
-    expect(
-      new Set(gif.delaysMs).size,
-      `frame delays should vary with real capture gaps, got ${JSON.stringify(gif.delaysMs)}`,
-    ).toBeGreaterThan(1);
+    expect(gif.frames).toBe(10);
+    expect(gif.durationMs).toBe(1000);
   });
 
   test("5.1 WAV keeps all six channels through a WAV trim", async ({ page }) => {

@@ -9,6 +9,7 @@ import {
   canvasCeilingWarning,
   drawEdit,
   editOutputPlan,
+  planResize,
   isMultiOutputEdit,
   needsOpaqueFill,
 } from "@/lib/tools/image-edit-core";
@@ -410,18 +411,7 @@ async function resize(
   const srcW = bitmap.width;
   const srcH = bitmap.height;
 
-  let outW: number;
-  let outH: number;
-  if (options.mode === "percentage") {
-    const scale = options.percentage / 100;
-    outW = Math.round(srcW * scale);
-    outH = Math.round(srcH * scale);
-  } else {
-    outW = options.width;
-    outH = options.height;
-  }
-  outW = Math.max(1, Math.min(outW, 8192));
-  outH = Math.max(1, Math.min(outH, 8192));
+  const { width: outW, height: outH, scaled } = planResize(srcW, srcH, options);
 
   const srcCanvas = draw(bitmap, srcW, srcH, false);
   const srcCtx = srcCanvas.getContext("2d");
@@ -479,6 +469,7 @@ async function resize(
     ext: written.ext,
     width: outW,
     height: outH,
+    ...(scaled ? { warnings: [canvasCeilingWarning(outW, outH)] } : {}),
   };
 }
 

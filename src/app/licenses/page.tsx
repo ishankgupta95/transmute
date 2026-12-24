@@ -135,12 +135,25 @@ const ENGINES: readonly Engine[] = [
     id: "exifreader",
     name: "ExifReader",
     spdx: "MPL-2.0",
-    ships: "exifreader 4.37.0 — bundled, unmodified, into the client chunk for the EXIF data viewer.",
+    ships: "exifreader 4.58.0 — bundled, unmodified, into the client chunk for the EXIF data viewer.",
     paras: [
       "The Mozilla Public License is file-level copyleft: a larger work may keep its own terms, but the covered files stay under the MPL and their source has to remain available. Nothing here modifies them, so the upstream repository below is that source.",
     ],
     refs: [
       { href: "https://github.com/mattiasw/ExifReader", label: "SOURCE" },
+      { href: licenseText("mpl-2.0.txt"), label: "MPL-2.0 TEXT" },
+    ],
+  },
+  {
+    id: "mediabunny",
+    name: "Mediabunny",
+    spdx: "MPL-2.0",
+    ships: "mediabunny 1.66.8 — bundled, unmodified, into the video worker and the GIF to MP4 chunk. It reads and writes the video files; the browser's own codecs do the decoding and encoding.",
+    paras: [
+      "Same licence and same terms as ExifReader above: the covered files stay under the MPL, nothing here modifies them, and the upstream repository below is their source.",
+    ],
+    refs: [
+      { href: "https://github.com/Vanilagy/mediabunny", label: "SOURCE" },
       { href: licenseText("mpl-2.0.txt"), label: "MPL-2.0 TEXT" },
     ],
   },
@@ -247,10 +260,16 @@ const PERMISSIVE: readonly {
   readonly text?: string;
 }[] = [
   {
-    name: "pdf.js (pdfjs-dist 5.6.205)",
+    name: "pdf.js (pdfjs-dist 6.5.438)",
     license: "Apache-2.0",
     note: "Renders PDF pages to canvas.",
     text: "apache-2.0.txt",
+  },
+  {
+    name: "PDFium JBIG2 and fax decoder, OpenJPEG",
+    license: "BSD-3-Clause AND BSD-2-Clause",
+    note: "The two WebAssembly image decoders pdf.js publishes beside its own code, fetched from this site when a PDF page holds a scan stored in one of those formats. Both notices are reproduced under pdfjs-dist in the generated file.",
+    text: "third-party-notices.txt",
   },
   {
     name: "pdf-lib 1.17.1",
@@ -264,13 +283,13 @@ const PERMISSIVE: readonly {
     note: "Deflate, reaching the browser as a dependency of pdf-lib.",
   },
   {
-    name: "jszip 3.10.1",
+    name: "jszip 3.10.2",
     license: "MIT OR GPL-3.0-or-later",
     note: "Dual-licensed by its author; this site elects MIT.",
     text: "third-party-notices.txt",
   },
   {
-    name: "dompurify 3.4.2",
+    name: "dompurify 3.5.2",
     license: "MPL-2.0 OR Apache-2.0",
     note: "Dual-licensed; this site elects Apache-2.0.",
     text: "apache-2.0.txt",
@@ -280,12 +299,6 @@ const PERMISSIVE: readonly {
     license: "BSD-3-Clause",
     note: "The text-diff engine.",
     text: "bsd-3-clause.txt",
-  },
-  {
-    name: "mp4-muxer 5.2.2",
-    license: "MIT",
-    note: "Muxes the frames WebCodecs encodes.",
-    text: "third-party-notices.txt",
   },
   {
     name: "bwip-js 4.11.4",
@@ -300,7 +313,7 @@ const PERMISSIVE: readonly {
     text: "third-party-notices.txt",
   },
   {
-    name: "mammoth 1.12.2",
+    name: "mammoth 1.13.1",
     license: "BSD-2-Clause",
     note: "Converts .docx to HTML for the Markdown converter, at about 478 KB — jszip and pako included — fetched on the first document. Nothing about a document leaves the tab; it is a parser, not a service.",
     text: "third-party-notices.txt",
@@ -589,7 +602,7 @@ export default function LicensesPage() {
             copy no longer matches what is installed, so it cannot quietly drift. A
             handful of packages publish no license file of their own for the generator
             to read — @ffmpeg/ffmpeg, @ffmpeg/util and @ffmpeg/types, @next/env,
-            client-only and omggif (all MIT), and railroad-diagrams (CC0-1.0) — so they are named
+            client-only, isarray and omggif (all MIT), and railroad-diagrams (CC0-1.0) — so they are named
             here instead, and nothing is left silently uncovered. One package fails the
             generator in the other direction and is worth naming for it: @jsquash/oxipng
             ships two notices, Apache-2.0 for the wrapper in its root and MIT for the

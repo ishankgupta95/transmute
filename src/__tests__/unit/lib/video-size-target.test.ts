@@ -1,102 +1,31 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 /*
-  THE SIZE-TARGET ARM of the WebCodecs compressor.
+  THE SIZE-TARGET ARM of the video compressor.
 
-  Separate from video-compress.test.ts for one concrete reason: that file
-  hoists a fixed 50-byte muxer buffer, and the single most important claim here
-  — "`met` is the finished file WEIGHED, not the solver's opinion of itself" —
-  can only be tested by making the output larger and smaller than the ceiling
-  on demand. `muxerState.bytes` is that knob.
+  The single most important claim here is that `met` is the finished file
+  WEIGHED, not the solver's opinion of itself. `outputs(bytes)` is the knob
+  that makes the file larger or smaller than the ceiling on demand.
 */
-
-const {
-  mockPlayAndExtractFrames,
-  mockCreateVideo,
-  mockWaitForReady,
-  mockResolveDuration,
-  mockDecodeAudio,
-  mockAssertWebCodecsSupported,
-  mockPickH264Config,
-  muxerState,
-} = vi.hoisted(() => ({
-  mockPlayAndExtractFrames: vi.fn().mockResolvedValue(undefined),
-  mockCreateVideo: vi.fn(),
-  mockWaitForReady: vi.fn().mockResolvedValue(undefined),
-  mockResolveDuration: vi.fn((video: { duration: number }) => Promise.resolve(video.duration)),
-  mockDecodeAudio: vi.fn().mockResolvedValue(null),
-  mockAssertWebCodecsSupported: vi.fn(),
-  mockPickH264Config: vi.fn((base: Record<string, unknown>) =>
-    Promise.resolve({ codec: "avc1.640034", hardwareAcceleration: "prefer-hardware", ...base }),
-  ),
-  /** How many bytes the muxer hands back. The knob this file exists for. */
-  muxerState: { bytes: 50 },
+const { probeVideo, transcodeVideo } = vi.hoisted(() => ({
+  probeVideo: vi.fn(),
+  transcodeVideo: vi.fn(),
 }));
+vi.mock("@/lib/workers/video-client", () => ({ probeVideo, transcodeVideo }));
+vi.mock("@/lib/tools/video-utils", () => ({ assertWebCodecsSupported: vi.fn() }));
 
-const fakeAudioBuffer = {
-  length: 2048,
-  numberOfChannels: 2,
-  sampleRate: 48000,
-  getChannelData: () => new Float32Array(2048),
-} as unknown as AudioBuffer;
-
-vi.mock("@/lib/tools/video-utils", () => ({
-  createVideo: mockCreateVideo,
-  waitForReady: mockWaitForReady,
-  resolveDuration: mockResolveDuration,
-  decodeAudio: mockDecodeAudio,
-  assertWebCodecsSupported: mockAssertWebCodecsSupported,
-  pickH264Config: mockPickH264Config,
-  playAndExtractFrames: mockPlayAndExtractFrames,
-}));
-
-vi.mock("mp4-muxer", () => ({
-  Muxer: vi.fn(function () {
-    return {
-      addVideoChunk: vi.fn(),
-      addAudioChunk: vi.fn(),
-      finalize: vi.fn(),
-      // Read at finalize time, so a test can size the output before the run.
-      get target() {
-        return { buffer: new ArrayBuffer(muxerState.bytes) };
-      },
-    };
-  }),
-  ArrayBufferTarget: vi.fn(function () { return {}; }),
-}));
-
-const mockVideoEncoderConfigure = vi.fn();
-function MockVideoEncoder() {
-  return {
-    encode: vi.fn(),
-    flush: vi.fn().mockResolvedValue(undefined),
-    close: vi.fn(),
-    configure: mockVideoEncoderConfigure,
-    encodeQueueSize: 0,
-    ondequeue: null,
-  };
-}
-vi.stubGlobal("VideoEncoder", MockVideoEncoder);
-vi.stubGlobal("VideoFrame", function MockVideoFrame() { return { close: vi.fn() }; });
-
-const mockAudioEncoderConfigure = vi.fn();
-const mockAudioEncoderIsConfigSupported = vi.fn();
-function MockAudioEncoder() {
-  return {
-    encode: vi.fn(),
-    flush: vi.fn().mockResolvedValue(undefined),
-    close: vi.fn(),
-    configure: mockAudioEncoderConfigure,
-  };
-}
-MockAudioEncoder.isConfigSupported = mockAudioEncoderIsConfigSupported;
-vi.stubGlobal("AudioEncoder", MockAudioEncoder);
-vi.stubGlobal("AudioData", function MockAudioData() { return { close: vi.fn() }; });
-vi.stubGlobal("URL", {
-  ...globalThis.URL,
-  createObjectURL: vi.fn().mockReturnValue("blob:mock-url"),
-  revokeObjectURL: vi.fn(),
-});
+const clip = (over: object = {}) =>
+  probeVideo.mockResolvedValue({
+    durationSeconds: 100,
+    pictureEndSeconds: 100,
+    width: 1920,
+    height: 1080,
+    fps: 30,
+    audio: "none",
+    ...over,
+  });
+const outputs = (bytes: number) =>
+  transcodeVideo.mockResolvedValue(new Blob([new Uint8Array(bytes)], { type: "video/mp4" }));
 
 import {
   compressVideo,
@@ -325,47 +254,32 @@ describe("planSizeTarget — solving a bitrate from a ceiling", () => {
 
 describe("compressVideo — the size-target arm end to end", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    muxerState.bytes = 50;
-    mockAudioEncoderIsConfigSupported.mockResolvedValue({ supported: true });
-    mockResolveDuration.mockImplementation((video: { duration: number }) =>
-      Promise.resolve(video.duration),
-    );
-    mockDecodeAudio.mockResolvedValue(null);
-    mockPickH264Config.mockImplementation((base: Record<string, unknown>) =>
-      Promise.resolve({ codec: "avc1.640034", hardwareAcceleration: "prefer-hardware", ...base }),
-    );
-    mockPlayAndExtractFrames.mockResolvedValue(undefined);
-    mockCreateVideo.mockReturnValue({ videoWidth: 1920, videoHeight: 1080, duration: 100 });
+    vi.resetAllMocks();
+    clip();
+    outputs(50);
   });
 
   it("encodes at the solved bitrate and the height that bitrate can carry", async () => {
     await compressVideo(sizedFile(2_000_000_000), { targetSizeKb: kbFor(10) });
 
-    const config = mockVideoEncoderConfigure.mock.calls[0][0];
+    const settings = transcodeVideo.mock.calls[0][1];
     // Not one of the three preset bitrates — solved from 10 MB over 100 s.
-    expect(config.bitrate).toBe(788_529);
-    expect(config.height).toBe(480);
+    expect(settings.videoBitrate).toBe(788_529);
+    expect(settings.height).toBe(480);
     // 1920 × (480/1080) = 853.3 → 854 after the even-dimension rounding.
-    expect(config.width).toBe(854);
+    expect(settings.width).toBe(854);
   });
 
   it("hands the AAC encoder the bitrate the solver budgeted for it", async () => {
-    mockDecodeAudio.mockResolvedValue(fakeAudioBuffer);
-    mockCreateVideo.mockReturnValue({ videoWidth: 640, videoHeight: 480, duration: 60 });
+    clip({ width: 640, height: 480, durationSeconds: 60, audio: "decodable" });
 
     await compressVideo(sizedFile(2_000_000_000), { targetSizeKb: 2340 });
 
-    expect(mockAudioEncoderIsConfigSupported).toHaveBeenCalledWith(
-      expect.objectContaining({ bitrate: 64_000 }),
-    );
-    expect(mockAudioEncoderConfigure).toHaveBeenCalledWith(
-      expect.objectContaining({ bitrate: 64_000 }),
-    );
+    expect(transcodeVideo.mock.calls[0][1].audioBitrate).toBe(64_000);
   });
 
   it("reports the target as MET by weighing the finished file", async () => {
-    muxerState.bytes = 400_000;
+    outputs(400_000);
 
     const result = await compressVideo(sizedFile(2_000_000_000), { targetSizeKb: kbFor(10) });
 
@@ -381,7 +295,7 @@ describe("compressVideo — the size-target arm end to end", () => {
       rate control is allowed to do. `met` must follow the BYTES, not the plan,
       or the tool reports a size it did not achieve.
     */
-    muxerState.bytes = 30 * MB;
+    outputs(30 * MB);
 
     const result = await compressVideo(sizedFile(2_000_000_000), { targetSizeKb: kbFor(10) });
 
@@ -392,7 +306,7 @@ describe("compressVideo — the size-target arm end to end", () => {
   });
 
   it("carries the plan's own reasons back with the result", async () => {
-    mockCreateVideo.mockReturnValue({ videoWidth: 1920, videoHeight: 1080, duration: 3600 });
+    clip({ durationSeconds: 3600 });
 
     const result = await compressVideo(sizedFile(500_000_000), { targetSizeKb: kbFor(10) });
 
@@ -413,7 +327,6 @@ describe("compressVideo — the size-target arm end to end", () => {
     await expect(
       compressVideo(sizedFile(40_000_000), { targetSizeKb: 0 }),
     ).rejects.toThrow(/above 0 MB/);
-    expect(mockVideoEncoderConfigure).not.toHaveBeenCalled();
-    expect(mockPlayAndExtractFrames).not.toHaveBeenCalled();
+    expect(transcodeVideo).not.toHaveBeenCalled();
   });
 });

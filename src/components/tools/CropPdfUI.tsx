@@ -242,7 +242,7 @@ export function CropPdfUI() {
         }
       } finally {
         // `doc` is nulled so the teardown below cannot destroy it twice.
-        await doc?.destroy();
+        await doc?.loadingTask.destroy();
         doc = null;
       }
     })();
@@ -253,7 +253,7 @@ export function CropPdfUI() {
       // Leaving it true survives StrictMode's double mount and Fast Refresh,
       // and the canvas never renders again.
       previewLoadedRef.current = false;
-      void doc?.destroy();
+      void doc?.loadingTask.destroy();
     };
   }, [file]);
 

@@ -34,7 +34,7 @@ vi.mock("@/lib/tools/pdf-engine", () => ({
   // but both must resolve or the hook's un-caught async IIFE rejects.
   loadPdfjsDocument: vi.fn().mockResolvedValue({
     numPages: 6,
-    destroy: vi.fn().mockResolvedValue(undefined),
+    loadingTask: { destroy: vi.fn().mockResolvedValue(undefined) },
   }),
   renderPageFromDoc: vi.fn().mockResolvedValue({ toDataURL: () => "" }),
 }));

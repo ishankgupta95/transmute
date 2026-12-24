@@ -1003,7 +1003,6 @@ export async function pdfPageTexts(buf: Buffer, password?: string): Promise<stri
   const doc = await pdfjs.getDocument({
     data: new Uint8Array(buf),
     password,
-    isEvalSupported: false,
     useSystemFonts: false,
     verbosity: 0,
   }).promise;
@@ -1022,7 +1021,7 @@ export async function pdfPageTexts(buf: Buffer, password?: string): Promise<stri
     }
     return out;
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }
 

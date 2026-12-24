@@ -1,0 +1,500 @@
+/**
+ * The video engine: reads a clip's own frames and turns them into an MP4, a
+ * GIF or still pictures. Runs in `workers/video.worker.ts`, so nothing here
+ * may touch the DOM.
+ *
+ * WHY IT DOES NOT USE A <video> ELEMENT. Until 2026-12-24 these tools played
+ * the clip in a hidden <video> and kept whatever frames it presented. A player
+ * is free to skip frames, and a hidden tab presents none: a clip came back with
+ * 54 of its 180 frames and was reported as finished. It also ran no faster than
+ * playback, always lost the first frame, and handed over a rotated clip's
+ * pixels unrotated. Decoding the file directly yields every frame, in order,
+ * with its real timestamp, as fast as the machine can go.
+ *
+ * Mediabunny (MPL-2.0, see /licenses) reads and writes the containers and
+ * drives the browser's own decoders. H.264 encoding goes through
+ * `pickH264Config`, which has already proved the config it returns.
+ */
+import {
+  AudioSample,
+  AudioSampleSink,
+  AudioSampleSource,
+  BlobSource,
+  BufferTarget,
+  EncodedPacket,
+  EncodedVideoPacketSource,
+  Input,
+  MATROSKA,
+  MP4,
+  MPEG_TS,
+  Mp4OutputFormat,
+  Output,
+  QTFF,
+  Quality,
+  VideoSampleSink,
+  WEBM,
+  type InputAudioTrack,
+  type InputVideoTrack,
+  type VideoSample,
+} from "mediabunny";
+import { GIFEncoder, applyPalette, quantize } from "gifenc";
+import {
+  UNREADABLE_VIDEO_MESSAGE,
+  UNSUPPORTED_VIDEO_CODEC_MESSAGE,
+  WEBCODECS_AAC_MESSAGE,
+} from "@/lib/utils/webcodecs-support";
+import type {
+  CapturedFrame,
+  FramesSettings,
+  GifSettings,
+  TranscodeSettings,
+  VideoProbe,
+} from "@/lib/workers/video-protocol";
+import { toStereoFloats } from "./audio-pcm";
+import { pickH264Config } from "./video-utils";
+
+type OnProgress = (percent: number) => void;
+
+/**
+ * Named one by one, NOT `ALL_FORMATS`: that list includes HLS, whose reader
+ * fetches the URLs written inside the playlist. A file dropped on this page
+ * must never be able to make it send a request.
+ */
+const LOCAL_FORMATS = [MP4, QTFF, WEBM, MATROSKA, MPEG_TS];
+
+const KEYFRAME_SECONDS = 2;
+/** Frames the encoder may hold before the decoder is made to wait. */
+const MAX_ENCODE_QUEUE = 8;
+/** Timestamps are read as fractions of a container's clock; ignore the dust. */
+const EPSILON = 1e-4;
+
+interface Clip {
+  input: Input;
+  video: InputVideoTrack;
+  /** The first soundtrack this browser can decode. */
+  audio: InputAudioTrack | null;
+  /** A soundtrack exists, whether or not it can be decoded. */
+  hasAudio: boolean;
+}
+
+/** Open a clip, hand it to `work`, and always release its decoders. */
+async function withClip<T>(file: File, work: (clip: Clip) => Promise<T>): Promise<T> {
+  const input = new Input({ source: new BlobSource(file), formats: LOCAL_FORMATS });
+  try {
+    let video: InputVideoTrack | null;
+    let audioTracks: InputAudioTrack[];
+    try {
+      video = await input.getPrimaryVideoTrack();
+      audioTracks = await input.getAudioTracks();
+    } catch (cause) {
+      throw new Error(UNREADABLE_VIDEO_MESSAGE, { cause });
+    }
+    if (!video) throw new Error(UNREADABLE_VIDEO_MESSAGE);
+    if (!(await video.canDecode())) throw new Error(UNSUPPORTED_VIDEO_CODEC_MESSAGE);
+    await assumePlayerColours(video);
+
+    let audio: InputAudioTrack | null = null;
+    for (const track of audioTracks) {
+      if (await track.canDecode()) {
+        audio = track;
+        break;
+      }
+    }
+    return await work({ input, video, audio, hasAudio: audioTracks.length > 0 });
+  } finally {
+    input.dispose();
+  }
+}
+
+/**
+ * Read an untagged clip's colours the way the browser's player does.
+ *
+ * Many WebMs never say which colour matrix they use. Chrome's player then
+ * assumes BT.601 below 720 px high and BT.709 from there up (measured
+ * 2026-12-24 over VP8 at eight sizes, 540x960 included, so it is the height
+ * and not the longer side). The raw decoder is told BT.709 at every size, and
+ * a small clip came out with its greens ~20 levels off. A clip that does say
+ * is left alone.
+ */
+async function assumePlayerColours(video: InputVideoTrack): Promise<void> {
+  const config = await video.getDecoderConfig();
+  if (!config || config.colorSpace?.matrix) return;
+  if ((await video.getSquarePixelHeight()) >= 720) return;
+  const bt601: VideoColorSpaceInit = {
+    primaries: "smpte170m",
+    transfer: "smpte170m",
+    matrix: "smpte170m",
+    fullRange: config.colorSpace?.fullRange ?? false,
+  };
+  // The sinks ask the track for its config, so this is where to correct it.
+  video.getDecoderConfig = async () => ({ ...config, colorSpace: bt601 });
+}
+
+export function probeClip(file: File): Promise<VideoProbe> {
+  return withClip(file, async ({ input, video, audio, hasAudio }) => {
+    const [pictureEndSeconds, durationSeconds, width, height, stats] = await Promise.all([
+      video.computeDuration(),
+      input.computeDuration(audio ? [video, audio] : [video]),
+      video.getDisplayWidth(),
+      video.getDisplayHeight(),
+      video.computePacketStats(240),
+    ]);
+    if (!(durationSeconds > 0) || !(width > 0) || !(height > 0)) {
+      throw new Error(UNREADABLE_VIDEO_MESSAGE);
+    }
+    return {
+      durationSeconds,
+      pictureEndSeconds,
+      width,
+      height,
+      fps: Number.isFinite(stats.averagePacketRate) ? stats.averagePacketRate : 0,
+      audio: audio ? "decodable" : hasAudio ? "undecodable" : "none",
+    };
+  });
+}
+
+/* ── MP4 ───────────────────────────────────────────────────────────────── */
+
+export function transcodeClip(
+  file: File,
+  settings: TranscodeSettings,
+  onProgress: OnProgress,
+): Promise<ArrayBuffer> {
+  return withClip(file, async ({ video, audio }) => {
+    const { from, to } = settings;
+    const target = new BufferTarget();
+    const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target });
+
+    // A range can lie past the end of a soundtrack shorter than the picture.
+    const soundtrack =
+      audio &&
+      settings.audioBitrate !== null &&
+      (await audio.getFirstTimestamp()) < to - EPSILON &&
+      (await audio.computeDuration()) > from + EPSILON
+        ? { track: audio, ...(await openAacTrack(audio, settings.audioBitrate)) }
+        : null;
+
+    const pictures = new EncodedVideoPacketSource("avc");
+    output.addVideoTrack(pictures);
+    if (soundtrack) output.addAudioTrack(soundtrack.source);
+
+    try {
+      await output.start();
+      // Together, so the two tracks are written interleaved.
+      await Promise.all([
+        encodePictures(video, pictures, settings, onProgress),
+        soundtrack && encodeSound(soundtrack.track, soundtrack.source, from, to),
+      ]);
+      await output.finalize();
+    } catch (err) {
+      await output.cancel().catch(() => {
+        /* already failing; the first error is the one to report */
+      });
+      throw err;
+    }
+    if (!target.buffer) throw new Error("The MP4 could not be written.");
+    return target.buffer;
+  });
+}
+
+async function encodePictures(
+  track: InputVideoTrack,
+  destination: EncodedVideoPacketSource,
+  { from, to, width, height, videoBitrate, fps, maxFps }: TranscodeSettings,
+  onProgress: OnProgress,
+): Promise<void> {
+  const outputFps = Math.min(fps > 0 ? fps : 30, maxFps ?? Infinity);
+  const config = await pickH264Config({
+    width,
+    height,
+    bitrate: videoBitrate,
+    framerate: Math.max(1, Math.round(outputFps)),
+  });
+  // An HDR clip is drawn to a canvas too: that converts it to the 8-bit colour
+  // H.264 High can hold.
+  const render = frameRenderer(width, height, await track.hasHighDynamicRange());
+
+  let failure: unknown = null;
+  let wake: (() => void) | null = null;
+  const fail = (err: unknown) => {
+    failure ??= err;
+    wake?.();
+  };
+  // Chunks must reach the file in order, and writing one is asynchronous.
+  let written = Promise.resolve();
+  const encoder = new VideoEncoder({
+    output: (chunk, meta) => {
+      written = written
+        .then(() => destination.add(EncodedPacket.fromEncodedChunk(chunk), meta))
+        .catch(fail);
+    },
+    error: fail,
+  });
+  encoder.addEventListener("dequeue", () => wake?.());
+
+  try {
+    encoder.configure(config);
+    let count = 0;
+    let nextKeyframe = 0;
+    let due = 0;
+    for await (const sample of new VideoSampleSink(track).samples(from, to)) {
+      try {
+        if (failure) throw failure;
+        // The first picture always opens the file. A clip whose picture starts
+        // a moment after its sound would otherwise open on black.
+        const at = count === 0 ? 0 : Math.max(0, sample.timestamp - from);
+        if (maxFps !== null) {
+          if (at + EPSILON < due) continue;
+          due = Math.max(due + 1 / maxFps, at + 0.5 / maxFps);
+        }
+
+        const end = Math.min(to, sample.timestamp + sample.duration) - from;
+        const frame = render(sample, at, Math.max(0, end - at));
+        const keyFrame = at + EPSILON >= nextKeyframe;
+        if (keyFrame) nextKeyframe = at + KEYFRAME_SECONDS;
+        encoder.encode(frame, { keyFrame });
+        frame.close();
+        count++;
+        onProgress(Math.min(99, (at / (to - from)) * 100));
+      } finally {
+        sample.close();
+      }
+      while (encoder.encodeQueueSize > MAX_ENCODE_QUEUE && !failure) {
+        await new Promise<void>((resolve) => {
+          wake = resolve;
+        });
+      }
+    }
+    if (failure) throw failure;
+    if (count === 0) throw new Error("There are no pictures in this part of the video.");
+    await encoder.flush();
+    await written;
+    if (failure) throw failure;
+    destination.close();
+  } catch (err) {
+    // An encoder that has failed also makes the next `encode()` throw "closed
+    // codec". The first error is the cause.
+    throw failure ?? err;
+  } finally {
+    if (encoder.state !== "closed") encoder.close();
+  }
+}
+
+/**
+ * Turns decoded samples into frames of exactly `width`×`height`, upright.
+ *
+ * A frame already that size goes straight to the encoder. Anything else is
+ * drawn first. Rotation must be checked by itself: a phone's portrait clip is
+ * stored as landscape pixels plus a "turn this" note, and the encoder ignores
+ * the note.
+ */
+function frameRenderer(width: number, height: number, alwaysDraw: boolean) {
+  let ctx: OffscreenCanvasRenderingContext2D | null = null;
+  return (sample: VideoSample, atSeconds: number, durationSeconds: number): VideoFrame => {
+    const timing = {
+      timestamp: Math.round(atSeconds * 1e6),
+      duration: Math.round(durationSeconds * 1e6),
+    };
+    const { visibleRect } = sample;
+    if (
+      !alwaysDraw &&
+      sample.rotation === 0 &&
+      !sample.flip &&
+      visibleRect.width === width &&
+      visibleRect.height === height &&
+      sample.displayWidth === width
+    ) {
+      const source = sample.toVideoFrame();
+      try {
+        return new VideoFrame(source, timing);
+      } finally {
+        source.close();
+      }
+    }
+    ctx ??= canvasContext(width, height, { alpha: false });
+    sample.draw(ctx, 0, 0, width, height);
+    return new VideoFrame(ctx.canvas, timing);
+  };
+}
+
+function canvasContext(
+  width: number,
+  height: number,
+  options?: CanvasRenderingContext2DSettings,
+): OffscreenCanvasRenderingContext2D {
+  const ctx = new OffscreenCanvas(width, height).getContext("2d", options);
+  if (!ctx) throw new Error("This browser wouldn't give the page a 2D canvas to draw frames on.");
+  return ctx;
+}
+
+const AAC = "mp4a.40.2";
+const FALLBACK_SAMPLE_RATE = 48_000;
+
+/**
+ * An AAC track for this soundtrack, or a plain refusal before any frame is
+ * encoded. Keeps the source's sample rate when the encoder takes it.
+ */
+async function openAacTrack(track: InputAudioTrack, bitrate: number) {
+  const sourceRate = await track.getSampleRate();
+  const numberOfChannels = Math.min(2, await track.getNumberOfChannels());
+  for (const sampleRate of new Set([sourceRate, FALLBACK_SAMPLE_RATE])) {
+    const support = await AudioEncoder.isConfigSupported({
+      codec: AAC,
+      numberOfChannels,
+      sampleRate,
+      bitrate,
+    }).catch(() => null);
+    if (!support?.supported) continue;
+    return {
+      source: new AudioSampleSource({
+        codec: "aac",
+        fullCodecString: AAC,
+        quality: new Quality({ bitrate }),
+        transform: { numberOfChannels, sampleRate },
+      }),
+    };
+  }
+  throw new Error(WEBCODECS_AAC_MESSAGE);
+}
+
+async function encodeSound(
+  track: InputAudioTrack,
+  destination: AudioSampleSource,
+  from: number,
+  to: number,
+): Promise<void> {
+  for await (const decoded of new AudioSampleSink(track).samples(from, to)) {
+    const rate = decoded.sampleRate;
+    const first = Math.max(0, Math.round((from - decoded.timestamp) * rate));
+    const last = Math.min(decoded.numberOfFrames, Math.round((to - decoded.timestamp) * rate));
+    if (last <= first) {
+      decoded.close();
+      continue;
+    }
+    const kept = decoded.trim(first, last);
+    decoded.close();
+    const sample = kept.numberOfChannels > 2 ? foldToStereo(kept) : kept;
+    sample.setTimestamp(Math.max(0, sample.timestamp - from));
+    await destination.add(sample);
+    sample.close();
+  }
+  destination.close();
+}
+
+/**
+ * Surround to stereo with the same ITU-R BS.775 matrix as the MP3 encoder, so
+ * the centre channel (usually the dialogue) survives. See audio-pcm.ts.
+ */
+function foldToStereo(sample: AudioSample): AudioSample {
+  const { numberOfFrames, numberOfChannels, sampleRate, timestamp } = sample;
+  const channels = Array.from({ length: numberOfChannels }, (_, planeIndex) => {
+    const plane = new Float32Array(numberOfFrames);
+    sample.copyTo(plane, { planeIndex, format: "f32-planar" });
+    return plane;
+  });
+  sample.close();
+  const [left, right] = toStereoFloats(channels);
+  const data = new Float32Array(numberOfFrames * 2);
+  data.set(left, 0);
+  data.set(right ?? left, numberOfFrames);
+  return new AudioSample({ data, format: "f32-planar", numberOfChannels: 2, sampleRate, timestamp });
+}
+
+/* ── GIF ───────────────────────────────────────────────────────────────── */
+
+export function encodeGif(
+  file: File,
+  { from, to, fps, width, height }: GifSettings,
+  onProgress: OnProgress,
+): Promise<ArrayBuffer> {
+  return withClip(file, async ({ video }) => {
+    const ctx = canvasContext(width, height, { willReadFrequently: true });
+    const gif = GIFEncoder();
+    const total = Math.max(1, Math.round((to - from) * fps));
+    const startsAt = await video.getFirstTimestamp();
+    const times = Array.from({ length: total }, (_, i) => Math.max(startsAt, from + i / fps));
+
+    let frames = 0;
+    let shown: {
+      source: number;
+      startCs: number;
+      index: Uint8Array;
+      palette: ReturnType<typeof quantize>;
+    } | null = null;
+    // A GIF holds hundredths of a second. Rounding each frame's END rather than
+    // its length keeps the total exact: 1/30 s becomes 3, 3, 4, 3, 3, 4…
+    const writeShown = (endCs: number) => {
+      if (!shown) return;
+      gif.writeFrame(shown.index, width, height, {
+        palette: shown.palette,
+        delay: Math.max(2, endCs - shown.startCs) * 10,
+        dispose: 2,
+        ...(frames === 0 ? { first: true, repeat: 0 } : {}),
+      });
+      frames++;
+    };
+
+    let i = 0;
+    for await (const sample of new VideoSampleSink(video).samplesAtTimestamps(times)) {
+      const slot = i++;
+      if (!sample) continue;
+      try {
+        // Slower source than the GIF: the same picture simply stays up longer.
+        if (shown && shown.source === sample.timestamp) continue;
+        const startCs = Math.round((slot / fps) * 100);
+        writeShown(startCs);
+        ctx.clearRect(0, 0, width, height);
+        sample.draw(ctx, 0, 0, width, height);
+        const { data } = ctx.getImageData(0, 0, width, height);
+        const palette = quantize(data, 256, { format: "rgb444" });
+        shown = {
+          source: sample.timestamp,
+          startCs,
+          index: applyPalette(data, palette, "rgb444"),
+          palette,
+        };
+      } finally {
+        sample.close();
+        onProgress(Math.min(99, (i / total) * 100));
+      }
+    }
+    writeShown(Math.round((to - from) * 100));
+    if (frames === 0) throw new Error("No frames were captured from this clip.");
+    gif.finish();
+    return gif.bytes().slice().buffer as ArrayBuffer;
+  });
+}
+
+/* ── Still pictures ────────────────────────────────────────────────────── */
+
+export function captureFrames(
+  file: File,
+  { times, width, height, mime, quality }: FramesSettings,
+  onProgress: OnProgress,
+): Promise<CapturedFrame[]> {
+  return withClip(file, async ({ video }) => {
+    const ctx = canvasContext(width, height);
+    const startsAt = await video.getFirstTimestamp();
+    const captured: CapturedFrame[] = [];
+    let done = 0;
+    const moments = times.map((t) => Math.max(startsAt, t));
+    for await (const sample of new VideoSampleSink(video).samplesAtTimestamps(moments)) {
+      done++;
+      if (!sample) continue;
+      try {
+        const timeSeconds = Math.max(0, sample.timestamp);
+        // Two moments inside one picture: save it once. The caller says so.
+        if (captured.at(-1)?.timeSeconds === timeSeconds) continue;
+        // One canvas serves every frame, and a WebM can be transparent, so the
+        // previous picture has to go or it shows through this one.
+        ctx.clearRect(0, 0, width, height);
+        sample.draw(ctx, 0, 0, width, height);
+        captured.push({ timeSeconds, blob: await ctx.canvas.convertToBlob({ type: mime, quality }) });
+      } finally {
+        sample.close();
+        onProgress((done / times.length) * 100);
+      }
+    }
+    return captured;
+  });
+}

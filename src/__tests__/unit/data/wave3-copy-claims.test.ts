@@ -309,8 +309,8 @@ describe("split-video copy matches the planner", () => {
 
 describe("the two frame tools accept only what the browser can demux", () => {
   /*
-    Both walk `playAndExtractFrames` through the browser's own <video>, the
-    same walk `video-to-gif` uses. Measured across Chromium, Firefox and
+    Both preview the clip in a <video>, as `video-to-gif` does, so the page
+    can only offer what that element opens. Measured across Chromium, Firefox and
     WebKit, the repo's own sample-video.avi fails with
     DEMUXER_ERROR_COULD_NOT_OPEN and `canPlayType("video/x-msvideo")` is empty
     everywhere; MKV plays in Chromium and Firefox but not WebKit and rides out

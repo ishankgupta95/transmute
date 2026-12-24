@@ -61,7 +61,7 @@ const DEFAULT_AMOUNT = "1";
  * — it is prose about arithmetic the page has already done — and it was
  * rendering roughly 500px of itself above the fold.
  *
- * That is not free: tool UIs mount with `ssr: false`, so `ToolPageLayout`
+ * That is not free: tool UIs mount only in the browser, so `ToolPageLayout`
  * reserves each page's MEASURED initial height up front to stop the layout
  * shifting (see `src/data/tool-surface-heights.ts`). Tall opening copy is
  * therefore literal blank space the reader scrolls past before the tool

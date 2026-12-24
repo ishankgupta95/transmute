@@ -54,7 +54,7 @@ import { TrimOverlay } from "@/components/tools/ToolCanvas";
 import { computeWaveform } from "@/lib/tools/media-preview";
 import { CANVAS_COLUMN, STAGE_GROW } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 
 /** Bar count the doc's waveform draws at; wide enough to read as a shape. */
 const WAVEFORM_BARS = 90;
@@ -64,7 +64,7 @@ const WAVEFORM_BARS = 90;
   a disclosure, not a check — nothing is compared against `file.size`, and the
   tool still accepts every file it accepted before.
 */
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("audio-trimmer")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["audio-trimmer"].practicalLimitNote;
 
 export function AudioTrimmerUI() {
   const [file, setFile] = useState<File | null>(null);

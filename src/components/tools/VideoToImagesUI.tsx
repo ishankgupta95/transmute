@@ -23,7 +23,7 @@ import {
 import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { useFileProcessor, type FileProcessorContext } from "@/hooks/useFileProcessor";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { videoMeta, type Dimensions } from "@/lib/utils/canvas-meta";
 import { CANVAS_COLUMN, STAGE_GROW, STAGE_MEDIA } from "@/components/workspace/shared";
@@ -47,7 +47,7 @@ import {
 /*
   video-to-images: every frame this page hands back is a real decoded picture
   from the clip, drawn onto a canvas and encoded by the browser itself. No
-  FFmpeg is downloaded — the decode is the one the <video> element does anyway.
+  FFmpeg is downloaded: the browser's own codecs do the decoding, in a worker.
 
   THE ONE THING THIS PAGE MUST NEVER DO is come back with fewer frames than the
   settings asked for without saying so. There are three ways that can happen and
@@ -57,7 +57,7 @@ import {
        AFTER it (from `ExtractFramesResult.capped`), with the numbers.
     2. An interval finer than the video's own frame rate, so several planned
        moments land inside one picture — the engine reports it as a warning.
-    3. A clip that stops presenting frames early — likewise a warning.
+    3. A clip whose sound outlasts its pictures — likewise a warning.
 
   Both sentences about the cap are computed from `planFrameTimes` /
   `frameCapNotice` in the engine, never written out by hand here, so the page
@@ -69,19 +69,19 @@ import {
   costs the page nothing it was not going to load.
 */
 
-const ACCEPT = getToolBySlug("video-to-images")?.acceptFormats ?? ".mp4,.webm,.mov,.avi,.mkv";
+const ACCEPT = toolLimits["video-to-images"].acceptFormats;
 /**
  * Looked up here rather than passed in, matching `CompressVideoUI`: the sentence
  * belongs to the registry so the drop zone and the page header cannot disagree.
  *
  * The slug is spelled out as a LITERAL, not read from a constant, on purpose.
  * `size-claims.test.ts` scans this file's raw source for
- * `getToolBySlug("…")?.practicalLimitNote` and checks the registry really
+ * `toolLimits["…"].practicalLimitNote` and checks the registry really
  * carries a note for that slug — the gate that stops this line silently
  * rendering "NO SIZE CAP" if the registry entry ever loses its note. Hiding the
  * slug behind a constant would slip past the scan.
  */
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("video-to-images")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["video-to-images"].practicalLimitNote;
 
 /** How many frames are painted into the deck. The ZIP always carries all of them. */
 const PREVIEW_LIMIT = 24;

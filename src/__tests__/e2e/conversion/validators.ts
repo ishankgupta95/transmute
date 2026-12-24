@@ -394,7 +394,6 @@ export async function openPdfAsReader(
     doc = await pdfjs.getDocument({
       data: new Uint8Array(buf),
       password,
-      isEvalSupported: false,
       useSystemFonts: false,
     }).promise;
   } catch (err) {
@@ -410,11 +409,11 @@ export async function openPdfAsReader(
       granted === null
         ? null
         : Object.entries(pdfjs.PermissionFlag)
-            .filter(([, bit]) => granted.includes(bit))
+            .filter(([, bit]) => granted.has(bit))
             .map(([name]) => name);
     return { pages: doc.numPages, allowed };
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }
 

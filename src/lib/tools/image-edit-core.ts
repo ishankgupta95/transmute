@@ -40,9 +40,8 @@ export const MAX_SPLIT_COLS = 10;
 
 /**
  * Ceiling on any single canvas edge. Chromium refuses to allocate a 2D canvas
- * past 16384 on a side and quietly hands back a blank one at the area limit;
- * the resize op already caps at 8192 (image.worker.ts resize()), so the edit
- * verbs use the same number rather than inventing a second answer.
+ * past 16384 on a side and quietly hands back a blank one at the area limit.
+ * Resize and the edit verbs share this number and the fitting rule below.
  */
 export const MAX_CANVAS_DIMENSION = 8192;
 
@@ -111,6 +110,27 @@ function fitWithinCanvas(
         height: clampDimension(height * scale),
         scaled: true,
       };
+}
+
+/**
+ * The size a resize will really write. Shared by the worker, the main-thread
+ * mirror and the page's own readout, so none of them can promise a size
+ * another one does not deliver.
+ */
+export function planResize(
+  srcWidth: number,
+  srcHeight: number,
+  options: {
+    mode: "custom" | "preset" | "percentage";
+    width: number;
+    height: number;
+    percentage: number;
+  },
+): { width: number; height: number; scaled: boolean } {
+  const scale = options.percentage / 100;
+  return options.mode === "percentage"
+    ? fitWithinCanvas(Math.round(srcWidth * scale), Math.round(srcHeight * scale))
+    : fitWithinCanvas(options.width, options.height);
 }
 
 /**

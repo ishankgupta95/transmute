@@ -133,6 +133,12 @@ export interface DecodableSource {
   warnings: string[];
 }
 
+/** A HEIC or TIFF decoded here, as pixels, plus the same kind of notices. */
+export interface DecodedRaster {
+  pixels: ImageData;
+  warnings: string[];
+}
+
 /**
  * The slice of libheif-js's high-level binding this file drives. Declared by
  * hand because the library is reached through a runtime-computed URL and has
@@ -266,8 +272,9 @@ async function loadLibheif(): Promise<LibheifModule> {
 }
 
 /**
- * Decode a HEIC/HEIF to PNG bytes the rest of the pipeline can `<img>`-decode,
- * plus a warning when the container held more than one picture.
+ * Decode a HEIC/HEIF to pixels, plus a warning when the container held more
+ * than one picture. Alpha comes with them: HEIC carries it in its own
+ * auxiliary item.
  *
  * WHICH image survives: the one the file marks primary, not index 0. The
  * container's `pitm` box names the main picture and nothing requires it to be
@@ -278,7 +285,7 @@ async function loadLibheif(): Promise<LibheifModule> {
  * allocations, and a batch of bursts would otherwise grow the heap until it
  * aborted. (Same lesson as the TIFF per-page retention fixed in Wave 1.)
  */
-async function decodeHeic(file: File): Promise<DecodableSource> {
+async function decodeHeic(file: File): Promise<DecodedRaster> {
   const libheif = await loadLibheif();
   const decoder = new libheif.HeifDecoder();
   let images: HeifImage[] = [];
@@ -287,30 +294,14 @@ async function decodeHeic(file: File): Promise<DecodableSource> {
     if (images.length === 0) throw new Error("This file has no image inside it");
 
     const main = images.find((image) => image.is_primary()) ?? images[0];
-    const w = main.get_width();
-    const h = main.get_height();
-
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Canvas 2D context not available");
-
-    const imageData = ctx.createImageData(w, h);
-    const decoded = await new Promise<ImageData | null>((resolve) => {
-      main.display(imageData, resolve);
+    const into = new ImageData(main.get_width(), main.get_height());
+    const pixels = await new Promise<ImageData | null>((resolve) => {
+      main.display(into, resolve);
     });
-    if (!decoded) throw new Error("Could not decode this HEIC image");
-    ctx.putImageData(decoded, 0, 0);
+    if (!pixels) throw new Error("Could not decode this HEIC image");
 
     const warning = heicImageWarning(images.length);
-    return {
-      // PNG, always: HEIC carries alpha in its own auxiliary item and a JPEG
-      // hand-off here would flatten it to black, which is the exact defect the
-      // decoder swap fixed.
-      blob: await canvasToBlob(canvas, "image/png", 1),
-      warnings: warning ? [warning] : [],
-    };
+    return { pixels, warnings: warning ? [warning] : [] };
   } finally {
     for (const image of images) image.free();
     // ⚠ FREEING THE CONTEXT IS NOT OPTIONAL, AND THE LIBRARY WILL NOT DO IT.
@@ -338,6 +329,34 @@ async function decodeHeic(file: File): Promise<DecodableSource> {
 }
 
 /**
+ * Decode the two formats the browser cannot, or null for everything else.
+ *
+ * The image worker takes these pixels as they are. Going through
+ * `toDecodableSource` instead means encoding a PNG only to decode it again.
+ */
+export async function decodeRaster(file: File): Promise<DecodedRaster | null> {
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (ext === "heic" || ext === "heif" || file.type === "image/heic" || file.type === "image/heif") {
+    return await decodeHeic(file);
+  }
+  if (ext === "tiff" || ext === "tif" || file.type === "image/tiff") {
+    return await decodeTiff(file);
+  }
+  return null;
+}
+
+/** Always PNG: a JPEG here would flatten a transparent HEIC onto black. */
+async function pixelsToPng(pixels: ImageData): Promise<Blob> {
+  const canvas = document.createElement("canvas");
+  canvas.width = pixels.width;
+  canvas.height = pixels.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas 2D context not available");
+  ctx.putImageData(pixels, 0, 0);
+  return await canvasToBlob(canvas, "image/png", 1);
+}
+
+/**
  * Return a blob the browser's <img> can decode, plus warnings about what the
  * pre-decode dropped. HEIC/HEIF and TIFF are pre-decoded to PNG; SVG is
  * re-wrapped with the right MIME; everything else is returned as-is (with an
@@ -347,15 +366,8 @@ async function decodeHeic(file: File): Promise<DecodableSource> {
 export async function toDecodableSource(file: File): Promise<DecodableSource> {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
 
-  // HEIC / HEIF
-  if (ext === "heic" || ext === "heif" || file.type === "image/heic" || file.type === "image/heif") {
-    return await decodeHeic(file);
-  }
-
-  // TIFF
-  if (ext === "tiff" || ext === "tif" || file.type === "image/tiff") {
-    return await decodeTiff(file);
-  }
+  const raster = await decodeRaster(file);
+  if (raster) return { blob: await pixelsToPng(raster.pixels), warnings: raster.warnings };
 
   // SVG — wrap in blob with correct MIME so <img> can decode it
   if (ext === "svg" || file.type === "image/svg+xml") {
@@ -412,21 +424,14 @@ export async function openTiff(arrayBuffer: ArrayBuffer): Promise<TiffDocument> 
   };
 }
 
-async function decodeTiff(file: File): Promise<DecodableSource> {
+async function decodeTiff(file: File): Promise<DecodedRaster> {
   const doc = await openTiff(await file.arrayBuffer());
-  const { rgba, width: w, height: h } = doc.page(0);
-
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas 2D context not available");
-  const imageData = ctx.createImageData(w, h);
-  imageData.data.set(rgba);
-  ctx.putImageData(imageData, 0, 0);
+  const { rgba, width, height } = doc.page(0);
+  const pixels = new ImageData(width, height);
+  pixels.data.set(rgba);
 
   const warning = tiffPageWarning(doc.pageCount);
-  return { blob: await canvasToBlob(canvas, "image/png", 1), warnings: warning ? [warning] : [] };
+  return { pixels, warnings: warning ? [warning] : [] };
 }
 
 /**

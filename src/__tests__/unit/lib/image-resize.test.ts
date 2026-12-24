@@ -181,14 +181,15 @@ describe("resizeImage", () => {
     expect(result.fileName).toBe("tiny-1x1.png");
   });
 
-  it("clamps dimensions to maximum of 8192", async () => {
+  it("fits an over-large size inside 8192 without changing its shape", async () => {
     const file = makeFile("huge.png");
     const opts: ImageResizeOptions = {
       mode: "custom", width: 10000, height: 20000, lockAspect: false, percentage: 100, quality: 0.9,
     };
     const result = await resizeImage(file, opts);
 
-    expect(result.fileName).toBe("huge-8192x8192.png");
+    expect(result.fileName).toBe("huge-4096x8192.png");
+    expect(result.warnings?.[0]).toContain("Scaled to 4096 × 8192");
   });
 
   it("percentage 200 doubles dimensions", async () => {

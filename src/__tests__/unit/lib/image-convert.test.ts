@@ -125,17 +125,29 @@ import { animatedWebpBytes, gifBytes } from "./image-byte-fixtures";
 
 // -- Canvas & Image mocking --
 
+/** jsdom has no ImageData. Records the sizes it was asked for. */
+const imageDataSizes: Array<[number, number]> = [];
+class FakeImageData {
+  data: Uint8ClampedArray;
+  constructor(
+    public width: number,
+    public height: number,
+  ) {
+    imageDataSizes.push([width, height]);
+    this.data = new Uint8ClampedArray(width * height * 4 || 0);
+  }
+}
+
 let mockCtx: Record<string, ReturnType<typeof vi.fn>>;
 let mockCanvas: Record<string, unknown>;
 
 function setupCanvasMock() {
+  imageDataSizes.length = 0;
+  vi.stubGlobal("ImageData", FakeImageData);
   mockCtx = {
     drawImage: vi.fn(),
     fillRect: vi.fn(),
     getImageData: vi.fn().mockReturnValue({ data: new Uint8Array(0) }),
-    createImageData: vi.fn().mockImplementation((w: number, h: number) => ({
-      data: new Uint8Array(w * h * 4),
-    })),
     putImageData: vi.fn(),
   };
   mockCanvas = {
@@ -288,7 +300,7 @@ describe("convertImage", () => {
     // and the RGBA copy overruns a zero-length buffer — the browser-side
     // symptom of reading the tags too early, surfaced here as a rejection.
     await expect(convertImage(file, opts)).rejects.toThrow();
-    expect(mockCtx.createImageData).toHaveBeenCalledWith(undefined, undefined);
+    expect(imageDataSizes).toEqual([[undefined, undefined]]);
   });
 
   it("sets RGBA data into imageData when converting TIFF", async () => {
@@ -300,8 +312,7 @@ describe("convertImage", () => {
     const opts: ImageConvertOptions = { targetFormat: "png", quality: 1 };
     await convertImage(file, opts);
 
-    // createImageData should have been called with TIFF dimensions
-    expect(mockCtx.createImageData).toHaveBeenCalledWith(100, 80);
+    expect(imageDataSizes).toEqual([[100, 80]]);
     // putImageData should have been called with imageData containing the RGBA bytes
     expect(mockCtx.putImageData).toHaveBeenCalled();
     const imageDataArg = mockCtx.putImageData.mock.calls[0][0] as { data: Uint8Array };
@@ -555,10 +566,10 @@ describe("convertImage — HEIC", () => {
       await (await freshConvertImage())(makeFile("burst.heic", "image/heic"), { targetFormat: "png", quality: 1 });
   
       // The decode canvas is sized from the PRIMARY handle (4x4), not from the
-      // 8x8 sitting at index 0. Asserted on createImageData because the mock
+      // 8x8 sitting at index 0. Asserted on the pixel buffer because the mock
       // canvas is shared with the later output draw, which resizes it.
-      expect(mockCtx.createImageData).toHaveBeenCalledWith(4, 4);
-      expect(mockCtx.createImageData).not.toHaveBeenCalledWith(8, 8);
+      expect(imageDataSizes[0]).toEqual([4, 4]);
+      expect(imageDataSizes).not.toContainEqual([8, 8]);
       expect(notPrimary.free).toHaveBeenCalled();
       expect(primary.free).toHaveBeenCalled();
     });

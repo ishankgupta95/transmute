@@ -135,9 +135,8 @@ test.describe("gif-to-mp4", () => {
   test("keeps every frame, in order, for exactly as long as the GIF showed it", async ({ page }) => {
     const { name, bytes, ffmpeg, offOrigin } = await toMp4(page, buildGif({ width: 192, height: 144 }));
     expect(name).toBe("animation.mp4");
-    expect(videoTrack(parseIsoBmff(bytes)).sampleSizes.length).toBe(DELAYS.length + 1);
+    expect(videoTrack(parseIsoBmff(bytes)).sampleSizes.length).toBe(DELAYS.length);
 
-    // One sample per frame, plus the last frame's second half (see `videoSamples`).
     // 15 ms inside BOTH ends of every frame: this pins each boundary, so a
     // resampled or averaged timing fails even though the total would be right.
     const times = starts(DELAYS).flatMap((s, i) => [(s + 15) / 1000, (s + DELAYS[i] - 15) / 1000]);
@@ -202,7 +201,7 @@ test.describe("gif-to-mp4", () => {
 
   test("three loops play the whole animation three times", async ({ page }) => {
     const { bytes } = await toMp4(page, buildGif({ width: 192, height: 144 }), { loops: 3 });
-    expect(videoTrack(parseIsoBmff(bytes)).sampleSizes.length).toBe((DELAYS.length + 1) * 3);
+    expect(videoTrack(parseIsoBmff(bytes)).sampleSizes.length).toBe(DELAYS.length * 3);
     const mids = starts(DELAYS).map((s, i) => (s + DELAYS[i] / 2) / 1000);
     const v = await videoFramesInPage(
       page,

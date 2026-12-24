@@ -197,11 +197,13 @@ async function prepareSource(
   warnings: string[];
 }> {
   if (needsMainThreadDecode(file)) {
-    const { toDecodableSource } = await import("@/lib/tools/image-convert");
-    const { blob, warnings } = await toDecodableSource(file);
+    const { decodeRaster } = await import("@/lib/tools/image-convert");
+    const raster = await decodeRaster(file);
     throwIfAborted(signal);
-    const bitmap = await createImageBitmap(blob);
-    return { source: { bitmap }, transfer: [bitmap], warnings };
+    if (raster) {
+      const bitmap = await createImageBitmap(raster.pixels);
+      return { source: { bitmap }, transfer: [bitmap], warnings: raster.warnings };
+    }
   }
   const bytes = await file.arrayBuffer();
   return { source: { bytes }, transfer: [bytes], warnings: [] };

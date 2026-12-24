@@ -29,14 +29,10 @@ const NOTE = vi.hoisted(
 // The registry note is applied by `size-claims.test.ts`; what this file checks
 // is that the UI READS it and hands it to the zone. `importOriginal` keeps the
 // rest of the module intact for anything else in the tree that needs it.
-vi.mock("@/data/tools", async (importOriginal) => {
-  const mod = await importOriginal<typeof import("@/data/tools")>();
+vi.mock("@/data/tool-limits", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/data/tool-limits")>();
   return {
-    ...mod,
-    getToolBySlug: (slug: string) =>
-      slug === "har-viewer"
-        ? { ...mod.getToolBySlug(slug), practicalLimitNote: NOTE }
-        : mod.getToolBySlug(slug),
+    toolLimits: { ...mod.toolLimits, "har-viewer": { practicalLimitNote: NOTE } },
   };
 });
 

@@ -1,24 +1,18 @@
 /**
- * Whether this browser can ENCODE video in the page: VideoEncoder,
- * AudioEncoder, VideoFrame and requestVideoFrameCallback all present.
- *
- * Encode-specific on purpose — video-to-gif only decodes (it needs rVFC
- * alone), so it must not be gated on this predicate or Firefox would lose a
- * tool that works there today.
+ * Whether this browser can decode and re-encode video in the page: the
+ * WebCodecs video and audio encoders, the video decoder and `VideoFrame`.
  *
  * A leaf with zero imports so worker entrypoints and the pre-flight UI can
- * share it. Every probe is typeof-guarded (including HTMLVideoElement, which
- * jsdom defines but SSR does not) so calling it anywhere is safe. Not
+ * share it. Every probe is typeof-guarded so calling it anywhere is safe. Not
  * memoised — the answer can't change mid-session, but tests stub these
  * globals per case.
  */
 export function isWebCodecsEncodeSupported(): boolean {
   return (
     typeof VideoEncoder !== "undefined" &&
+    typeof VideoDecoder !== "undefined" &&
     typeof AudioEncoder !== "undefined" &&
-    typeof VideoFrame !== "undefined" &&
-    typeof HTMLVideoElement !== "undefined" &&
-    "requestVideoFrameCallback" in HTMLVideoElement.prototype
+    typeof VideoFrame !== "undefined"
   );
 }
 
@@ -30,16 +24,29 @@ export function isWebCodecsEncodeSupported(): boolean {
 export const WEBCODECS_UNSUPPORTED_MESSAGE =
   "This browser can't encode video in the page — it doesn't support the WebCodecs API. Please use Chrome or Edge.";
 
+/** The missing-AAC-encoder sentence, shared by the engine and the pre-flight. */
+export const WEBCODECS_AAC_MESSAGE =
+  "This browser can't encode the audio track — its WebCodecs implementation doesn't support AAC. Please use Chrome or Edge.";
+
+/** Not a video, damaged, or a container the engine can't read. */
+export const UNREADABLE_VIDEO_MESSAGE =
+  "Couldn't read this video. The file may be damaged, or its format isn't supported here. MP4, MOV, WebM and MKV work.";
+
+/** Opened, but this browser has no decoder for the picture. */
+export const UNSUPPORTED_VIDEO_CODEC_MESSAGE =
+  "This browser can't decode the picture in this video. Try an MP4 with H.264 video.";
+
+/** The run worked, but the soundtrack could not be carried over. */
+export const UNDECODABLE_AUDIO_WARNING =
+  "The new video has no sound. This browser can't decode the soundtrack in your file, so only the picture was kept.";
+
 /**
  * The MP4 an H.264 encoder cannot write here, in one sentence.
  *
  * A WebCodecs encoder is supposed to hand the codec description back on the
- * metadata of its FIRST chunk. mp4-muxer keeps that as `track.info.decoderConfig`
- * and reaches straight into `.colorSpace`, so an encoder that omits it does not
- * produce a diagnosable failure — it produces the raw library exception
- * "null is not an object (evaluating 'track.info.decoderConfig.colorSpace')",
- * which is what Safari users were shown as their error message. WebKit encodes
- * the frames fine; it is the description it does not return.
+ * metadata of its FIRST chunk, and an MP4 cannot be written without it. An
+ * encoder that omits it (WebKit's, measured) used to surface as a raw library
+ * exception, which is what Safari users were shown as their error message.
  *
  * Exported so `CompressVideoUI` can print the SAME sentence from its
  * pre-flight probe — the page and the post-click error must never disagree,

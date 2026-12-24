@@ -16,7 +16,7 @@ import {
 import { CanvasFootnote, CanvasHeader, CanvasStage, StatStrip } from "@/components/tools/ToolCanvas";
 import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN, chipClass } from "@/components/workspace/shared";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import { useFileProcessor, type FileProcessorContext } from "@/hooks/useFileProcessor";
 import { usePdfPagePreview } from "@/hooks/usePdfPagePreview";
 import type { RedactPdfOptions, RedactPdfResult } from "@/lib/tools/pdf-redact";
@@ -59,7 +59,7 @@ type Gesture =
   | { kind: "move"; from: PagePoint; original: EditorBox }
   | { kind: "resize"; corner: BoxCorner; original: EditorBox };
 
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("redact-pdf")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["redact-pdf"].practicalLimitNote;
 
 const FIELD =
   "w-full rounded-md border border-border bg-bg-elevated px-2.5 py-2 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45";

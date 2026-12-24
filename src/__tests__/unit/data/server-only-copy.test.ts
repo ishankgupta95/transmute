@@ -203,11 +203,11 @@ describe("tool-copy.ts stays server-only", () => {
     expect(clientRoots.length, 'no "use client" modules found').toBeGreaterThan(20);
     expect(files, "tool-copy.ts is not in the walk").toContain(SERVER_ONLY);
     // The known client root that caused this split in the first place.
-    const palette = join(SRC, "components/layout/CommandPalette.tsx");
-    expect(clientRoots, "CommandPalette is no longer a client root").toContain(palette);
+    const palette = join(SRC, "components/layout/CommandPaletteDialog.tsx");
+    expect(clientRoots, "CommandPaletteDialog is no longer a client root").toContain(palette);
     expect(
       importsOf(palette),
-      "CommandPalette no longer imports the registry — re-check this test's premise",
+      "CommandPaletteDialog no longer imports the registry — re-check this test's premise",
     ).toContain(join(SRC, "data/tools.ts"));
   });
 
@@ -252,5 +252,56 @@ describe("tool-copy.ts covers the registry exactly", () => {
       .filter(([, c]) => c.aboutText.trim().length === 0)
       .map(([slug]) => slug);
     expect(empty, "tools with blank aboutText").toEqual([]);
+  });
+});
+
+describe("the tool registry stays out of the way of the tool", () => {
+  /** Files a module needs before it can run: everything but `import("…")`. */
+  function staticImports(file: string): string[] {
+    const source = readFileSync(file, "utf8")
+      .replace(/\bimport\s*\(\s*["'][^"']+["']\s*\)/g, "")
+      .replace(/(^|\n)\s*import\s+type\b[^;]*;/g, "$1");
+    return importSpecifiers(source)
+      .map((s) => resolveSpecifier(file, s))
+      .filter((s): s is string => s !== null);
+  }
+
+  function chainTo(root: string, target: string): string[] | null {
+    const seen = new Map<string, string[]>([[root, [root]]]);
+    const queue = [root];
+    while (queue.length > 0) {
+      const file = queue.shift()!;
+      if (file === target) return seen.get(file)!.map((f) => relative(REPO_ROOT, f));
+      for (const next of staticImports(file)) {
+        if (seen.has(next)) continue;
+        seen.set(next, [...seen.get(file)!, next]);
+        queue.push(next);
+      }
+    }
+    return null;
+  }
+
+  const REGISTRY = join(SRC, "data/tools.ts");
+
+  it("is not loaded up front by what every page mounts, or by a tool screen", () => {
+    /*
+      33 KB gzipped, fetched before the drop zone, to read one sentence. The
+      YAML converter is the exception: it looks its own page up by slug.
+    */
+    const screens = readdirSync(join(SRC, "components/tools"))
+      .filter((f) => f.endsWith("UI.tsx") && f !== "YamlJsonConverterUI.tsx")
+      .map((f) => join(SRC, "components/tools", f));
+    const everyPage = [
+      "components/layout/Navbar.tsx",
+      "components/layout/CommandPalette.tsx",
+      "components/pwa/ServiceWorkerRegistration.tsx",
+      "components/tools/RecentOutputs.tsx",
+    ].map((f) => join(SRC, f));
+    const chains = [...everyPage, ...screens].map((f) => chainTo(f, REGISTRY)).filter(Boolean);
+    expect(chains).toEqual([]);
+  });
+
+  it("would notice: the palette's dialog does reach it", () => {
+    expect(chainTo(join(SRC, "components/layout/CommandPaletteDialog.tsx"), REGISTRY)).not.toBeNull();
   });
 });

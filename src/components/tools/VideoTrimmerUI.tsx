@@ -32,7 +32,7 @@ import {
   WEBCODECS_UNSUPPORTED_MESSAGE,
 } from "@/lib/utils/webcodecs-support";
 import { StatusMessage } from "@/components/tools/StatusMessage";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import type { VideoTrimResult } from "@/lib/tools/video-trim";
 
 type CutMode = "fast" | "exact";
@@ -60,7 +60,7 @@ const FILMSTRIP_FRAMES = 16;
 */
 const STALL_MS = 20_000;
 
-const SIZE_CAP_MB = getToolBySlug("video-trimmer")?.maxSizeMB;
+const SIZE_CAP_MB = toolLimits["video-trimmer"].maxSizeMB;
 
 export function VideoTrimmerUI() {
   const [file, setFile] = useState<File | null>(null);
@@ -250,7 +250,7 @@ export function VideoTrimmerUI() {
         `A fast trim copies the video without re-encoding it, and a copy can only begin on a keyframe — ` +
         `the nearest one before your start is at ${formatTime(trim.actualStart)}, so the clip runs ` +
         `${formatTime(clipSeconds)}. Choose Exact frame to start at ${formatTime(trim.requestedStart)}: ` +
-        `it re-encodes to MP4, takes about as long as the clip plays, and re-compresses the picture.`
+        `it re-encodes to MP4, takes longer, and re-compresses the picture.`
       : null;
 
   // The filmstrip overlay works in percentages of the clip.
@@ -312,6 +312,9 @@ export function VideoTrimmerUI() {
         {status === "error" && (
           <ErrorMessage message={error} />
         )}
+        {result?.warnings?.map((warning) => (
+          <WarningMessage key={warning} message={warning} />
+        ))}
 
         {status === "done" && <WarningMessage message={snapNotice} />}
 
@@ -377,7 +380,7 @@ export function VideoTrimmerUI() {
           <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
             {cutMode === "fast"
               ? "Copies the video without re-encoding: near-instant and lossless, but it can only start on a keyframe, so it may begin a little before your start. If it does, you will be told where."
-              : "Re-encodes from exactly your start frame to an MP4. Slower — about as long as the clip plays — and the picture is compressed again. The whole soundtrack is decoded in this tab, so a very long video can run out of memory; use Fast for those."}
+              : "Re-encodes from exactly your start frame to an MP4. Slower, and the picture is compressed again. The finished MP4 is held in this tab, so use Fast for a selection of an hour or more."}
           </span>
         </ToolAsideSection>
 

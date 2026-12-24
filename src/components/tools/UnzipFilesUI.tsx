@@ -14,7 +14,7 @@ import {
 import { CanvasFootnote, CanvasHeader, StatStrip } from "@/components/tools/ToolCanvas";
 import { ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN, MONO_LABEL, SCROLL_CLASS } from "@/components/workspace/shared";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import { useCopied } from "@/hooks/useCopied";
 import { cn } from "@/lib/utils/cn";
 import { downloadFilesAsZip } from "@/lib/utils/download";
@@ -351,7 +351,7 @@ export function UnzipFilesUI() {
             onFiles={handleFiles}
             label="Drop a .zip archive to look inside it"
             acceptLabel="ZIP"
-            practicalLimitNote={getToolBySlug("unzip-files")?.practicalLimitNote}
+            practicalLimitNote={toolLimits["unzip-files"].practicalLimitNote}
           />
         ) : (
           <>

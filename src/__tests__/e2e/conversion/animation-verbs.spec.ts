@@ -224,3 +224,173 @@ test.describe("animation verbs", () => {
     }
   });
 });
+
+/*
+  TRANSPARENCY. Every verb rebuilds the palette, and the encoder only writes a
+  see-through pixel when it is told which colour index means "nothing here" —
+  otherwise the empty area comes back as solid black.
+
+  The source is chosen so the likely wrong fixes fail too:
+    - each block carries a BLACK bar, so "treat black as transparent" is caught;
+    - the middle frame is fully opaque, so a frame that is not cleared after
+      itself shows through the empty area of the next one.
+*/
+const TW = 32;
+const TH = 24;
+type Px = [number, number, number, number];
+const EMPTY: Px = [0, 0, 0, 0];
+
+function transparentSourcePixel(frame: number, x: number, y: number): Px {
+  if (frame === 1) return [250, 210, 40, 255];
+  const left = frame === 0 ? 4 : 20;
+  if (x < left || x >= left + 8 || y < 8 || y >= 16) return EMPTY;
+  if (y >= 12) return [0, 0, 0, 255];
+  return frame === 0 ? [220, 40, 40, 255] : [40, 90, 220, 255];
+}
+
+function transparentAnimation(): Buffer {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { GIFEncoder } = require("gifenc") as typeof import("gifenc");
+  const gif = GIFEncoder();
+  const palette: [number, number, number][] = [
+    [255, 0, 255], // the transparent slot; its colour must never be seen
+    [0, 0, 0],
+    [220, 40, 40],
+    [40, 90, 220],
+    [250, 210, 40],
+  ];
+  for (let f = 0; f < 3; f++) {
+    const index = new Uint8Array(TW * TH);
+    for (let i = 0; i < index.length; i++) {
+      const [r, g, b, a] = transparentSourcePixel(f, i % TW, Math.floor(i / TW));
+      index[i] = a === 0 ? 0 : palette.findIndex((c, k) => k > 0 && c[0] === r && c[1] === g && c[2] === b);
+    }
+    gif.writeFrame(index, TW, TH, {
+      palette,
+      delay: 100,
+      transparent: true,
+      transparentIndex: 0,
+      dispose: 2,
+    });
+  }
+  gif.finish();
+  return Buffer.from(gif.bytes());
+}
+
+/** Every pixel of every frame: see-through where the source was, and the source's colour where it was not. */
+async function expectTransparentFrames(
+  bytes: Buffer,
+  size: { width: number; height: number },
+  want: (frame: number, x: number, y: number) => Px,
+  label: string,
+): Promise<void> {
+  const out = await decodeGif(bytes);
+  expect({ width: out.width, height: out.height }, label).toEqual(size);
+  out.frames.forEach((frame, f) => {
+    const wrong: string[] = [];
+    for (let y = 0; y < size.height; y++) {
+      for (let x = 0; x < size.width; x++) {
+        const p = (y * size.width + x) * 4;
+        const got = [...frame.rgba.subarray(p, p + 4)];
+        const exp = want(f, x, y);
+        const same =
+          exp[3] === 0 ? got[3] === 0 : got[3] === 255 && exp.every((v, c) => Math.abs(v - got[c]) <= 8);
+        if (!same) wrong.push(`(${x},${y}) got ${got} want ${exp}`);
+      }
+    }
+    expect(wrong.slice(0, 3), `${label} frame ${f}: ${wrong.length} wrong pixels`).toEqual([]);
+  });
+}
+
+test.describe("animation verbs keep see-through areas", () => {
+  test.setTimeout(60_000);
+
+  const load = async (page: Page, route: string) => {
+    await page.goto(route);
+    const input = surfaceOf(page).locator('input[type="file"]').first();
+    await input.waitFor({ state: "attached" });
+    await input.setInputFiles({
+      name: "sticker.gif",
+      mimeType: "image/gif",
+      buffer: transparentAnimation(),
+    });
+  };
+  const save = async (page: Page) => {
+    const dl = downloadAffordance(page);
+    await expect(dl).toBeVisible({ timeout: 30_000 });
+    return (await captureDownload(page, dl)).bytes;
+  };
+
+  test("reversing", async ({ page }) => {
+    await load(page, "/reverse-gif");
+    await expectTransparentFrames(
+      await save(page),
+      { width: TW, height: TH },
+      (f, x, y) => transparentSourcePixel(2 - f, x, y),
+      "reversed",
+    );
+  });
+
+  test("re-timing", async ({ page }) => {
+    await load(page, "/gif-speed-changer");
+    await surfaceOf(page).getByRole("button", { name: /^Change speed$/i }).first().click();
+    await expectTransparentFrames(
+      await save(page),
+      { width: TW, height: TH },
+      transparentSourcePixel,
+      "re-timed",
+    );
+  });
+
+  test("resizing to half", async ({ page }) => {
+    await load(page, "/resize-gif");
+    await surfaceOf(page).getByRole("button", { name: /^Resize GIF$/ }).first().click();
+    // Smoothing blends a pixel either side of an edge, so compare away from edges.
+    const out = await decodeGif(await save(page));
+    expect({ width: out.width, height: out.height }).toEqual({ width: TW / 2, height: TH / 2 });
+    const at = (f: number, x: number, y: number) => {
+      const p = (y * out.width + x) * 4;
+      return [...out.frames[f].rgba.subarray(p, p + 4)];
+    };
+    for (const [f, blockX] of [[0, 4], [2, 12]] as const) {
+      expect(at(f, 0, 0)[3], `frame ${f}: corner must be see-through`).toBe(0);
+      expect(at(f, f === 0 ? 14 : 1, 6)[3], `frame ${f}: far side must be see-through`).toBe(0);
+      expect(at(f, blockX, 4)[3], `frame ${f}: the block must be solid`).toBe(255);
+      expect(at(f, blockX, 7), `frame ${f}: the black bar must stay black`).toEqual([0, 0, 0, 255]);
+    }
+    expect(at(1, 0, 0)[3], "the opaque frame must stay opaque").toBe(255);
+  });
+
+  test("building from pictures of different shapes", async ({ page }) => {
+    await page.goto("/gif-maker");
+    const input = surfaceOf(page).locator('input[type="file"]').first();
+    await input.waitFor({ state: "attached" });
+    // A wide red picture, then a tall blue one: each leaves room the other fills.
+    const paint = (w: number, h: number, colour: string) =>
+      page.evaluate(
+        ([w, h, colour]) => {
+          const c = document.createElement("canvas");
+          c.width = w as number;
+          c.height = h as number;
+          const ctx = c.getContext("2d")!;
+          ctx.fillStyle = colour as string;
+          ctx.fillRect(0, 0, c.width, c.height);
+          return c.toDataURL("image/png").split(",")[1];
+        },
+        [w, h, colour] as const,
+      );
+    await input.setInputFiles([
+      { name: "1.png", mimeType: "image/png", buffer: Buffer.from(await paint(40, 20, "rgb(220,40,40)"), "base64") },
+      { name: "2.png", mimeType: "image/png", buffer: Buffer.from(await paint(20, 40, "rgb(40,90,220)"), "base64") },
+    ]);
+    await expectTransparentFrames(
+      await save(page),
+      { width: 40, height: 40 },
+      (f, x, y) =>
+        f === 0
+          ? y >= 10 && y < 30 ? [220, 40, 40, 255] : EMPTY
+          : x >= 10 && x < 30 ? [40, 90, 220, 255] : EMPTY,
+      "made",
+    );
+  });
+});

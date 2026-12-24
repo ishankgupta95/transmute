@@ -425,7 +425,7 @@ export function PdfEditorUI() {
 
   useEffect(
     () => () => {
-      void docCacheRef.current?.doc.destroy();
+      void docCacheRef.current?.doc.loadingTask.destroy();
       docCacheRef.current = null;
     },
     [],
@@ -525,11 +525,11 @@ export function PdfEditorUI() {
         if (!entry || entry.key !== file) {
           const opened = await loadPdfjsDocument(await file.arrayBuffer());
           if (cancelled) {
-            await opened.destroy();
+            await opened.loadingTask.destroy();
             return;
           }
           if (docCacheRef.current && docCacheRef.current.key !== file) {
-            void docCacheRef.current.doc.destroy();
+            void docCacheRef.current.doc.loadingTask.destroy();
           }
           entry = { key: file, doc: opened };
           docCacheRef.current = entry;

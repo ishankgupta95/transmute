@@ -240,13 +240,13 @@ export function AddImageToPdfUI() {
         setError(err instanceof Error ? err.message : "Failed to render this page");
         setStatus("error");
       } finally {
-        await doc?.destroy();
+        await doc?.loadingTask.destroy();
         doc = null;
       }
     })();
     return () => {
       cancelled = true;
-      void doc?.destroy();
+      void doc?.loadingTask.destroy();
     };
   }, [file, previewPage]);
 

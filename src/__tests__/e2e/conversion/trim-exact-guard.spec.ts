@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { SAMPLES, uploadFixture } from "./support";
 
 /*
-  The trimmer's "Exact frame" re-encodes through WebCodecs + mp4-muxer, so it
+  The trimmer's "Exact frame" re-encodes through WebCodecs into an MP4, so it
   is only offered where the same pre-flight compress-video uses says the
   pipeline can write an MP4. That it FINISHES and starts on the picked frame is
   pinned in video.spec.ts ("video-trimmer's exact cut starts on the frame that
@@ -10,7 +10,7 @@ import { SAMPLES, uploadFixture } from "./support";
   choice is withdrawn and the reason is on the page BEFORE anything is clicked.
 
   The refusal is forced here with an encoder that returns its chunks without a
-  decoderConfig — the shape that makes mp4-muxer crash, measured in Safari.
+  decoderConfig — the shape no MP4 can be written from, measured in Safari.
   (Chromium-only suite since 2026-11-11; the guard is browser-independent.)
 */
 

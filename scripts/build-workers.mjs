@@ -40,7 +40,7 @@ import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/** The seven pool-worker entry points, in the order they were added. */
+/** The eight pool-worker entry points, in the order they were added. */
 export const WORKER_ENTRY_POINTS = [
   "src/lib/workers/image.worker.ts",
   "src/lib/workers/audio-encode.worker.ts",
@@ -49,6 +49,7 @@ export const WORKER_ENTRY_POINTS = [
   "src/lib/workers/qpdf.worker.ts",
   "src/lib/workers/regex.worker.ts",
   "src/lib/workers/hash.worker.ts",
+  "src/lib/workers/video.worker.ts",
 ].map((p) => path.join(root, p));
 
 /** Gitignored; written by this script and by nothing else in `copy:wasm`. */
@@ -137,7 +138,7 @@ export async function cleanWorkersOutdir(outdir = WORKERS_OUTDIR) {
   return { removed, bytes };
 }
 
-/** Clean, then bundle the seven pool workers as ES modules. */
+/** Clean, then bundle the eight pool workers as ES modules. */
 export async function buildPoolWorkers({
   entryPoints = WORKER_ENTRY_POINTS,
   outdir = WORKERS_OUTDIR,
@@ -174,7 +175,7 @@ export async function buildPoolWorkers({
  * needs a `Service-Worker-Allowed` response header, and GitHub Pages sends no
  * custom headers (the same constraint that rules out `headers()` under
  * `output: "export"`). Shipping it at `/sw.js` is the only way it can claim
- * scope `/`. That is why this is a second esbuild call rather than an eighth
+ * scope `/`. That is why this is a second esbuild call rather than a ninth
  * entry point: one call has one `outdir`, and moving the pool workers to the
  * origin root would break the `/workers/…` URLs their clients hardcode.
  *

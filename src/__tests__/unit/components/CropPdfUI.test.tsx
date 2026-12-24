@@ -132,7 +132,7 @@ beforeEach(() => {
   loadPdfjsDocument.mockResolvedValue({
     numPages: 5,
     getPage: vi.fn().mockResolvedValue({ getViewport: () => ({ ...A4 }) }),
-    destroy: vi.fn().mockResolvedValue(undefined),
+    loadingTask: { destroy: vi.fn().mockResolvedValue(undefined) },
   });
   renderPageFromDoc.mockResolvedValue({
     width: 1000,

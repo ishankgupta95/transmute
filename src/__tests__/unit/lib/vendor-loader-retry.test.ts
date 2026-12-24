@@ -90,6 +90,18 @@ vi.mock("/vendor/libmp3lame.js?retry=1", () => libmp3lameModule());
 const heic = vi.hoisted(() => ({ failNext: true, requested: [] as string[] }));
 
 function installHeicScriptLoader(): void {
+  vi.stubGlobal(
+    "ImageData",
+    class {
+      data: Uint8ClampedArray;
+      constructor(
+        public width: number,
+        public height: number,
+      ) {
+        this.data = new Uint8ClampedArray(width * height * 4);
+      }
+    },
+  );
   const createElement = document.createElement.bind(document);
   // jsdom has no 2D context, and unlike the decoder it replaced this loader's
   // success path draws the decoded pixels to a canvas before handing back a
@@ -98,7 +110,6 @@ function installHeicScriptLoader(): void {
     width: 0,
     height: 0,
     getContext: () => ({
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }),
       putImageData: vi.fn(),
       drawImage: vi.fn(),
       fillRect: vi.fn(),

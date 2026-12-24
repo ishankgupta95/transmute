@@ -37,7 +37,7 @@ import type { PngOptimiseOptions } from "@/lib/workers/image-protocol";
   through the worker bundle and never through this page's chunk.
 */
 import type { PNG_MEGAPIXEL_LIMIT, PNG_RASTER_BYTE_LIMIT } from "@/lib/tools/png-optimise";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import { useIsClient } from "@/hooks/useIsClient";
 import { useImageDimensions } from "@/hooks/useImageDimensions";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
@@ -47,12 +47,12 @@ import { CANVAS_COLUMN } from "@/components/workspace/shared";
 
 /*
   Read from the registry rather than retyped: size-claims.test.ts scans this
-  file for `getToolBySlug("…")?.practicalLimitNote` and asserts the registry
+  file for `toolLimits["…"].practicalLimitNote` and asserts the registry
   carries a sentence for the slug it finds. This tool reads the whole PNG into
   one ArrayBuffer and hands it to a worker, so the drop zone must say
   MEMORY-BOUND rather than the default absolute "NO SIZE CAP".
 */
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("compress-png")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["compress-png"].practicalLimitNote;
 
 /*
   Levels 1–4 only, and that is a measurement, not a preference.

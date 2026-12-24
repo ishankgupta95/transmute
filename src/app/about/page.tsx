@@ -80,7 +80,7 @@ export default function AboutPage() {
             is to name it. {UNCAPPED_COUNT} of the {FILE_TOOLS.length} tools that take a
             file take one of any size. {ENFORCED_CAPS.length} enforce a {CAP_GB} GB cap
             and print it on the drop zone before you pick anything, and{" "}
-            {MEMORY_BOUND_COUNT} more hold the whole file in memory to do their work and
+            {MEMORY_BOUND_COUNT} more hold a whole file in memory to do their work and
             say so on the page rather than promise otherwise.
           </p>
         </section>

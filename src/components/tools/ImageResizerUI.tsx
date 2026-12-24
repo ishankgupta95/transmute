@@ -14,6 +14,7 @@ import {
 // Worker-pool path: resize runs off the main thread (Phase 3); falls back to
 // the lib/tools implementation where workers can't do canvas.
 import { resizeImage } from "@/lib/workers/image-client";
+import { MAX_CANVAS_DIMENSION, planResize } from "@/lib/tools/image-edit-core";
 import type { ProcessedResult } from "@/hooks/useFileProcessor";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { formatFileSize } from "@/lib/utils/file-helpers";
@@ -150,10 +151,12 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
     );
   }
 
-  const outDims =
-    mode === "percentage" && naturalSize
-      ? `${Math.round((naturalSize.w * percentage) / 100)} × ${Math.round((naturalSize.h * percentage) / 100)}`
-      : `${width} × ${height}`;
+  // The engine's own plan, so the readout never promises a size the file won't have.
+  const plan =
+    mode === "percentage" && !naturalSize
+      ? null
+      : planResize(naturalSize?.w ?? 0, naturalSize?.h ?? 0, { mode, width, height, percentage });
+  const outDims = plan ? `${plan.width} × ${plan.height}` : "—";
 
   // Mirrors `resizeOutputFormat` in the worker (and `outputFormat` in
   // lib/tools/image-resize.ts): this tool has no target-format control, so the
@@ -301,7 +304,7 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
                   <input
                     type="number"
                     min={1}
-                    max={8192}
+                    max={MAX_CANVAS_DIMENSION}
                     value={width}
                     onChange={(e) => handleWidthChange(Number(e.target.value))}
                     className="w-full rounded-md border border-border bg-bg-elevated px-2.5 py-2 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -336,7 +339,7 @@ export function ImageResizerUI({ acceptFormats }: ImageResizerUIProps) {
                   <input
                     type="number"
                     min={1}
-                    max={8192}
+                    max={MAX_CANVAS_DIMENSION}
                     value={height}
                     onChange={(e) => handleHeightChange(Number(e.target.value))}
                     className="w-full rounded-md border border-border bg-bg-elevated px-2.5 py-2 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"

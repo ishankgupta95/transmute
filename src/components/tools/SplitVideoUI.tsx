@@ -25,7 +25,7 @@ import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { CANVAS_COLUMN, STAGE_GROW, STAGE_MEDIA } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import type { MediaProbe } from "@/lib/tools/video-probe";
 import {
   MAX_SEGMENTS,
@@ -63,8 +63,8 @@ import {
   number. The fallbacks are only for the window in which this component exists
   and its registry row does not; `getToolBySlug` returns undefined then.
 */
-const TOOL = getToolBySlug("split-video");
-const ACCEPT = TOOL?.acceptFormats ?? ".mp4,.webm,.mov,.avi,.mkv";
+const TOOL = toolLimits["split-video"];
+const ACCEPT = TOOL.acceptFormats;
 
 const SIZE_CAP_REASON =
   "Each part is copied out of the source at full quality, so the tab has to hold the video and its parts at once.";
@@ -296,7 +296,7 @@ export function SplitVideoUI() {
     return (
       <DropZone
         accept={ACCEPT}
-        sizeCapMB={TOOL?.maxSizeMB}
+        sizeCapMB={TOOL.maxSizeMB}
         sizeCapReason={SIZE_CAP_REASON}
         onFiles={handleFiles}
       />

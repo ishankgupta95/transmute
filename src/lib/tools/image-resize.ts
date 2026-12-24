@@ -2,6 +2,7 @@ import Pica from "pica";
 import { writtenFormat } from "./image-convert";
 import type { ProcessedResult } from "@/hooks/useFileProcessor";
 import { loadImage } from "./canvas-utils";
+import { canvasCeilingWarning, planResize } from "./image-edit-core";
 import { fileFirstFrameWarning } from "./image-frames";
 
 export interface ResizePreset {
@@ -41,21 +42,11 @@ export async function resizeImage(
   const srcW = img.naturalWidth;
   const srcH = img.naturalHeight;
 
-  let outW: number;
-  let outH: number;
-
-  if (options.mode === "percentage") {
-    const scale = options.percentage / 100;
-    outW = Math.round(srcW * scale);
-    outH = Math.round(srcH * scale);
-  } else {
-    outW = options.width;
-    outH = options.height;
-  }
-
-  // Clamp to reasonable bounds
-  outW = Math.max(1, Math.min(outW, 8192));
-  outH = Math.max(1, Math.min(outH, 8192));
+  const { width: outW, height: outH, scaled } = planResize(srcW, srcH, options);
+  const warnings = [
+    ...(frameWarning ? [frameWarning] : []),
+    ...(scaled ? [canvasCeilingWarning(outW, outH)] : []),
+  ];
 
   // Source canvas
   const srcCanvas = document.createElement("canvas");
@@ -94,7 +85,7 @@ export async function resizeImage(
     fileName: `${baseName}-${outW}x${outH}.${ext}`,
     originalSize: file.size,
     newSize: blob.size,
-    ...(frameWarning ? { warnings: [frameWarning] } : {}),
+    ...(warnings.length > 0 ? { warnings } : {}),
   };
 }
 

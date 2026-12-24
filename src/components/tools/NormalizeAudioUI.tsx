@@ -32,7 +32,7 @@ import {
 import { computeWaveform } from "@/lib/tools/media-preview";
 import { CANVAS_COLUMN, STAGE_GROW } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 /*
   Types and the bitrate default come from the LEAF (`audio-format.ts`), not
   from the engine — the same rule `AudioConverterUI` follows and for the same
@@ -104,7 +104,7 @@ const FORMAT_NOTE: Record<AudioOutputFormat, string> = {
   flac: "FLAC compresses the normalised samples without discarding any of them, at roughly half the size of WAV.",
 };
 
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("normalize-audio")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["normalize-audio"].practicalLimitNote;
 
 export function NormalizeAudioUI() {
   const [file, setFile] = useState<File | null>(null);

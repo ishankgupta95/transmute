@@ -746,8 +746,8 @@ export function displayRotationClockwise(matrix: number[]): number {
  * comparison of two empty arrays is a gate that cannot fail.
  *
  * What it does NOT compare, and why: the `mdat` payload itself. Measured — the
- * source's `mdat` md5 differs from every FFmpeg remux of it, because mp4-muxer
- * and FFmpeg interleave the video and audio samples differently. The bytes are
+ * source's `mdat` md5 differs from every FFmpeg remux of it, because the
+ * fixture's writer (mp4-muxer) and FFmpeg interleave the video and audio samples differently. The bytes are
  * all present and unaltered, just ordered differently, so the sample-size table
  * is the honest invariant and the payload md5 is not.
  */

@@ -149,7 +149,7 @@ beforeEach(() => {
   loadPdfjsDocument.mockResolvedValue({
     numPages: 3,
     getPage: vi.fn().mockResolvedValue({ getViewport: () => ({ ...PAGE }) }),
-    destroy: vi.fn().mockResolvedValue(undefined),
+    loadingTask: { destroy: vi.fn().mockResolvedValue(undefined) },
   });
   renderPageFromDoc.mockResolvedValue({
     width: CANVAS.width,

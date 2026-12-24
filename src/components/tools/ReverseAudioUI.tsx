@@ -32,7 +32,7 @@ import {
 import { computeWaveform } from "@/lib/tools/media-preview";
 import { CANVAS_COLUMN, STAGE_GROW } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 // Leaf types only; the engine stays behind the dynamic import in `processFn`.
 import { DEFAULT_MP3_BITRATE, type AudioOutputFormat } from "@/lib/tools/audio-format";
 
@@ -56,7 +56,7 @@ const FORMAT_NOTE: Record<AudioOutputFormat, string> = {
   flac: "FLAC compresses the reversed samples without discarding any of them, at roughly half the size of WAV. This is the choice that costs nothing beyond the decode itself.",
 };
 
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("reverse-audio")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["reverse-audio"].practicalLimitNote;
 
 export function ReverseAudioUI() {
   const [file, setFile] = useState<File | null>(null);

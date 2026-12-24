@@ -323,14 +323,14 @@ export function WatermarkPdfUI() {
         setError(err instanceof Error ? err.message : "Could not render the first page.");
         setStatus("error");
       } finally {
-        await doc?.destroy();
+        await doc?.loadingTask.destroy();
         doc = null;
       }
     })();
     return () => {
       cancelled = true;
       previewLoadedRef.current = false;
-      void doc?.destroy();
+      void doc?.loadingTask.destroy();
     };
   }, [file]);
 

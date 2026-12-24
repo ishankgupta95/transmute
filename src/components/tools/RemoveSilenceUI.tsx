@@ -33,7 +33,7 @@ import {
 import { computeWaveform } from "@/lib/tools/media-preview";
 import { CANVAS_COLUMN, STAGE_GROW } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 // Leaf types only; the engine stays behind the dynamic import in `processFn`.
 import { DEFAULT_MP3_BITRATE, type AudioOutputFormat } from "@/lib/tools/audio-format";
 import type { RemoveSilenceResult } from "@/lib/tools/audio-effects";
@@ -62,7 +62,7 @@ const MODE_NOTE: Record<SilenceMode, string> = {
   all: "Removes every quiet stretch longer than the minimum gap, wherever it falls. This shortens the file and changes its rhythm: pauses between sentences close up, which is what you want for a rough cut and not what you want for music.",
 };
 
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("remove-silence")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["remove-silence"].practicalLimitNote;
 
 export function RemoveSilenceUI() {
   const [file, setFile] = useState<File | null>(null);

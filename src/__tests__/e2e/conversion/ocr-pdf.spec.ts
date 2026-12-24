@@ -87,14 +87,13 @@ async function pdfText(bytes: Buffer): Promise<string> {
     data: new Uint8Array(bytes),
     // No worker and no canvas in this process; text extraction needs neither.
     useWorkerFetch: false,
-    isEvalSupported: false,
   }).promise;
   let out = "";
   for (let i = 1; i <= doc.numPages; i += 1) {
     const content = await (await doc.getPage(i)).getTextContent();
     out += content.items.map((item) => ("str" in item ? item.str : "")).join(" ") + "\n";
   }
-  await doc.destroy();
+  await doc.loadingTask.destroy();
   return out.replace(/\s+/g, " ").trim();
 }
 

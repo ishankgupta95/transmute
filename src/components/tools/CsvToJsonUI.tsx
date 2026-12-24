@@ -2,11 +2,19 @@
 
 import { useCallback, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
+import { WarningMessage } from "@/components/tools/WarningMessage";
+import {
+  csvToJson,
+  DELIMITER_NAMES,
+  type CsvDelimiter,
+  type CsvJsonResult,
+} from "@/lib/tools/csv-to-json";
 import { triggerDownload } from "@/lib/utils/download";
 import {
   ToolActions,
   ToolAside,
   ToolAsideSection,
+  ToolChoice,
   ToolOutput,
   ToolResetLink,
 } from "@/components/tools/ToolAside";
@@ -31,91 +39,34 @@ import { cn } from "@/lib/utils/cn";
 const PANE_FOCUS =
   "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
-/**
- * Single-pass CSV parser. Tracks quote state across the whole string so quoted
- * fields containing commas or newlines parse correctly, and normalizes CRLF /
- * CR / LF line endings (Excel/Windows exports use \r\n).
- */
-function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cur = "";
-  let inQuotes = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (inQuotes) {
-      if (ch === '"' && text[i + 1] === '"') {
-        cur += '"';
-        i++;
-      } else if (ch === '"') {
-        inQuotes = false;
-      } else {
-        cur += ch;
-      }
-    } else if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === ",") {
-      row.push(cur);
-      cur = "";
-    } else if (ch === "\n" || ch === "\r") {
-      if (ch === "\r" && text[i + 1] === "\n") i++; // CRLF
-      row.push(cur);
-      cur = "";
-      rows.push(row);
-      row = [];
-    } else {
-      cur += ch;
-    }
-  }
-  if (cur !== "" || row.length > 0) {
-    row.push(cur);
-    rows.push(row);
-  }
-  return rows;
-}
+type Separator = CsvDelimiter | "auto";
 
-/** The rail's OUTPUT readout wants the shape, so the conversion reports it. */
-interface JsonResult {
-  json: string;
-  rows: number;
-  cols: number;
-}
-
-function csvToJson(csv: string): JsonResult {
-  const rows = parseCsv(csv).filter((r) => r.some((c) => c !== ""));
-  if (rows.length < 2) throw new Error("CSV must have a header row and at least one data row");
-
-  const headers = rows[0];
-  const data = rows.slice(1).map((values) => {
-    const obj: Record<string, string> = {};
-    headers.forEach((h, j) => {
-      obj[h] = values[j] ?? "";
-    });
-    return obj;
-  });
-  return { json: JSON.stringify(data, null, 2), rows: data.length, cols: headers.length };
-}
+const SEPARATOR_OPTIONS: { value: Separator; label: string }[] = [
+  { value: "auto", label: "Auto" },
+  ...(Object.entries(DELIMITER_NAMES) as [CsvDelimiter, string][]).map(([value, label]) => ({
+    value,
+    label,
+  })),
+];
 
 export function CsvToJsonUI() {
   const [input, setInput] = useState("");
-  const [output, setOutput] = useState("");
-  const [shape, setShape] = useState<{ rows: number; cols: number } | null>(null);
+  const [separator, setSeparator] = useState<Separator>("auto");
+  const [result, setResult] = useState<CsvJsonResult | null>(null);
+  const output = result?.json ?? "";
   const [error, setError] = useState("");
   const { copied, copy } = useCopied();
 
   const handleConvert = useCallback(() => {
     setError("");
-    setOutput("");
-    setShape(null);
+    setResult(null);
     if (!input.trim()) return;
     try {
-      const result = csvToJson(input);
-      setOutput(result.json);
-      setShape({ rows: result.rows, cols: result.cols });
+      setResult(csvToJson(input, separator));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Invalid CSV");
     }
-  }, [input]);
+  }, [input, separator]);
 
   const handleCopy = useCallback(() => {
     void copy(output);
@@ -177,6 +128,9 @@ export function CsvToJsonUI() {
         {error && (
           <ErrorMessage message={error} />
         )}
+        {(result?.notes ?? []).map((note) => (
+          <WarningMessage key={note} message={note} />
+        ))}
       </div>
 
       {/* ── Controls: the doc's right-hand rail / bottom sheet ── */}
@@ -192,11 +146,26 @@ export function CsvToJsonUI() {
           </>
         }
       >
+        <ToolAsideSection label="SEPARATOR">
+          <ToolChoice
+            label="Separator"
+            value={separator}
+            onChange={(v: Separator) => {
+              setSeparator(v);
+              // The JSON on screen was split the other way.
+              setResult(null);
+              setError("");
+            }}
+            options={SEPARATOR_OPTIONS}
+          />
+        </ToolAsideSection>
+
         <ToolAsideSection label="OUTPUT">
           <ToolOutput
             rows={[
-              ["Rows", shape ? String(shape.rows) : "—"],
-              ["Columns", shape ? String(shape.cols) : "—"],
+              ["Rows", result ? String(result.rows) : "—"],
+              ["Columns", result ? String(result.cols) : "—"],
+              ["Separator", result ? DELIMITER_NAMES[result.delimiter] : "—"],
             ]}
           />
           <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">

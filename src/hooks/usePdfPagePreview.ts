@@ -39,7 +39,7 @@ export function usePdfPagePreview(
     return () => {
       const open = openRef.current;
       openRef.current = null;
-      open?.doc.then((doc) => doc.destroy()).catch(() => {});
+      open?.doc.then((doc) => doc.loadingTask.destroy()).catch(() => {});
     };
   }, [source]);
 

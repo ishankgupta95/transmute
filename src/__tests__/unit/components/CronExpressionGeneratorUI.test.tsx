@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { CronExpressionGeneratorUI } from "@/components/tools/CronExpressionGeneratorUI";
 
 Object.assign(navigator, {
@@ -212,6 +212,54 @@ describe("CronExpressionGeneratorUI", () => {
       const input = screen.getByPlaceholderText("0 9 * * 1");
       fireEvent.change(input, { target: { value: "0 9 15 * 1" } });
       expect(screen.getByText(/on day 15 of the month or on Mon/)).toBeInTheDocument();
+    });
+  });
+
+  describe("schedules the page used to get wrong", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 24, 10, 30) });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function type(expression: string) {
+      render(<CronExpressionGeneratorUI />);
+      fireEvent.change(screen.getByLabelText("Cron expression"), { target: { value: expression } });
+    }
+    const runs = () =>
+      Array.from(screen.getByLabelText("Next 5 run times").querySelectorAll("span")).map((el) => {
+        const d = new Date(el.textContent!);
+        return [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes()];
+      });
+
+    it("lists five years of a yearly job", () => {
+      type("0 0 1 1 *");
+      expect(runs()).toEqual([2027, 2028, 2029, 2030, 2031].map((y) => [y, 1, 1, 0, 0]));
+    });
+
+    it("finds 29 February", () => {
+      type("30 6 29 2 *");
+      expect(runs()).toEqual([2028, 2032, 2036, 2040, 2044].map((y) => [y, 2, 29, 6, 30]));
+    });
+
+    it("understands day and month names", () => {
+      type("0 9 * JAN MON-FRI");
+      expect(runs()).toEqual([1, 4, 5, 6, 7].map((d) => [2027, 1, d, 9, 0]));
+      expect(screen.getByText("At 09:00 in Jan on Mon through Fri")).toBeInTheDocument();
+    });
+
+    it("rejects values outside their field, and names the field", () => {
+      type("99 99 * * *");
+      expect(screen.queryByLabelText("Next 5 run times")).not.toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(/Minute.*99.*0.*59/);
+      expect(screen.getByText("Copy").closest("button")).toBeDisabled();
+    });
+
+    it("says when a date never comes", () => {
+      type("0 0 31 2 *");
+      expect(screen.queryByLabelText("Next 5 run times")).not.toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(/never runs/i);
     });
   });
 });

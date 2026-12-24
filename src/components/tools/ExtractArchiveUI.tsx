@@ -13,7 +13,7 @@ import {
 } from "@/components/tools/ToolAside";
 import { CanvasFootnote, CanvasHeader, StatStrip } from "@/components/tools/ToolCanvas";
 import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import { CANVAS_COLUMN, MONO_LABEL, SCROLL_CLASS } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
 import { downloadFilesAsZip } from "@/lib/utils/download";
@@ -39,7 +39,7 @@ import {
   CAP" — read off the registry rather than retyped, so the spec row on the
   page and the line under the zone cannot drift apart.
 */
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("extract-archive")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["extract-archive"].practicalLimitNote;
 
 /** Same field box the subtitle converter and the cron builder use. */
 const FIELD_CLASS =

@@ -79,7 +79,7 @@ function resultOf(bytes: number, sizeTarget?: VideoSizeTargetOutcome) {
  * is the shape `isWebCodecsEncodeSupported` was happy with and WebKit and
  * Gecko both satisfy. This one answers the questions the probe actually asks:
  * whether AAC is encodable, and whether a video chunk comes back carrying the
- * codec description mp4-muxer needs.
+ * codec description an MP4 needs.
  */
 function stubBrowser(opts: {
   aac?: boolean | "throws";
@@ -122,20 +122,14 @@ function stubBrowser(opts: {
   vi.stubGlobal("VideoFrame", function FakeVideoFrame() {
     return { close() {} };
   });
-  Object.defineProperty(HTMLVideoElement.prototype, "requestVideoFrameCallback", {
-    value() {},
-    configurable: true,
-  });
+  vi.stubGlobal("VideoDecoder", function VideoDecoder() {});
 }
 
 function stubWebCodecs() {
   vi.stubGlobal("VideoEncoder", function VideoEncoder() {});
   vi.stubGlobal("AudioEncoder", function AudioEncoder() {});
   vi.stubGlobal("VideoFrame", function VideoFrame() {});
-  Object.defineProperty(HTMLVideoElement.prototype, "requestVideoFrameCallback", {
-    value() {},
-    configurable: true,
-  });
+  vi.stubGlobal("VideoDecoder", function VideoDecoder() {});
 }
 
 beforeEach(() => {
@@ -150,8 +144,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  delete (HTMLVideoElement.prototype as { requestVideoFrameCallback?: unknown })
-    .requestVideoFrameCallback;
 });
 
 function loadFile(props: Parameters<typeof CompressVideoUI>[0] = {}) {
@@ -455,10 +447,10 @@ describe("sourceCappedText", () => {
 describe("the WebCodecs pre-flight — asked of the codecs, before anything starts", () => {
   /*
     F20. `isWebCodecsEncodeSupported` only asks whether VideoEncoder,
-    AudioEncoder, VideoFrame and requestVideoFrameCallback EXIST, and modern
+    VideoDecoder, AudioEncoder and VideoFrame EXIST, and modern
     WebKit and Gecko define all four. So no banner rendered, Compress stayed
     enabled, and Safari's failure arrived from inside the encode as
-    mp4-muxer's own "null is not an object (evaluating
+    the old MP4 writer's own "null is not an object (evaluating
     'track.info.decoderConfig.colorSpace')" — while the page's aboutText and
     FAQ both promise "Safari and Firefox are checked before anything starts".
   */

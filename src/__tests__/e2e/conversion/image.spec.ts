@@ -32,6 +32,43 @@ function centredCrop(out: { width: number; height: number }) {
  */
 
 test.describe("image conversions — real output", () => {
+  test("resize-image shrinks an over-large result whole instead of squashing it", async ({ page }) => {
+    // 5000 × 500 at 200% asks for 10000 × 1000. The longest edge a canvas is
+    // given is 8192, and clamping each side on its own made 8192 × 1000.
+    await page.goto("/resize-image");
+    const png = Buffer.from(
+      await page.evaluate(() => {
+        const c = document.createElement("canvas");
+        c.width = 5000;
+        c.height = 500;
+        const ctx = c.getContext("2d")!;
+        for (let i = 0; i < 20; i++) {
+          ctx.fillStyle = `hsl(${i * 47} 70% ${30 + (i % 5) * 10}%)`;
+          ctx.fillRect(i * 250, 0, 250, 250 + (i % 3) * 80);
+        }
+        return c.toDataURL("image/png").split(",")[1];
+      }),
+      "base64",
+    );
+    await uploadFixture(page, { name: "wide.png", mimeType: "image/png", buffer: png });
+    const surface = page.locator("[data-tool-surface]");
+    await surface.getByRole("button", { name: "%", exact: true }).click();
+    await surface.getByRole("button", { name: "200%", exact: true }).click();
+    // The page must promise the size it will really write.
+    await expect(surface.getByText("8192×819", { exact: true }).or(surface.getByText("8192 × 819", { exact: true })).first()).toBeVisible();
+    await primaryAction(page, /^Resize$/).click();
+    const dl = downloadAffordance(page);
+    await expect(dl, `resize failed: ${await toolError(page)}`).toBeVisible({ timeout: 60_000 });
+    await expect(surface.getByRole("status").filter({ hasText: "Scaled to 8192 × 819" })).toBeVisible();
+    const { name, bytes } = await captureDownload(page, dl);
+    expect(name).toBe("wide-8192x819.png");
+    expect({ w: bytes.readUInt32BE(16), h: bytes.readUInt32BE(20) }).toEqual({ w: 8192, h: 819 });
+    expectSameImage(
+      await compareImages(page, { bytes: png, mime: "image/png" }, { bytes, mime: "image/png" }),
+      { label: "over-large resize" },
+    );
+  });
+
   test("resize-image produces an image at the requested width", async ({ page }) => {
     const { file, ref } = await photo();
     await page.goto("/resize-image");

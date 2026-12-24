@@ -1,4 +1,4 @@
-import { FFmpeg, FFFSType } from "@ffmpeg/ffmpeg";
+import { FFmpeg, type FFFSType } from "@ffmpeg/ffmpeg";
 import type { ProcessingContext } from "@/hooks/useFileProcessor";
 import { abortError, throwIfAborted } from "@/lib/utils/abort";
 
@@ -561,7 +561,9 @@ export async function mountInputFile(ffmpeg: FFmpeg, file: File, name: string): 
   } catch {
     // Already there: the directory outlives a job, only the mount is per-job.
   }
-  await ffmpeg.mount(FFFSType.WORKERFS, { blobs: [{ name, data: file }] }, MOUNT_DIR);
+  // The enum's own value: the package's server entry exports no enum, and tool
+  // screens are part of the server build so that their code can be preloaded.
+  await ffmpeg.mount("WORKERFS" as FFFSType, { blobs: [{ name, data: file }] }, MOUNT_DIR);
   return `${MOUNT_DIR}/${name}`;
 }
 

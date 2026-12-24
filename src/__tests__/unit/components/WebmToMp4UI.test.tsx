@@ -4,7 +4,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { WebmToMp4UI } from "@/components/tools/WebmToMp4UI";
 
 /*
-  Bare jsdom has no VideoEncoder / AudioEncoder / VideoFrame / rVFC — the same
+  Bare jsdom has no VideoEncoder / VideoDecoder / AudioEncoder / VideoFrame — the same
   shape as a browser without WebCodecs, which is exactly what the pre-flight
   banner exists for. The supported case stubs all four probes back in.
 */
@@ -13,16 +13,11 @@ function stubWebCodecs() {
   vi.stubGlobal("VideoEncoder", function VideoEncoder() {});
   vi.stubGlobal("AudioEncoder", function AudioEncoder() {});
   vi.stubGlobal("VideoFrame", function VideoFrame() {});
-  Object.defineProperty(HTMLVideoElement.prototype, "requestVideoFrameCallback", {
-    value() {},
-    configurable: true,
-  });
+  vi.stubGlobal("VideoDecoder", function VideoDecoder() {});
 }
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  delete (HTMLVideoElement.prototype as { requestVideoFrameCallback?: unknown })
-    .requestVideoFrameCallback;
 });
 
 describe("WebmToMp4UI — WebCodecs pre-flight", () => {

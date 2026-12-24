@@ -27,7 +27,7 @@ import {
 } from "@/components/tools/ToolCanvas";
 import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN, MONO_LABEL } from "@/components/workspace/shared";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import { useCopied } from "@/hooks/useCopied";
 import { cn } from "@/lib/utils/cn";
 import { formatFileSize } from "@/lib/utils/file-helpers";
@@ -88,7 +88,7 @@ const PREVIEW_LIMIT = 40_000;
   deleting `practicalLimitNote` from the registry goes red rather than quietly
   putting "NO SIZE CAP" back on the page.
 */
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("svg-optimizer")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["svg-optimizer"].practicalLimitNote;
 
 /**
  * The diff is a second full parse plus a line-by-line comparison, so it is

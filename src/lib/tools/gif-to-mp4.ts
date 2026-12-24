@@ -1,4 +1,10 @@
-import { ArrayBufferTarget, Muxer } from "mp4-muxer";
+import {
+  BufferTarget,
+  EncodedPacket,
+  EncodedVideoPacketSource,
+  Mp4OutputFormat,
+  Output,
+} from "mediabunny";
 import type { ProcessedResult, ProcessingContext } from "@/hooks/useFileProcessor";
 import { isAbortError, throwIfAborted } from "@/lib/utils/abort";
 import { WEBCODECS_MP4_METADATA_MESSAGE } from "@/lib/utils/webcodecs-support";
@@ -6,20 +12,13 @@ import { closeFrames, decodeAnimation, type DecodedGif } from "./gif-decode";
 import { assertWebCodecsSupported, pickH264Config } from "./video-utils";
 
 /**
- * Animated GIF → H.264 MP4, with WebCodecs and mp4-muxer. No FFmpeg: that would
+ * Animated GIF → H.264 MP4, with WebCodecs and Mediabunny. No FFmpeg: that would
  * cost the visitor a 31 MB download to do what the browser already can.
  *
  * TIMING. A GIF gives every frame its own delay, so the video is written with a
  * variable frame rate: each frame's timestamp is the sum of the delays before
  * it. Nothing is resampled to a fixed rate, which is what would drop or repeat
  * frames.
- *
- * The LAST frame needs help. mp4-muxer writes the gap BETWEEN samples and then
- * reuses the previous gap for the final one, whatever `duration` it was given
- * (`addSampleToTrack` in 5.x; measured 2026-12-23: a GIF ending 120 ms, 600 ms
- * came out 480 ms short). Many GIFs pause on their final frame, so it is
- * written as two identical halves: the reused gap is then the right one and the
- * total is exact. See `videoSamples`.
  *
  * LOOPING. MP4 has no "loop forever" flag that players honour. A loop count
  * repeats the already-encoded chunks with shifted timestamps: every pass opens
@@ -86,28 +85,17 @@ export function frameTimeline(delaysMs: readonly number[]): { startsMs: number[]
 }
 
 export interface VideoSample {
-  /** Which GIF frame this sample shows. */
-  frame: number;
   startUs: number;
   durationUs: number;
 }
 
-/** The samples of one pass: one per frame, except the last frame, which is two. */
+/** One sample per GIF frame, each exactly as long as the GIF shows it. */
 export function videoSamples(delaysMs: readonly number[]): VideoSample[] {
   const { startsMs } = frameTimeline(delaysMs);
-  const samples = delaysMs.map((delay, frame) => ({
-    frame,
+  return delaysMs.map((delay, frame) => ({
     startUs: startsMs[frame] * 1000,
     durationUs: delay * 1000,
   }));
-  const last = samples.pop();
-  if (!last) return [];
-  const half = last.durationUs / 2;
-  return [
-    ...samples,
-    { ...last, durationUs: half },
-    { ...last, startUs: last.startUs + half, durationUs: half },
-  ];
 }
 
 /**
@@ -208,7 +196,7 @@ async function encodePass(
     encoder.configure(config);
     for (let i = 0; i < samples.length; i++) {
       check();
-      drawFrame(ctx, gif.frames[samples[i].frame].bitmap, gif, background);
+      drawFrame(ctx, gif.frames[i].bitmap, gif, background);
       const frame = new VideoFrame(canvas, {
         timestamp: samples[i].startUs,
         duration: samples[i].durationUs,
@@ -255,32 +243,29 @@ async function encodePass(
   return { chunks, meta };
 }
 
-function muxLoops(
-  pass: EncodedPass,
-  size: { width: number; height: number },
-  totalMs: number,
-  loops: number,
-): Blob {
-  const target = new ArrayBufferTarget();
-  const muxer = new Muxer({
-    target,
-    video: { codec: "avc", width: size.width, height: size.height },
-    fastStart: "in-memory",
-  });
+async function muxLoops(pass: EncodedPass, totalMs: number, loops: number): Promise<Blob> {
+  const target = new BufferTarget();
+  const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target });
+  const pictures = new EncodedVideoPacketSource("avc");
+  output.addVideoTrack(pictures);
+  await output.start();
   const totalUs = totalMs * 1000;
   for (let loop = 0; loop < loops; loop++) {
-    pass.chunks.forEach((chunk, i) => {
+    for (const [i, chunk] of pass.chunks.entries()) {
       const endUs = pass.chunks[i + 1]?.timestampUs ?? totalUs;
-      muxer.addVideoChunkRaw(
-        chunk.data,
-        chunk.type,
-        loop * totalUs + chunk.timestampUs,
-        endUs - chunk.timestampUs,
+      await pictures.add(
+        new EncodedPacket(
+          chunk.data,
+          chunk.type,
+          (loop * totalUs + chunk.timestampUs) / 1e6,
+          (endUs - chunk.timestampUs) / 1e6,
+        ),
         loop === 0 && i === 0 ? pass.meta : undefined,
       );
-    });
+    }
   }
-  muxer.finalize();
+  await output.finalize();
+  if (!target.buffer) throw new Error("The MP4 could not be written.");
   return new Blob([target.buffer], { type: "video/mp4" });
 }
 
@@ -342,7 +327,7 @@ export async function gifToMp4(
     throwIfAborted(signal);
 
     const pass = await encodePass(gif, videoSamples(delays), config, background, ctx);
-    const blob = muxLoops(pass, { width, height }, totalMs, loops);
+    const blob = await muxLoops(pass, totalMs, loops);
     onProgress?.(100);
     return {
       blob,

@@ -67,12 +67,12 @@ describe("buildPoolWorkers", () => {
     await fs.rm(outdir, { recursive: true, force: true });
   }, 30_000);
 
-  it("emits only files the seven entry points actually reach", async () => {
+  it("emits only files the eight entry points actually reach", async () => {
     const outdir = await tempDir("closure");
     await buildPoolWorkers({ outdir });
 
     const files = await listFiles(outdir);
-    // Follow every relative specifier out of the seven entry points; static
+    // Follow every relative specifier out of the eight entry points; static
     // `from "./x.js"` and pdf.worker's dynamic `import("./x.js")` alike.
     const entries = [
       "image.worker.js",
@@ -82,6 +82,7 @@ describe("buildPoolWorkers", () => {
       "qpdf.worker.js",
       "regex.worker.js",
       "hash.worker.js",
+      "video.worker.js",
     ];
     const reached = new Set<string>();
     const queue = [...entries];

@@ -81,7 +81,7 @@ export function RotatePdfUI() {
         }
         if (!cancelled) setThumbnails(thumbs);
       } finally {
-        await doc.destroy();
+        await doc.loadingTask.destroy();
         doc = null;
       }
     })();
@@ -90,7 +90,7 @@ export function RotatePdfUI() {
       // Cleared on teardown, not only in handleFiles / handleReset — see the
       // note on the identical effect in SplitPdfUI.
       thumbsLoadedRef.current = false;
-      void doc?.destroy();
+      void doc?.loadingTask.destroy();
     };
   }, [file, pageCount]);
 

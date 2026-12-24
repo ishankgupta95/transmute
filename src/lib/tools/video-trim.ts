@@ -88,6 +88,7 @@ export async function trimVideo(
       fileName: `${baseName}-trimmed.mp4`,
       originalSize: file.size,
       newSize: encoded.blob.size,
+      ...(encoded.warnings ? { warnings: encoded.warnings } : {}),
       trim: {
         mode: "exact",
         requestedStart: options.startTime,

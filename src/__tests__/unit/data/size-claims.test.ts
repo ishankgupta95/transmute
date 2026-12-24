@@ -21,18 +21,19 @@ import { WEBCRYPTO_MAX_BYTES } from "@/lib/tools/hash-digest";
  * The measured shape (scout audit, Wave 3) is the in-tab audio decode: an
  * `AudioBuffer` is float32, so a decode is ~2x a 16-bit WAV on disk and ~20 MB
  * per minute of 44.1 kHz stereo, and it lands beside a full copy of the input
- * that `await file.arrayBuffer()` already made. Four exported functions are
- * the doors into it:
+ * that `await file.arrayBuffer()` already made. Two exported functions are the
+ * doors into it:
  *
  *   decodeAudioFile  src/lib/tools/audio-decode.ts:274  (:279 arrayBuffer,
  *                    :253/:261 decodeAudioData, :217 the FFmpeg fallback that
  *                    first expands to pcm_s16le at :228)
- *   decodeAudio      src/lib/tools/video-utils.ts:106   (:109 arrayBuffer)
- *   detectAudio      src/lib/tools/video-utils.ts:88    (:91 arrayBuffer)
  *   computeWaveform  src/lib/tools/media-preview.ts:87  (:95 arrayBuffer)
  *
+ * and one more holds something else whole. `transcodeVideo` (video-client.ts)
+ * reads its source in slices, but the finished MP4 is one ArrayBuffer:
+ *
  * `reachesAnInTabDecode` walks a tool UI's import closure looking for CALLS to
- * those four. Calls, not definitions — `media-preview.ts` also exports
+ * those. Calls, not definitions — `media-preview.ts` also exports
  * `extractFilmstrip`, which draws video frames and decodes no audio, and four
  * PDF UIs plus Mp4ToMp3UI import it. Treating the module as tainted would have
  * put a memory warning on /split-pdf and taken the honest "NO SIZE CAP" off
@@ -81,8 +82,8 @@ const readSrc = (rel: string) => readFileSync(join(SRC, rel), "utf8");
 const codeOnly = (source: string) =>
   source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
-/** The four functions that put a float32 AudioBuffer in the tab. */
-const DECODE_ENTRY_POINTS = ["decodeAudioFile", "decodeAudio", "detectAudio", "computeWaveform"];
+/** The functions that put a float32 AudioBuffer, or a whole finished MP4, in the tab. */
+const DECODE_ENTRY_POINTS = ["decodeAudioFile", "computeWaveform", "transcodeVideo"];
 
 const DECLARATION = new RegExp(
   `(?:export\\s+)?(?:async\\s+)?function\\s+(?:${DECODE_ENTRY_POINTS.join("|")})\\s*\\(`,
@@ -110,7 +111,7 @@ function resolveSpecifier(spec: string, fromRel: string): string | null {
   return null;
 }
 
-/** The file in a UI's import closure that calls one of the four, or null. */
+/** The file in a UI's import closure that calls one of them, or null. */
 function reachesAnInTabDecode(entryRel: string): string | null {
   const seen = new Set<string>();
   const stack = [entryRel];
@@ -118,7 +119,7 @@ function reachesAnInTabDecode(entryRel: string): string | null {
     const rel = stack.pop() as string;
     if (seen.has(rel)) continue;
     seen.add(rel);
-    // Strip the four functions' own declarations so a module that merely
+    // Strip those functions' own declarations so a module that merely
     // DEFINES one (media-preview.ts) is not mistaken for one that uses it.
     const source = readSrc(rel).replace(DECLARATION, "");
     if (CALL.test(source)) return rel;
@@ -164,7 +165,7 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
 
   it("every UI that decodes audio in the tab says so on its drop zone", () => {
     /*
-      The gate. A UI whose import closure reaches one of the four decode entry
+      The gate. A UI whose import closure reaches one of the entry
       points must pass EITHER `sizeCapMB` (a cap, so it prints the number) or
       `practicalLimitNote` (a ceiling, so it prints MEMORY-BOUND and the
       sentence). What it must not do is pass neither and print "NO SIZE CAP".
@@ -187,13 +188,13 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
     // four call `computeWaveform` directly, in their own source, to draw the
     // waveform on drop. That is a full 32-bit-float decode in the tab, and all
     // four declare a `practicalLimitNote` for it. VideoToImagesUI and
-    // VideoThumbnailUI deliberately are NOT here — they decode video through a
-    // <video> element, which none of the four entry points models — and they
+    // VideoThumbnailUI deliberately are NOT here — they hold neither a
+    // decoded soundtrack nor an MP4, which is what this scan models — and they
     // carry a note anyway, for the frames they hold in memory.
     //
     // VideoTrimmerUI joined 2026-11-11 with its "Exact frame" arm, which
-    // re-encodes through `compressVideo` and so decodes the whole soundtrack
-    // in the tab. Its drop-zone cap is the stream copy's; the exact arm's
+    // re-encodes through `compressVideo` and so holds the finished MP4 in the
+    // tab. Its drop-zone cap is the stream copy's; the exact arm's
     // memory bound is stated beside the choice itself.
     const bound = toolUIs
       .filter((ui) => reachesAnInTabDecode(ui.rel) !== null)
@@ -380,7 +381,7 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
   it("a UI that reads a note off the registry finds one there", () => {
     /*
       The single-slug UIs pull their sentence with
-      `getToolBySlug("x")?.practicalLimitNote` rather than retyping it, which is
+      `toolLimits["x"].practicalLimitNote` rather than retyping it, which is
       the right move — and it fails SILENTLY. Delete the registry field and the
       UI still passes the prop, still compiles, and quietly renders
       "NO SIZE CAP" again, because `undefined` is the falsy branch. So the slug
@@ -391,12 +392,12 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
       /*
         The slug pattern is deliberately [a-z0-9-]+ rather than [^"]+: this
         scans raw source, and CompressVideoUI's own doc comment spells the
-        pattern out as `getToolBySlug("…")?.practicalLimitNote` with an
+        pattern out as `toolLimits["…"].practicalLimitNote` with an
         ellipsis placeholder, which [^"]+ matches and then reports as a missing
         note. A typo'd but slug-shaped name is still caught, because
         getToolBySlug returns undefined for it.
       */
-      const re = /getToolBySlug\("([a-z0-9-]+)"\)\?\.practicalLimitNote/g;
+      const re = /toolLimits\["([a-z0-9-]+)"\]\.practicalLimitNote/g;
       let m: RegExpExecArray | null;
       while ((m = re.exec(ui.source))) {
         const note = getToolBySlug(m[1])?.practicalLimitNote;
@@ -468,7 +469,7 @@ describe("size claims — the absolute claim and the known ceilings stay disjoin
 
   /** The UI that pulls this slug's note off the registry, if one does. */
   const uiReadingNoteFor = (slug: string) =>
-    toolUIs.find((ui) => ui.source.includes(`getToolBySlug("${slug}")?.practicalLimitNote`));
+    toolUIs.find((ui) => ui.source.includes(`toolLimits["${slug}"].practicalLimitNote`));
 
   it("the classifier can actually reject a note that reads like a cap", () => {
     /*

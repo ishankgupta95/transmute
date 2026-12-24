@@ -1,20 +1,33 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { decodeAnimation, closeFrames, addVideoChunkRaw, pickH264Config } = vi.hoisted(() => ({
+const { decodeAnimation, closeFrames, addPacket, pickH264Config } = vi.hoisted(() => ({
   decodeAnimation: vi.fn(),
   closeFrames: vi.fn(),
-  addVideoChunkRaw: vi.fn(),
+  addPacket: vi.fn(),
   pickH264Config: vi.fn(),
 }));
 
 vi.mock("@/lib/tools/gif-decode", () => ({ decodeAnimation, closeFrames }));
 vi.mock("@/lib/tools/video-utils", () => ({ assertWebCodecsSupported: vi.fn(), pickH264Config }));
-vi.mock("mp4-muxer", () => ({
-  ArrayBufferTarget: class {
+vi.mock("mediabunny", () => ({
+  BufferTarget: class {
     buffer = new ArrayBuffer(8);
   },
-  Muxer: class {
-    addVideoChunkRaw = addVideoChunkRaw;
+  EncodedPacket: class {
+    constructor(
+      public data: Uint8Array,
+      public type: string,
+      public timestamp: number,
+      public duration: number,
+    ) {}
+  },
+  EncodedVideoPacketSource: class {
+    add = addPacket;
+  },
+  Mp4OutputFormat: class {},
+  Output: class {
+    addVideoTrack = vi.fn();
+    start = vi.fn();
     finalize = vi.fn();
   },
 }));
@@ -123,11 +136,10 @@ describe("gif-to-mp4 timing", () => {
     expect(frameTimeline([80, 200, 40])).toEqual({ startsMs: [0, 80, 280], totalMs: 320 });
   });
 
-  it("splits only the last frame, so its real length survives the muxer", () => {
+  it("gives every frame its own length, the last one included", () => {
     expect(videoSamples([80, 600])).toEqual([
-      { frame: 0, startUs: 0, durationUs: 80_000 },
-      { frame: 1, startUs: 80_000, durationUs: 300_000 },
-      { frame: 1, startUs: 380_000, durationUs: 300_000 },
+      { startUs: 0, durationUs: 80_000 },
+      { startUs: 80_000, durationUs: 600_000 },
     ]);
   });
 
@@ -139,13 +151,11 @@ describe("gif-to-mp4 timing", () => {
     decodeAnimation.mockResolvedValue(decoded([80, 600]));
     const out = await gifToMp4(gifFile(), { ...OPTIONS, loops: 2 });
     expect(out).toMatchObject({ fileName: "party.mp4", frameCount: 2, durationMs: 1360 });
-    expect(addVideoChunkRaw.mock.calls.map((c) => [c[1], c[2], c[3]])).toEqual([
-      ["key", 0, 80_000],
-      ["delta", 80_000, 300_000],
-      ["delta", 380_000, 300_000],
-      ["key", 680_000, 80_000],
-      ["delta", 760_000, 300_000],
-      ["delta", 1_060_000, 300_000],
+    expect(addPacket.mock.calls.map(([p]) => [p.type, p.timestamp, p.duration])).toEqual([
+      ["key", 0, 0.08],
+      ["delta", 0.08, 0.6],
+      ["key", 0.68, 0.08],
+      ["delta", 0.76, 0.6],
     ]);
     expectAllReleased();
   });

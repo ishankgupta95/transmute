@@ -91,11 +91,11 @@ export function AddPageNumbersUI() {
       } catch {
         // Fall back to the placeholder page rather than blocking the tool.
       } finally {
-        await doc?.destroy();
+        await doc?.loadingTask.destroy();
         doc = null;
       }
     })();
-    return () => { cancelled = true; void doc?.destroy(); };
+    return () => { cancelled = true; void doc?.loadingTask.destroy(); };
   }, [file]);
 
   /*

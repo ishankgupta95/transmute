@@ -1,26 +1,27 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { clientOnly } from "./client-only";
 import type { Tool } from "@/data/tools";
 import type { AudioOutputFormat } from "@/lib/tools/audio-format";
 import type { ExtractAudioFormat } from "@/lib/tools/extract-audio";
 
-const AudioConverterUI = dynamic(() => import("./AudioConverterUI").then((m) => ({ default: m.AudioConverterUI })), { ssr: false });
-const AudioTrimmerUI = dynamic(() => import("./AudioTrimmerUI").then((m) => ({ default: m.AudioTrimmerUI })), { ssr: false });
-const AudioMergerUI = dynamic(() => import("./AudioMergerUI").then((m) => ({ default: m.AudioMergerUI })), { ssr: false });
-const ExtractAudioUI = dynamic(() => import("./ExtractAudioUI").then((m) => ({ default: m.ExtractAudioUI })), { ssr: false });
+const AudioConverterUI = dynamic(() => import("./AudioConverterUI").then((m) => ({ default: clientOnly(m.AudioConverterUI) })), { loading: () => null });
+const AudioTrimmerUI = dynamic(() => import("./AudioTrimmerUI").then((m) => ({ default: clientOnly(m.AudioTrimmerUI) })), { loading: () => null });
+const AudioMergerUI = dynamic(() => import("./AudioMergerUI").then((m) => ({ default: clientOnly(m.AudioMergerUI) })), { loading: () => null });
+const ExtractAudioUI = dynamic(() => import("./ExtractAudioUI").then((m) => ({ default: clientOnly(m.ExtractAudioUI) })), { loading: () => null });
 /*
   The five audio-effects pages. Each is a single-slug tool with no
   registry-driven variant — one component, no props — so the wrappers below are
-  the whole seam. They stay `ssr: false` for the same reason every other tool
-  UI does: these mount Web Audio, `MediaRecorder` and (behind their own dynamic
+  the whole seam. They are `clientOnly` for the same reason every other tool
+  UI is: these mount Web Audio, `MediaRecorder` and (behind their own dynamic
   imports) the FFmpeg loader, none of which exists on the server.
 */
-const NormalizeAudioUI = dynamic(() => import("./NormalizeAudioUI").then((m) => ({ default: m.NormalizeAudioUI })), { ssr: false });
-const ChangeAudioVolumeUI = dynamic(() => import("./ChangeAudioVolumeUI").then((m) => ({ default: m.ChangeAudioVolumeUI })), { ssr: false });
-const ReverseAudioUI = dynamic(() => import("./ReverseAudioUI").then((m) => ({ default: m.ReverseAudioUI })), { ssr: false });
-const RemoveSilenceUI = dynamic(() => import("./RemoveSilenceUI").then((m) => ({ default: m.RemoveSilenceUI })), { ssr: false });
-const AudioRecorderUI = dynamic(() => import("./AudioRecorderUI").then((m) => ({ default: m.AudioRecorderUI })), { ssr: false });
+const NormalizeAudioUI = dynamic(() => import("./NormalizeAudioUI").then((m) => ({ default: clientOnly(m.NormalizeAudioUI) })), { loading: () => null });
+const ChangeAudioVolumeUI = dynamic(() => import("./ChangeAudioVolumeUI").then((m) => ({ default: clientOnly(m.ChangeAudioVolumeUI) })), { loading: () => null });
+const ReverseAudioUI = dynamic(() => import("./ReverseAudioUI").then((m) => ({ default: clientOnly(m.ReverseAudioUI) })), { loading: () => null });
+const RemoveSilenceUI = dynamic(() => import("./RemoveSilenceUI").then((m) => ({ default: clientOnly(m.RemoveSilenceUI) })), { loading: () => null });
+const AudioRecorderUI = dynamic(() => import("./AudioRecorderUI").then((m) => ({ default: clientOnly(m.AudioRecorderUI) })), { loading: () => null });
 
 const AUDIO_OUTPUT_FORMATS = ["mp3", "wav", "flac"] as const;
 const EXTRACT_AUDIO_FORMATS = ["original", "mp3", "wav"] as const;

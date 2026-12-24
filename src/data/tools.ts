@@ -1,3 +1,5 @@
+import { toolLimits } from "./tool-limits";
+
 export type ToolType =
   | "image-convert"
   | "image-compress"
@@ -941,8 +943,7 @@ export const tools: Tool[] = [
     h1: "Compress PNG Online — Lossless, Free & Private",
     subtitle: "Real PNG re-compression in your browser: fewer bytes, identical pixels, and an honest number when there is nothing left to win.",
     acceptFormats: ".png",
-    practicalLimitNote:
-      "Enforced: 12 megapixels and 48 MB of decoded image. oxipng holds the decoded raster in wasm memory, and a browser tab cannot give it back.",
+    practicalLimitNote: toolLimits["compress-png"].practicalLimitNote,
   },
 
   // ── ICO to PNG ─────────────────────────────────────────────────────
@@ -1958,8 +1959,7 @@ export const tools: Tool[] = [
     // Two full decodes, not one: AudioTrimmerUI.tsx:158 draws the waveform
     // through media-preview.ts:95 on drop, then audio-trim.ts:30 decodes again
     // to make the cut. Sequential, not simultaneous — but each pays the price.
-    practicalLimitNote:
-      "Nothing is enforced, but the file is decoded to 32-bit float twice over — once on drop to draw the waveform, once to make the cut — at roughly 20 MB per minute of 44.1 kHz stereo each time.",
+    practicalLimitNote: toolLimits["audio-trimmer"].practicalLimitNote,
   },
   {
     name: "Merge Audio",
@@ -1976,8 +1976,7 @@ export const tools: Tool[] = [
     // audio-merge.ts:24 decodes every input CONCURRENTLY (`Promise.all`), :30
     // resamples each (a second buffer unless the rate already matches, :86-88),
     // and :38-51 copies them all into one more.
-    practicalLimitNote:
-      "Nothing is enforced, but every file you add is decoded to 32-bit float at the same time — not one after another — then resampled, then copied again into one merged buffer, so the peak is several times the decoded size of the whole queue at roughly 20 MB per minute of 44.1 kHz stereo.",
+    practicalLimitNote: toolLimits["merge-audio"].practicalLimitNote,
   },
 
   // ── Audio effects ────────────────────────────────────────────────
@@ -2007,8 +2006,7 @@ export const tools: Tool[] = [
     // The waveform on drop is one full decode (`computeWaveform`), and the
     // normalise itself holds a whole output file in the engine's MEMFS before
     // it is read back out. Neither is checked against `file.size` anywhere.
-    practicalLimitNote:
-      "Nothing is enforced, but the waveform is decoded to 32-bit float in this tab at roughly 20 MB per minute of 44.1 kHz stereo, and the normalised file is built whole in the engine's memory before it is handed back.",
+    practicalLimitNote: toolLimits["normalize-audio"].practicalLimitNote,
   },
   {
     name: "Change Audio Volume",
@@ -2023,8 +2021,7 @@ export const tools: Tool[] = [
     acceptFormats: ".mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.wma",
     // Two decodes, sequentially: the waveform on drop, then the file itself in
     // `changeAudioVolume`, which also `.slice()`s every channel before scaling.
-    practicalLimitNote:
-      "Nothing is enforced, but the file is decoded to 32-bit float in this tab — once to draw the waveform and once to scale it, at roughly 20 MB per minute of 44.1 kHz stereo — and the scaled copy is held alongside the original.",
+    practicalLimitNote: toolLimits["change-audio-volume"].practicalLimitNote,
   },
   {
     name: "Reverse Audio",
@@ -2039,8 +2036,7 @@ export const tools: Tool[] = [
     acceptFormats: ".mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.wma",
     // The waveform on drop and the reverse itself are two separate decodes,
     // and the reversed copy is a second set of float channels beside the first.
-    practicalLimitNote:
-      "Nothing is enforced, but the file is decoded to 32-bit float in this tab — once for the waveform and once to reverse it, at roughly 20 MB per minute of 44.1 kHz stereo — with the reversed copy held beside the original.",
+    practicalLimitNote: toolLimits["reverse-audio"].practicalLimitNote,
   },
   {
     name: "Remove Silence",
@@ -2055,8 +2051,7 @@ export const tools: Tool[] = [
     acceptFormats: ".mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.wma",
     // The waveform on drop is a full in-tab decode; the cut itself holds one
     // whole output file in the engine's MEMFS before it is read back.
-    practicalLimitNote:
-      "Nothing is enforced, but the waveform is decoded to 32-bit float in this tab at roughly 20 MB per minute of 44.1 kHz stereo, and the trimmed file is built whole in the engine's memory before it is handed back.",
+    practicalLimitNote: toolLimits["remove-silence"].practicalLimitNote,
   },
   {
     name: "Audio Recorder",
@@ -2269,8 +2264,7 @@ export const tools: Tool[] = [
     subtitle:
       "Turn an animated GIF into an H.264 video that keeps every frame's own timing. The file is usually much smaller.",
     acceptFormats: ".gif",
-    practicalLimitNote:
-      "Nothing is enforced, but every frame is held decoded in memory at once, so a long GIF at full size can exhaust the tab before it finishes.",
+    practicalLimitNote: toolLimits["gif-to-mp4"].practicalLimitNote,
   },
   {
     name: "Video Trimmer",
@@ -2286,7 +2280,7 @@ export const tools: Tool[] = [
     // Derived, not chosen: a stream copy has to hold the trimmed clip in the
     // tab, and a browser tops out near 1.8 GB in one file. See the derivation
     // block at the top of src/lib/tools/ffmpeg-loader.ts.
-    maxSizeMB: 1536,
+    maxSizeMB: toolLimits["video-trimmer"].maxSizeMB,
   },
   {
     name: "MP4 to MP3",
@@ -2317,36 +2311,24 @@ export const tools: Tool[] = [
     h1: "Convert WebM to MP4 Online — Free & Instant",
     subtitle: "Turn WebM screen recordings into universally compatible MP4 files.",
     acceptFormats: ".webm",
-    /*
-      Unlike the FFmpeg tools this one never mounts anything: webm-to-mp4.ts:44
-      calls `decodeAudio(file)`, which is `video-utils.ts:109` — one
-      `await file.arrayBuffer()` for the entire recording — and the MP4 lands
-      in an `ArrayBufferTarget` (:86). The provable wall is V8's single-buffer
-      limit, measured in this repo at 2040 MiB ok / 2047 MiB RangeError
-      (ffmpeg-loader.ts:33-37); the practical one is far lower, and the
-      /compress-video FAQ has said ~100 MB since before this field existed.
-    */
-    practicalLimitNote:
-      "Nothing is enforced, but the whole recording is read into one buffer to decode its audio to 32-bit float, and the MP4 is built up in another beside it — so files much past ~100 MB risk exhausting the tab.",
+    // Measured 2026-12-24 on /compress-video, which shares the engine: a 602 MB,
+    // one-minute 1080p clip finished, with about 1 GB of extra memory across the
+    // whole browser. The source is read in slices; only the MP4 is held whole.
+    practicalLimitNote: toolLimits["webm-to-mp4"].practicalLimitNote,
   },
   {
     name: "Compress Video",
     slug: "compress-video",
     category: "video-tools",
     toolType: "compress-video",
-    description: "Compress video files with one-click presets for WhatsApp, email, and web. Powered by WebCodecs and mp4-muxer for fast in-browser encoding.",
+    description: "Compress video files with one-click presets for WhatsApp, email, and web. Your browser's own H.264 encoder does the work, so nothing is uploaded.",
     hubLine: "720p for WhatsApp, 480p for email.",
     keywords: ["compress video", "reduce video size", "video compressor", "compress mp4", "video for whatsapp"],
     h1: "Compress Video Online — Free Video Compressor",
     subtitle: "Shrink video files with presets optimized for WhatsApp, Email, or Web sharing.",
     acceptFormats: ".mp4,.webm,.mov",
-    // Same three allocations as webm-to-mp4: video-compress.ts:72 →
-    // video-utils.ts:109 (`await file.arrayBuffer()`), then the decoded
-    // float32 AudioBuffer, then the `ArrayBufferTarget` at :112. The ~100 MB
-    // is this page's own FAQ answer (faqs.ts, "Is there a file size limit?"),
-    // which was the only honest thing on the page about size before this.
-    practicalLimitNote:
-      "Nothing is enforced, but the whole file is read into one buffer to decode its audio to 32-bit float, and the compressed MP4 is built up in another beside it — so clips much past ~100 MB risk exhausting the tab.",
+    // Same engine and the same measurement as webm-to-mp4 above.
+    practicalLimitNote: toolLimits["compress-video"].practicalLimitNote,
   },
   {
     name: "Compress Video to Size",
@@ -2363,12 +2345,8 @@ export const tools: Tool[] = [
     // for the MB field (`CompressVideoUI` divides it back by 1024), not a lock:
     // the field stays editable, exactly as the image compressor's KB seeds do.
     defaultTargetSizeKb: 25600,
-    // Same three allocations as compress-video, which this page shares an
-    // encoder with: the input is read into one ArrayBuffer so its audio can be
-    // decoded to 32-bit float, and the muxer's `ArrayBufferTarget` grows
-    // beside both.
-    practicalLimitNote:
-      "Nothing is enforced, but the whole clip is read into one buffer so its audio can be decoded to 32-bit float, and the new MP4 is assembled in another beside it — so much past ~100 MB risks exhausting the tab.",
+    // Same engine and the same measurement as webm-to-mp4 above.
+    practicalLimitNote: toolLimits["compress-video-to-size"].practicalLimitNote,
   },
   {
     name: "Screen Recorder",
@@ -2568,9 +2546,9 @@ export const tools: Tool[] = [
   //
   // Two shapes in one block, and they carry opposite size fields on purpose.
   //
-  // `video-to-images` and `video-thumbnail` touch FFmpeg nowhere: they play or
-  // seek the clip through the browser's own decoder and draw the presented
-  // frames onto a canvas, the same walk `video-to-gif.ts` uses. Nothing
+  // `video-to-images` and `video-thumbnail` touch FFmpeg nowhere: the video
+  // worker decodes the clip with the browser's own codecs and draws the frames
+  // onto a canvas, the same engine `video-to-gif.ts` uses. Nothing
   // enforces a size there, so both declare the memory ceiling instead.
   //
   // `split-video` and `merge-video` are FFmpeg stream copies and both call
@@ -2595,21 +2573,17 @@ export const tools: Tool[] = [
     keywords: ["video to images", "extract frames from video", "video frame extractor", "video to png", "mp4 to jpg frames"],
     h1: "Convert Video to Images Online — Free Frame Extractor",
     subtitle: "Pull frames out of a clip at a set interval or a fixed count and download them all as one ZIP.",
-    // The engine is the browser's own <video> element (video-frames.ts calls
-    // `playAndExtractFrames`, no FFmpeg), so this list can only be as wide as
-    // the tab's demuxers. MEASURED in headless Chromium, Firefox and WebKit
-    // against `src/__tests__/fixtures/samples/sample-video.avi`: `canPlayType`
-    // is empty for video/x-msvideo and the element fires `error` with
-    // DEMUXER_ERROR_COULD_NOT_OPEN, so no AVI ever reaches a frame. MKV plays
-    // in Chromium and Firefox but not WebKit, and rides out with AVI so that
-    // the three tools sharing this walk share one accept list. Matches
-    // `video-to-gif` (:2097) and `compress-video` (:2174), which walk the same
-    // element. /avi-to-mp4 and /mkv-to-mp4 are the honest routes in.
-    acceptFormats: ".mp4,.webm,.mov",
+    // Two things have to open the clip: the page's preview <video>, which gives
+    // the length and the scrubber, and the engine (video-engine.ts). Neither
+    // reads AVI: measured against `sample-video.avi`, `canPlayType` is empty for
+    // video/x-msvideo and the element fires DEMUXER_ERROR_COULD_NOT_OPEN. The
+    // engine does read MKV, so MKV could be added; that is a product decision
+    // for all the tools sharing this list, not made here. /avi-to-mp4 and
+    // /mkv-to-mp4 are the routes in.
+    acceptFormats: toolLimits["video-to-images"].acceptFormats,
     // Every frame is a separate encoded image held in the tab until the ZIP is
     // assembled — that, not the input file, is what runs a tab out of memory.
-    practicalLimitNote:
-      "Nothing is enforced, but the clip is decoded by this tab and each frame is kept in memory as its own image until the ZIP is built, so a long run at full resolution is what exhausts the tab rather than a big input.",
+    practicalLimitNote: toolLimits["video-to-images"].practicalLimitNote,
   },
   {
     name: "Video Thumbnail",
@@ -2620,16 +2594,13 @@ export const tools: Tool[] = [
     hubLine: "One still, at the frame that exists.",
     keywords: ["video thumbnail", "video thumbnail maker", "grab frame from video", "screenshot from video", "video still capture"],
     h1: "Video Thumbnail Maker — Free Frame Grabber",
-    subtitle: "Scrub to a moment, capture the frame the decoder presents there, and download it as an image.",
-    // Same engine and the same measurement as `video-to-images` above: the
-    // browser's own <video>, which has no AVI demuxer anywhere and no MKV
-    // demuxer in WebKit.
-    acceptFormats: ".mp4,.webm,.mov",
-    // The clip is loaded into a <video> in this tab and the frame is drawn
-    // into a canvas at the source's own size; neither is checked against
+    subtitle: "Scrub to a moment, capture the frame showing there, and download it as an image.",
+    // Same engine, and the same list, as `video-to-images` above.
+    acceptFormats: toolLimits["video-thumbnail"].acceptFormats,
+    // The clip previews in a <video> in this tab and the frame is drawn into
+    // a canvas at the source's own size; neither is checked against
     // `file.size`.
-    practicalLimitNote:
-      "Nothing is enforced, but the clip is decoded by this tab's own player and the frame is drawn into a canvas at full size, so what binds is the memory a browser gives one page rather than anything measured about the file.",
+    practicalLimitNote: toolLimits["video-thumbnail"].practicalLimitNote,
   },
   {
     name: "Split Video",
@@ -2641,8 +2612,8 @@ export const tools: Tool[] = [
     keywords: ["split video", "cut video into parts", "video splitter online", "split mp4", "divide video into segments"],
     h1: "Split Video Online — Free, No Re-Encode",
     subtitle: "Cut a clip into equal parts, fixed lengths, or at times you type, and download them all as one ZIP.",
-    acceptFormats: ".mp4,.webm,.mov,.avi,.mkv",
-    maxSizeMB: 1536,
+    acceptFormats: toolLimits["split-video"].acceptFormats,
+    maxSizeMB: toolLimits["split-video"].maxSizeMB,
   },
   {
     name: "Merge Video",
@@ -2654,8 +2625,8 @@ export const tools: Tool[] = [
     keywords: ["merge video", "combine videos online", "join video files", "video merger", "concatenate mp4"],
     h1: "Merge Video Files Online — Free, No Re-Encode",
     subtitle: "Join clips that share a codec, frame size and container into one file, copied across byte for byte.",
-    acceptFormats: ".mp4,.mov,.mkv,.webm",
-    maxSizeMB: 1536,
+    acceptFormats: toolLimits["merge-video"].acceptFormats,
+    maxSizeMB: toolLimits["merge-video"].maxSizeMB,
   },
   {
     name: "Webcam Recorder",
@@ -2805,8 +2776,7 @@ export const tools: Tool[] = [
     keywords: ["har viewer", "har file analyzer", "network log viewer", "har redact", "open har file"],
     h1: "HAR Viewer — Read a Network Log Without Uploading It",
     subtitle: "A HAR carries your cookies, auth headers and login POST body. This one reads it in the tab and can strip those before you send it on.",
-    practicalLimitNote:
-      "Nothing is enforced, but the whole file is read as one JavaScript string — Chrome refuses one past about 512 MB — and the parsed document and its request views then sit in tab memory beside it, measured at about 3.4 times the file's size on a 34 MB capture, with a second copy built while a redacted export is written.",
+    practicalLimitNote: toolLimits["har-viewer"].practicalLimitNote,
   },
   // ── Developer Tools — Web Crypto ──────────────────────────────────
   //
@@ -2993,8 +2963,7 @@ export const tools: Tool[] = [
     keywords: ["extract archive", "open 7z online", "extract rar files", "untar online", "open tar.gz"],
     h1: "Extract Files From a ZIP, TAR, 7z or RAR Archive",
     subtitle: "List everything inside an archive, tick the files you want, and pull them out — without uploading the archive anywhere.",
-    practicalLimitNote:
-      "Nothing is enforced, but extraction copies the whole archive into the engine's memory in one block and allocates each file you pull out beside it, so a run holds the archive about twice over — measured at 88 MB of engine memory for a 48 MB tar whose largest member was 32 MB.",
+    practicalLimitNote: toolLimits["extract-archive"].practicalLimitNote,
   },
   {
     name: "Create ZIP",
@@ -3007,8 +2976,7 @@ export const tools: Tool[] = [
     keywords: ["create zip", "zip files online", "make a zip file", "zip compressor", "combine files into zip"],
     h1: "Create a ZIP File Online — Free, No Upload",
     subtitle: "Pack any number of files into one archive in your browser, and see what each one actually weighed inside it.",
-    practicalLimitNote:
-      "Nothing is enforced, but every file is held in memory at once while the finished archive is built whole beside them — zipping 256 MB of already-compressed files was measured at about 1.5 GB of peak memory.",
+    practicalLimitNote: toolLimits["create-zip"].practicalLimitNote,
   },
   {
     name: "Unzip Files",
@@ -3021,8 +2989,7 @@ export const tools: Tool[] = [
     keywords: ["unzip files", "open zip file online", "extract zip", "zip viewer", "unzip without software"],
     h1: "Unzip Files Online — Free, No Upload",
     subtitle: "List everything inside a .zip with its real size, then pull out just the files you want — all in this tab.",
-    practicalLimitNote:
-      "Nothing is enforced, and what binds is the UNPACKED total rather than the archive's own size — a small archive can hold an enormous amount, and extracting it was measured at about three times that unpacked total in memory.",
+    practicalLimitNote: toolLimits["unzip-files"].practicalLimitNote,
   },
   {
     name: "DOCX to Markdown",
@@ -3047,8 +3014,7 @@ export const tools: Tool[] = [
     keywords: ["svg optimizer", "minify svg", "svgo online", "compress svg", "reduce svg file size"],
     h1: "SVG Optimizer — Minify SVG Files in Your Browser",
     subtitle: "Run SVGO on a vector file without uploading it, and read exactly what each pass took out.",
-    practicalLimitNote:
-      "Nothing is enforced, but the whole file is parsed into one object per element and per attribute, held in this tab while thirty-odd passes rewrite it, and the run blocks the page until it finishes — so the ceiling here is this tab's own memory rather than a cap set for you.",
+    practicalLimitNote: toolLimits["svg-optimizer"].practicalLimitNote,
   },
   {
     name: "Barcode Generator",
@@ -3136,8 +3102,7 @@ export const tools: Tool[] = [
     h1: "Redact a PDF — Black Out Text for Real",
     subtitle:
       "Draw boxes over what must go. Every page is rebuilt as a picture, so nothing is left underneath to copy.",
-    practicalLimitNote:
-      "Nothing is enforced, but every page is turned into a picture one at a time and the finished file is held in memory, so a very long document at 300 DPI can exhaust the tab.",
+    practicalLimitNote: toolLimits["redact-pdf"].practicalLimitNote,
   },
   {
     name: "Fill PDF Form",

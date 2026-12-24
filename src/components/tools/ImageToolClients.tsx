@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { clientOnly } from "./client-only";
 import type { Tool } from "@/data/tools";
 
 /**
@@ -11,29 +12,29 @@ import type { Tool } from "@/data/tools";
  * `app/[slug]/page.tsx` put all of that in the shared chunk for *every* tool
  * route, so opening the password generator downloaded an image resampler.
  *
- * `ssr: false` is required (and safe): every one of these touches canvas or
+ * `clientOnly` is required (and safe): every one of these touches canvas or
  * `URL.createObjectURL` on mount, and the route is prerendered at build time
  * under `output: "export"`. Mirrors `DevToolClients.tsx`.
  */
 
-const GifMakerUI = dynamic(() => import("./GifMakerUI").then((m) => ({ default: m.GifMakerUI })), { ssr: false });
-const GifEditUI = dynamic(() => import("./GifEditUI").then((m) => ({ default: m.GifEditUI })), { ssr: false });
-const ImageConverterUI = dynamic(() => import("./ImageConverterUI").then((m) => ({ default: m.ImageConverterUI })), { ssr: false });
-const ImageCompressorUI = dynamic(() => import("./ImageCompressorUI").then((m) => ({ default: m.ImageCompressorUI })), { ssr: false });
-const ImageResizerUI = dynamic(() => import("./ImageResizerUI").then((m) => ({ default: m.ImageResizerUI })), { ssr: false });
-const ImageCropperUI = dynamic(() => import("./ImageCropperUI").then((m) => ({ default: m.ImageCropperUI })), { ssr: false });
-const ExifViewerUI = dynamic(() => import("./ExifViewerUI").then((m) => ({ default: m.ExifViewerUI })), { ssr: false });
-const ImageToBase64UI = dynamic(() => import("./ImageToBase64UI").then((m) => ({ default: m.ImageToBase64UI })), { ssr: false });
-const PngToIcoUI = dynamic(() => import("./PngToIcoUI").then((m) => ({ default: m.PngToIcoUI })), { ssr: false });
-const FaviconGeneratorUI = dynamic(() => import("./FaviconGeneratorUI").then((m) => ({ default: m.FaviconGeneratorUI })), { ssr: false });
-const ColorPaletteUI = dynamic(() => import("./ColorPaletteUI").then((m) => ({ default: m.ColorPaletteUI })), { ssr: false });
-const JfifToJpgUI = dynamic(() => import("./JfifToJpgUI").then((m) => ({ default: m.JfifToJpgUI })), { ssr: false });
+const GifMakerUI = dynamic(() => import("./GifMakerUI").then((m) => ({ default: clientOnly(m.GifMakerUI) })), { loading: () => null });
+const GifEditUI = dynamic(() => import("./GifEditUI").then((m) => ({ default: clientOnly(m.GifEditUI) })), { loading: () => null });
+const ImageConverterUI = dynamic(() => import("./ImageConverterUI").then((m) => ({ default: clientOnly(m.ImageConverterUI) })), { loading: () => null });
+const ImageCompressorUI = dynamic(() => import("./ImageCompressorUI").then((m) => ({ default: clientOnly(m.ImageCompressorUI) })), { loading: () => null });
+const ImageResizerUI = dynamic(() => import("./ImageResizerUI").then((m) => ({ default: clientOnly(m.ImageResizerUI) })), { loading: () => null });
+const ImageCropperUI = dynamic(() => import("./ImageCropperUI").then((m) => ({ default: clientOnly(m.ImageCropperUI) })), { loading: () => null });
+const ExifViewerUI = dynamic(() => import("./ExifViewerUI").then((m) => ({ default: clientOnly(m.ExifViewerUI) })), { loading: () => null });
+const ImageToBase64UI = dynamic(() => import("./ImageToBase64UI").then((m) => ({ default: clientOnly(m.ImageToBase64UI) })), { loading: () => null });
+const PngToIcoUI = dynamic(() => import("./PngToIcoUI").then((m) => ({ default: clientOnly(m.PngToIcoUI) })), { loading: () => null });
+const FaviconGeneratorUI = dynamic(() => import("./FaviconGeneratorUI").then((m) => ({ default: clientOnly(m.FaviconGeneratorUI) })), { loading: () => null });
+const ColorPaletteUI = dynamic(() => import("./ColorPaletteUI").then((m) => ({ default: clientOnly(m.ColorPaletteUI) })), { loading: () => null });
+const JfifToJpgUI = dynamic(() => import("./JfifToJpgUI").then((m) => ({ default: clientOnly(m.JfifToJpgUI) })), { loading: () => null });
 
 /*
   The Wave 4 image cluster. The first eight are edit verbs: one geometry
   module (`lib/tools/image-edit-core.ts`) drawn by either the worker or the
   main thread, so none of them adds a dependency of its own — what they add is
-  a preview canvas per page, which is exactly the kind of thing `ssr: false`
+  a preview canvas per page, which is exactly the kind of thing `clientOnly`
   and a split chunk exist for.
 
   The last four are not edit verbs and are here for the category rather than
@@ -42,19 +43,19 @@ const JfifToJpgUI = dynamic(() => import("./JfifToJpgUI").then((m) => ({ default
   `change-image-dpi` run over bytes and never decode at all — `change-image-dpi`
   cannot, because a canvas re-encode is what destroys the DPI it is setting.
 */
-const RotateImageUI = dynamic(() => import("./RotateImageUI").then((m) => ({ default: m.RotateImageUI })), { ssr: false });
-const FlipImageUI = dynamic(() => import("./FlipImageUI").then((m) => ({ default: m.FlipImageUI })), { ssr: false });
-const AddBorderUI = dynamic(() => import("./AddBorderUI").then((m) => ({ default: m.AddBorderUI })), { ssr: false });
-const WatermarkImageUI = dynamic(() => import("./WatermarkImageUI").then((m) => ({ default: m.WatermarkImageUI })), { ssr: false });
-const PixelateImageUI = dynamic(() => import("./PixelateImageUI").then((m) => ({ default: m.PixelateImageUI })), { ssr: false });
-const CropCircleUI = dynamic(() => import("./CropCircleUI").then((m) => ({ default: m.CropCircleUI })), { ssr: false });
-const ImageSplitterUI = dynamic(() => import("./ImageSplitterUI").then((m) => ({ default: m.ImageSplitterUI })), { ssr: false });
-const SocialMediaImageResizerUI = dynamic(() => import("./SocialMediaImageResizerUI").then((m) => ({ default: m.SocialMediaImageResizerUI })), { ssr: false });
-const ImageToTextUI = dynamic(() => import("./ImageToTextUI").then((m) => ({ default: m.ImageToTextUI })), { ssr: false });
-const CompressPngUI = dynamic(() => import("./CompressPngUI").then((m) => ({ default: m.CompressPngUI })), { ssr: false });
-const IcoToPngUI = dynamic(() => import("./IcoToPngUI").then((m) => ({ default: m.IcoToPngUI })), { ssr: false });
-const Base64ToImageUI = dynamic(() => import("./Base64ToImageUI").then((m) => ({ default: m.Base64ToImageUI })), { ssr: false });
-const ChangeImageDpiUI = dynamic(() => import("./ChangeImageDpiUI").then((m) => ({ default: m.ChangeImageDpiUI })), { ssr: false });
+const RotateImageUI = dynamic(() => import("./RotateImageUI").then((m) => ({ default: clientOnly(m.RotateImageUI) })), { loading: () => null });
+const FlipImageUI = dynamic(() => import("./FlipImageUI").then((m) => ({ default: clientOnly(m.FlipImageUI) })), { loading: () => null });
+const AddBorderUI = dynamic(() => import("./AddBorderUI").then((m) => ({ default: clientOnly(m.AddBorderUI) })), { loading: () => null });
+const WatermarkImageUI = dynamic(() => import("./WatermarkImageUI").then((m) => ({ default: clientOnly(m.WatermarkImageUI) })), { loading: () => null });
+const PixelateImageUI = dynamic(() => import("./PixelateImageUI").then((m) => ({ default: clientOnly(m.PixelateImageUI) })), { loading: () => null });
+const CropCircleUI = dynamic(() => import("./CropCircleUI").then((m) => ({ default: clientOnly(m.CropCircleUI) })), { loading: () => null });
+const ImageSplitterUI = dynamic(() => import("./ImageSplitterUI").then((m) => ({ default: clientOnly(m.ImageSplitterUI) })), { loading: () => null });
+const SocialMediaImageResizerUI = dynamic(() => import("./SocialMediaImageResizerUI").then((m) => ({ default: clientOnly(m.SocialMediaImageResizerUI) })), { loading: () => null });
+const ImageToTextUI = dynamic(() => import("./ImageToTextUI").then((m) => ({ default: clientOnly(m.ImageToTextUI) })), { loading: () => null });
+const CompressPngUI = dynamic(() => import("./CompressPngUI").then((m) => ({ default: clientOnly(m.CompressPngUI) })), { loading: () => null });
+const IcoToPngUI = dynamic(() => import("./IcoToPngUI").then((m) => ({ default: clientOnly(m.IcoToPngUI) })), { loading: () => null });
+const Base64ToImageUI = dynamic(() => import("./Base64ToImageUI").then((m) => ({ default: clientOnly(m.Base64ToImageUI) })), { loading: () => null });
+const ChangeImageDpiUI = dynamic(() => import("./ChangeImageDpiUI").then((m) => ({ default: clientOnly(m.ChangeImageDpiUI) })), { loading: () => null });
 
 export function GifMakerClient({ tool }: { tool: Tool }) {
   return <GifMakerUI acceptFormats={tool.acceptFormats} />;

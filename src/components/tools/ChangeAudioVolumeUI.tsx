@@ -33,7 +33,7 @@ import {
 import { computeWaveform } from "@/lib/tools/media-preview";
 import { CANVAS_COLUMN, STAGE_GROW } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 // Leaf types only; the engine stays behind the dynamic import in `processFn`.
 import { DEFAULT_MP3_BITRATE, type AudioOutputFormat } from "@/lib/tools/audio-format";
 import type { ChangeVolumeResult } from "@/lib/tools/audio-effects";
@@ -47,7 +47,7 @@ const FORMAT_OPTIONS: readonly { value: AudioOutputFormat; label: string }[] = [
   { value: "flac", label: "FLAC" },
 ];
 
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("change-audio-volume")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["change-audio-volume"].practicalLimitNote;
 
 export function ChangeAudioVolumeUI() {
   const [file, setFile] = useState<File | null>(null);

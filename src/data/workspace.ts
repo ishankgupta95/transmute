@@ -348,9 +348,8 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   { slug: "screen-recorder", name: "Screen Recorder", cat: "VIDEO", route: "⏺ → WEBM", kind: "record", engine: "MEDIARECORDER", accept: "SCREEN TAB WINDOW" },
   { slug: "webcam-recorder", name: "Webcam Recorder", cat: "VIDEO", route: "⏺ → WEBM · MP4", kind: "record", engine: "MEDIARECORDER", accept: "CAMERA MIC" },
   /*
-    The frame pages import no engine at all: `video-frames.ts` walks the
-    browser's own decoder through a canvas (the `playAndExtractFrames` reuse)
-    and only `video-to-images` pulls in jszip, for the archive. So the ZIP tool
+    The frame pages download no engine: the video worker decodes with the
+    browser's own codecs and draws to a canvas, and only `video-to-images` pulls in jszip, for the archive. So the ZIP tool
     names both and the single-still tool names only the canvas — naming an
     engine neither downloads would be the drift this field exists to stop.
   */
@@ -583,11 +582,10 @@ export const pipelineByArchetype: Record<Archetype, string[]> = {
   */
   "audiofilter": ["Decode", "Filter", "Encode"],
   /*
-    video-to-images and video-thumbnail. Both play or seek the clip through the
-    browser's own decoder, take the frames it presents, and encode them on a
-    canvas. "Sample" is the same word `gif` uses for the same walk — these two
-    reuse `playAndExtractFrames` — and they stop one step short of it, because
-    neither quantises a palette.
+    video-to-images and video-thumbnail. Both decode the clip in the video
+    worker, take the frames asked for, and encode them on a canvas. "Sample" is
+    the same word `gif` uses for the same step; these two stop one short of it,
+    because neither quantises a palette.
   */
   "frames": ["Sample", "Encode"],
 };

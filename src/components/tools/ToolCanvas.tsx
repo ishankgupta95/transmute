@@ -714,6 +714,7 @@ export function TextPane({
     <div
       className={cn(
         "flex min-h-0 min-w-0 flex-col",
+        "@container",
         tone === "out" ? "bg-bg-primary" : "bg-nocturne-sunken",
       )}
     >
@@ -721,14 +722,19 @@ export function TextPane({
         <span className="truncate leading-[1.4]">{label}</span>
         <span className="flex flex-none items-center gap-3 text-text-muted">
           {size && <span>{size}</span>}
-          {size && lines !== undefined && (
-            <span aria-hidden="true" className="opacity-40">
-              ·
+          {lines !== undefined && (
+            // In a narrow pane the title matters more than a second measure.
+            <span className={cn("flex gap-3", size && "@max-md:hidden")}>
+              {size && (
+                <span aria-hidden="true" className="opacity-40">
+                  ·
+                </span>
+              )}
+              <span>
+                {lines.toLocaleString("en-US")} {lines === 1 ? "LINE" : "LINES"}
+              </span>
             </span>
           )}
-          {lines !== undefined && <span>
-              {lines} {lines === 1 ? "LINE" : "LINES"}
-            </span>}
           {action}
         </span>
       </div>

@@ -49,4 +49,12 @@ describe("csvToJson", () => {
   it("keeps a column whose name is special to JavaScript", () => {
     expect(csvToJson("__proto__,a\nx,y").json).toContain('"__proto__": "x"');
   });
+
+  it("treats a quote in the middle of a value as a character", () => {
+    expect(rows('item,size\nPipe,5" steel\nBolt,2')).toEqual([
+      { item: "Pipe", size: '5" steel' },
+      { item: "Bolt", size: "2" },
+    ]);
+    expect(rows('a,b\n"x"y"z,""\n')).toEqual([{ a: 'xy"z', b: "" }]);
+  });
 });

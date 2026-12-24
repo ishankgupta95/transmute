@@ -47,11 +47,19 @@ export function unfoldLines(text: string): string[] {
   // exporters actually write, and CR alone still turns up from old Mac tools.
   const raw = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
   const out: string[] = [];
+  let softBreak = false;
   for (const line of raw) {
+    // Quoted-printable has its own wrapping: a trailing "=" and no indent.
+    if (softBreak) {
+      out[out.length - 1] = out[out.length - 1].slice(0, -1) + line;
+      softBreak = line.endsWith("=");
+      continue;
+    }
     if ((line.startsWith(" ") || line.startsWith("\t")) && out.length > 0) {
       out[out.length - 1] += line.slice(1);
     } else {
       out.push(line);
+      softBreak = line.endsWith("=") && QUOTED_PRINTABLE.test(line);
     }
   }
   return out.filter((l) => l.trim().length > 0);
@@ -106,13 +114,54 @@ export function parseContentLine(line: string): ContentLine | null {
     const eq = part.indexOf("=");
     // A bare parameter with no `=` is legacy vCard 2.1 (`TEL;HOME:…`). It is
     // still meaningful, so it is kept as TYPE rather than thrown away.
-    if (eq < 0) {
-      if (part.trim()) params.TYPE = unquote(part.trim());
+    const key = eq < 0 ? "TYPE" : part.slice(0, eq).trim().toUpperCase();
+    const given = unquote(part.slice(eq + 1).trim());
+    if (eq < 0 && !given) continue;
+    if (eq < 0 && /^(quoted-printable|base64|7bit|8bit)$/i.test(given)) {
+      params.ENCODING = given;
       continue;
     }
-    params[part.slice(0, eq).trim().toUpperCase()] = unquote(part.slice(eq + 1).trim());
+    // `TYPE=CELL;TYPE=VOICE` is one list written as two parameters.
+    params[key] = key === "TYPE" && params.TYPE ? `${params.TYPE},${given}` : given;
   }
-  return { name, params, value };
+  return {
+    name,
+    params,
+    value: /^quoted-printable$/i.test(params.ENCODING ?? "")
+      ? decodeQuotedPrintable(value, params.CHARSET)
+      : value,
+  };
+}
+
+const QUOTED_PRINTABLE = /^[^:]*;(?:ENCODING=)?QUOTED-PRINTABLE[;:]/i;
+
+/**
+ * vCard 2.1's way of carrying anything that is not ASCII, and what many Android
+ * phones still export: `=E6=9D=8E` is 李. An ENCODED separator is part of the
+ * text, so it comes back escaped and the structured fields still split right.
+ */
+function decodeQuotedPrintable(value: string, charset = "utf-8"): string {
+  const bytes: number[] = [];
+  for (let i = 0; i < value.length; i += 1) {
+    const hex = value[i] === "=" ? /^[0-9A-Fa-f]{2}/.exec(value.slice(i + 1, i + 3))?.[0] : undefined;
+    if (hex) {
+      const byte = parseInt(hex, 16);
+      if (byte === 0x3b || byte === 0x2c || byte === 0x5c) bytes.push(0x5c);
+      bytes.push(byte);
+      i += 2;
+    } else {
+      const point = value.codePointAt(i) ?? 0;
+      bytes.push(...new TextEncoder().encode(String.fromCodePoint(point)));
+      if (point > 0xffff) i += 1;
+    }
+  }
+  let decoder: TextDecoder;
+  try {
+    decoder = new TextDecoder(charset);
+  } catch {
+    decoder = new TextDecoder();
+  }
+  return decoder.decode(new Uint8Array(bytes)).replace(/\r\n?/g, "\n");
 }
 
 function unquote(s: string): string {
@@ -225,11 +274,14 @@ export function findBlocks(blocks: readonly Block[], kind: string): Block[] {
  * ⚠ The leading-character guard is not paranoia. A cell beginning `=`, `+`,
  * `-` or `@` is executed as a FORMULA when the file is opened in Excel,
  * Numbers or Sheets, and contact and calendar exports are full of attacker- or
- * accident-supplied text. Prefixing a single quote is the standard defusal and
- * costs a character no spreadsheet displays.
+ * accident-supplied text. Prefixing a single quote is the standard defusal.
+ *
+ * A phone number is let through as it is. Digits and brackets cannot call
+ * anything, and "'+44 20 7946 0958" is not a number any address book dials.
  */
 export function csvCell(value: string): string {
-  const defused = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  const harmless = /^[+-][\d\s().\/-]*\d[\d\s().\/-]*(?: \([\p{L}\d /_-]+\))?$/u.test(value);
+  const defused = !harmless && /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   return /[",\n\r]/.test(defused) ? `"${defused.replace(/"/g, '""')}"` : defused;
 }
 

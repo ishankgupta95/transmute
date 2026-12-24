@@ -99,7 +99,7 @@ describe("JsonToCsvUI", () => {
     const pre = screen.getByText(
       (_, el) =>
         el?.tagName === "PRE" &&
-        el.textContent?.includes("a\n\nok") === true,
+        el.textContent?.includes('a\n""\nok') === true,
     );
     expect(pre).toBeInTheDocument();
   });

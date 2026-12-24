@@ -39,7 +39,7 @@ export function countText(text: string): TextCounts {
     characters: countCharacters(text),
     charactersNoSpaces: countCharacters(text.replace(/\s/g, "")),
     words: wordCount,
-    sentences: text.match(/[.!?]+(?=\s|$)|[。！？]+/g)?.length || some,
+    sentences: text.match(/[.!?…]+["'”’»)\]]*(?=\s|$)|[。！？]+/g)?.length || some,
     paragraphs: text.split(/\n\s*\n/).filter((p) => p.trim()).length || some,
     readingTime: minutes < 1 ? "< 1 min" : `${minutes} min`,
   };

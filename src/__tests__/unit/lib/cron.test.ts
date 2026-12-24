@@ -86,4 +86,10 @@ describe("nextCronRuns", () => {
       expect(nextCronRuns(schedule(expression), 5, from).map((r) => r.getTime()), expression).toEqual(slow);
     }
   });
+
+  it("counts */2 as unrestricted when both day fields are set, as cron does", () => {
+    // Odd dates that are also Mondays, not odd dates or Mondays.
+    const runs = nextCronRuns(schedule("0 0 */2 * 1"), 4, new Date(2026, 0, 1));
+    expect(runs.map((r) => [r.getDate(), r.getDay()])).toEqual([[5, 1], [19, 1], [9, 1], [23, 1]]);
+  });
 });

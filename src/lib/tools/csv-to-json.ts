@@ -34,6 +34,9 @@ function parseRows(text: string, delimiter: CsvDelimiter, maxRows = Infinity): s
   let row: string[] = [];
   let cur = "";
   let inQuotes = false;
+  // A quote opens a quoted value only as its first character. Anywhere else it
+  // is data (5" pipe); reading it as an opener swallows the rest of the file.
+  let atStart = true;
   for (let i = 0; i < text.length && rows.length < maxRows; i++) {
     const ch = text[i];
     if (inQuotes) {
@@ -45,19 +48,23 @@ function parseRows(text: string, delimiter: CsvDelimiter, maxRows = Infinity): s
       } else {
         cur += ch;
       }
-    } else if (ch === '"') {
+    } else if (ch === '"' && atStart) {
       inQuotes = true;
+      atStart = false;
     } else if (ch === delimiter) {
       row.push(cur);
       cur = "";
+      atStart = true;
     } else if (ch === "\n" || ch === "\r") {
       if (ch === "\r" && text[i + 1] === "\n") i++; // CRLF
       row.push(cur);
       cur = "";
       rows.push(row);
       row = [];
+      atStart = true;
     } else {
       cur += ch;
+      atStart = false;
     }
   }
   if (rows.length < maxRows && (cur !== "" || row.length > 0)) {

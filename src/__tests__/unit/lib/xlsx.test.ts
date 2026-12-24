@@ -10,10 +10,10 @@ import {
   csvZipName,
   CSV_DELIMITERS,
   CSV_EOL,
-  EXAMPLE_DATE_SERIAL,
   excelSerialToIsoDate,
   isDateFormatCode,
-  readDateStyleFlags,
+  excelSerialToText,
+  readDateStyles,
   readXlsx,
   rowIndexFromRef,
   rowsToCsv,
@@ -239,17 +239,38 @@ describe("built-in date number format ids", () => {
   const NOT_DATE_IDS = [...range(0, 13), ...range(23, 26), ...range(37, 44), 48, 49];
 
   it("marks every built-in date and time id as a date", () => {
-    expect(readDateStyleFlags(numberedStyles(DATE_IDS))).toEqual(DATE_IDS.map(() => true));
+    expect(readDateStyles(numberedStyles(DATE_IDS)).every((kind) => kind !== null)).toBe(true);
   });
 
   it("leaves the number, currency, accounting and text ids alone", () => {
-    expect(readDateStyleFlags(numberedStyles(NOT_DATE_IDS))).toEqual(
-      NOT_DATE_IDS.map(() => false),
-    );
+    expect(readDateStyles(numberedStyles(NOT_DATE_IDS)).every((kind) => kind === null)).toBe(true);
   });
 });
 
 /* ── Date serials ─────────────────────────────────────────────────────────── */
+
+describe("excelSerialToText", () => {
+  it("writes days, times and elapsed time without losing what the cell held", () => {
+    expect(excelSerialToText(45678, "day")).toBe("2025-01-21");
+    expect(excelSerialToText(45678.75, "day")).toBe("2025-01-21 18:00:00");
+    expect(excelSerialToText(45678, "clock")).toBe("2025-01-21 00:00:00");
+    expect(excelSerialToText(0.25, "clock")).toBe("06:00:00");
+    expect(excelSerialToText(0, "clock")).toBe("00:00:00");
+    expect(excelSerialToText(49.5 / 24, "elapsed")).toBe("49:30:00");
+    expect(excelSerialToText(-0.5, "elapsed")).toBe("-12:00:00");
+    expect(excelSerialToText(45678, "day", true)).toBe("2029-01-22");
+  });
+
+  it("carries a second that only float error keeps out of the next minute", () => {
+    expect(excelSerialToText(45678.999999999993, "clock")).toBe("2025-01-22 00:00:00");
+    // 14:33:05 as Excel stores it.
+    expect(excelSerialToText(45678.606307870368, "clock")).toBe("2025-01-21 14:33:05");
+  });
+
+  it("refuses a number that is no day", () => {
+    for (const n of [0, 60, -3, 1e7, Number.NaN]) expect(excelSerialToText(n, "day"), String(n)).toBeNull();
+  });
+});
 
 describe("excelSerialToIsoDate", () => {
   it("converts a serial in the default 1900 date system", () => {
@@ -285,11 +306,6 @@ describe("excelSerialToIsoDate", () => {
     expect(excelSerialToIsoDate(Number.NaN)).toBeNull();
     expect(excelSerialToIsoDate(Number.POSITIVE_INFINITY)).toBeNull();
     expect(excelSerialToIsoDate(1e300)).toBeNull();
-  });
-
-  it("is the serial the on-screen disclosure quotes", () => {
-    expect(EXAMPLE_DATE_SERIAL).toBe(45678);
-    expect(excelSerialToIsoDate(EXAMPLE_DATE_SERIAL)).toBe("2025-01-21");
   });
 });
 
@@ -454,7 +470,7 @@ describe("readXlsx over a real package", () => {
       // Rows 4 and 5 are absent from the file entirely.
       ["", "", ""],
       ["", "", ""],
-      ["45678", "45679", "3.5"],
+      ["2025-01-21", "2025-01-22", "3.5"],
       ['Say "hi", now', "Hello ", "Line1\nLine2"],
     ]);
     expect(wb.sheets[0].rowCount).toBe(7);
@@ -476,7 +492,7 @@ describe("readXlsx over a real package", () => {
     expect(wb.sheets[1].rows[0][0]).not.toContain("PHONETIC");
   });
 
-  it("counts the cells whose raw serial number is really a date", async () => {
+  it("counts the cells that are really dates", async () => {
     const wb = await readXlsx(await buildZip(FULL_PACKAGE), "book.xlsx");
     expect(wb.styleTableRead).toBe(true);
     // A6 (built-in numFmtId 14) and B6 (custom yyyy-mm-dd). C6 wears a custom
@@ -697,47 +713,33 @@ describe("XlsxToCsvUI", () => {
     expect(screen.getByText(/Drop an \.xlsx workbook/i)).toBeTruthy();
   });
 
-  it("pairs the worked example serial with the date it really is", async () => {
-    dropWorkbook(
-      await buildZip({
-        "xl/workbook.xml": oneSheetWorkbook(),
+  it("shows the date and the short form of a number, on the workbook's own calendar", async () => {
+    const book = (extra: string) =>
+      buildZip({
+        "xl/workbook.xml": oneSheetWorkbook(extra),
         "xl/_rels/workbook.xml.rels": oneSheetRels(STYLES_REL),
         "xl/styles.xml": numberedStyles([0, 14]),
-        "xl/worksheets/sheet1.xml": `<worksheet xmlns="${MAIN_NS}"><sheetData><row r="1"><c r="A1" s="1"><v>45678</v></c></row></sheetData></worksheet>`,
-      }),
-      "dates.xlsx",
+        "xl/worksheets/sheet1.xml": `<worksheet xmlns="${MAIN_NS}"><sheetData><row r="1"><c r="A1" s="1"><v>45678</v></c><c r="B1"><v>1.1000000000000001</v></c><c r="C1" s="1"><v>60</v></c></row></sheetData></worksheet>`,
+      });
+    dropWorkbook(await book(""), "dates.xlsx");
+    await waitFor(() =>
+      expect(screen.getByLabelText("CSV preview").textContent).toContain("2025-01-21,1.1,60"),
     );
+    // 60 is Excel's 29 February 1900, which never happened.
+    expect(await warningText()).toMatch(/1 cell is formatted as a date but holds a number/);
 
-    const text = await warningText();
-    expect(text).toContain("45678 rather than 2025-01-21");
-    // 2025-01-15 is serial 45672 — the pair this sentence used to assert.
-    expect(text).not.toContain("2025-01-15");
+    const mac = await readXlsx(await book(`<workbookPr date1904="1"/>`), "mac.xlsx");
+    expect(mac.sheets[0].rows[0][0]).toBe("2029-01-22");
   });
 
-  it("moves the worked example onto the 1904 epoch when the workbook declares it", async () => {
-    dropWorkbook(
-      await buildZip({
-        "xl/workbook.xml": oneSheetWorkbook(`<workbookPr date1904="1"/>`),
-        "xl/_rels/workbook.xml.rels": oneSheetRels(STYLES_REL),
-        "xl/styles.xml": numberedStyles([0, 14]),
-        "xl/worksheets/sheet1.xml": `<worksheet xmlns="${MAIN_NS}"><sheetData><row r="1"><c r="A1" s="1"><v>45678</v></c></row></sheetData></worksheet>`,
-      }),
-      "mac-dates.xlsx",
-    );
-
-    const text = await warningText();
-    expect(text).toContain("45678 rather than 2029-01-22");
-    expect(text).toContain("1904-01-01");
-  });
-
-  it("warns about a date column carried on a locale short-date format", async () => {
+  it("writes a date column carried on a locale short-date format", async () => {
     dropWorkbook(await buildZip(localeDatePackage()), "invoices.xlsx");
 
     await waitFor(() => {
-      expect(screen.getByLabelText("CSV preview").textContent).toContain("45670");
+      expect(screen.getByLabelText("CSV preview").textContent).toContain("2025-01-13");
     });
     expect(screen.getByText("DATE CELLS").parentElement?.textContent).toContain("5");
-    expect(await warningText()).toMatch(/5 cells .* carry a date or time format/);
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("says how many cells a missing shared-string table emptied", async () => {

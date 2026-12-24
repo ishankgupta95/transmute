@@ -23,20 +23,16 @@
  * file Excel saved and wrong for a file some library wrote without results.
  * `XlsxSheet.formulaCells` counts them so the UI can say so.
  *
- * **Dates are not formatted.** In XLSX a date is a plain number — days since
- * 1899-12-30, or since 1904-01-01 in a workbook that says so — and the only
- * thing that makes it a date is a number format pointed at by the cell's style
- * index. Rendering that number as a date correctly means implementing Excel's
- * format-code language (`d mmm yyyy`, `[$-409]h:mm AM/PM`), and half an
- * implementation is worse than none: a cell that comes back as the wrong day
- * is a silent error, while `45678` is an obvious one.
- *
- * So the raw serial is emitted — and, because "we quietly wrote 45678 where
- * you expected a date" is exactly the kind of loss this codebase refuses to
- * ship in silence, the styles table IS parsed, purely to COUNT how many cells
- * that affects. `XlsxSheet.dateFormattedCells` is that count and the UI prints
- * it. `XlsxWorkbook.styleTableRead` is false when the styles part was missing
- * or unreadable, so the UI can say the count is unknown rather than say zero.
+ * **Dates are written as ISO 8601, not in the cell's own display format.** In
+ * XLSX a date is a plain number — days since 1899-12-30, or since 1904-01-01 in
+ * a workbook that says so — and what makes it a date is a number format pointed
+ * at by the cell's style. Reproducing that format means implementing Excel's
+ * whole format-code language (`d mmm yyyy`, `[$-409]h:mm AM/PM`); writing
+ * `2025-01-21 14:30:00` needs none of it, cannot be misread as another
+ * country's order, and loses nothing the cell held. A number that is not a day
+ * on that calendar is left as it is and counted in `unwrittenDates`.
+ * `XlsxWorkbook.styleTableRead` is false when the styles part was missing or
+ * unreadable, so the UI can say dates could not be told from numbers.
  *
  * The same rule governs the string table: a `t="s"` cell whose index does not
  * resolve — the whole `sharedStrings.xml` missing, or an index past the end of
@@ -66,9 +62,11 @@ export interface XlsxSheet {
   columnCount: number;
   /**
    * Numeric cells whose style points at a date or time number format.
-   * Their raw serial numbers are what `rows` holds — see the header comment.
+   * `rows` holds them as ISO 8601 text — see the header comment.
    */
   dateFormattedCells: number;
+  /** The ones among them whose number is no real date; `rows` keeps the number. */
+  unwrittenDates: number;
   /**
    * Cells holding a plain number. The population `dateFormattedCells` is a
    * subset of, and the only cells a missing style table leaves in doubt: a
@@ -114,9 +112,8 @@ export interface XlsxWorkbook {
   /**
    * `<workbookPr date1904="1"/>` — serials in this workbook count from
    * 1904-01-01 rather than 1899-12-30. Classic Mac Excel wrote this by
-   * default and files descended from one still carry it. Nothing here
-   * converts serials for the CSV, but the disclosure quotes a worked example
-   * and the two systems are 1462 days apart, so it has to know which.
+   * default and files descended from one still carry it. The two systems are
+   * 1462 days apart, so every date depends on knowing which this is.
    */
   date1904: boolean;
 }
@@ -241,21 +238,34 @@ const BUILTIN_DATE_FORMAT_IDS = new Set([
  *           `[ss]`, which are the whole point of formats 45–47
  */
 export function isDateFormatCode(code: string): boolean {
+  return dateFormatKind(code) !== null;
+}
+
+/**
+ * What a date-like cell counts: calendar days, a time of day (with or without a
+ * date), or elapsed time, which runs past 24 hours. Null for a plain number.
+ */
+export type DateFormatKind = "day" | "clock" | "elapsed" | null;
+
+export function dateFormatKind(code: string): DateFormatKind {
   let rest = code;
 
   // Elapsed time is a bracket that IS a date code. Decide before stripping.
-  if (/\[[hms]+\]/i.test(rest)) return true;
+  if (/\[[hms]+\]/i.test(rest)) return "elapsed";
 
   rest = rest
     .replace(/"[^"]*"/g, "")
     .replace(/\\./g, "")
-    .replace(/\[[^\]]*\]/g, "");
+    .replace(/\[[^\]]*\]/g, "")
+    // `_x` leaves the width of an x, `*x` fills with it. Neither is a code.
+    .replace(/[_*]./g, "");
 
   // AM/PM and A/P are clock markers whose letters would otherwise be lost
   // along with the rest of the alphabet, and a code can be `h AM/PM` alone.
-  if (/AM\/PM|A\/P/i.test(rest)) return true;
+  if (/AM\/PM|A\/P/i.test(rest)) return "clock";
 
-  return /[ymdhs]/i.test(rest);
+  if (/[hs]/i.test(rest)) return "clock";
+  return /[ymd]/i.test(rest) ? "day" : null;
 }
 
 /* ── Date serials ─────────────────────────────────────────────────────────── */
@@ -270,22 +280,9 @@ const EPOCH_1900_AFTER_LEAP = Date.UTC(1899, 11, 30);
 const EPOCH_1904 = Date.UTC(1904, 0, 1);
 
 /**
- * The serial the on-screen disclosure uses as its worked example.
- *
- * Its partner date is DERIVED by `excelSerialToIsoDate` against the workbook
- * in hand rather than written into the sentence, because the pair depends on
- * which date system the file declares — and because a hand-written pair is
- * exactly the kind of thing that ships wrong and stays wrong.
- */
-export const EXAMPLE_DATE_SERIAL = 45678;
-
-/**
  * A date serial as an ISO calendar date, or `null` where it is not one.
  *
- * This is NOT the format-code implementation the header refuses to write: it
- * renders no cell and never touches the CSV. It exists so the warning can say
- * what a serial actually is instead of asserting a remembered pair, and it is
- * exact because the two things that move the answer are handled here:
+ * Two things move the answer, and both are handled here:
  *
  *   The 1900 leap-day bug. Excel's serial 60 is 1900-02-29, a day that never
  *   existed — Lotus 1-2-3 had the bug and Excel kept it so old files still
@@ -324,6 +321,37 @@ export function excelSerialToIsoDate(serial: number, date1904 = false): string |
   // 10-character slice would turn into nonsense.
   if (!Number.isFinite(year) || year > 9999) return null;
   return date.toISOString().slice(0, 10);
+}
+
+/**
+ * A date cell's number as text: `2025-01-21`, `2025-01-21 14:30:00`, `14:30:00`
+ * for a time with no day, `49:30:00` for elapsed time. A date keeps its time of
+ * day even where the format hides it. Null where the number is no real date.
+ */
+export function excelSerialToText(
+  serial: number,
+  kind: Exclude<DateFormatKind, null>,
+  date1904 = false,
+): string | null {
+  if (!Number.isFinite(serial)) return null;
+  // Whole milliseconds first, so 23:59:59.9999 lands on the next day's 00:00.
+  const total = Math.round(Math.abs(serial) * MS_PER_DAY);
+  if (!Number.isSafeInteger(total)) return null;
+  const clock = (ms: number): string => {
+    const two = (n: number) => String(n).padStart(2, "0");
+    const seconds = Math.floor(ms / 1000);
+    const rest = ms % 1000;
+    return `${two(Math.floor(seconds / 3600))}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}${rest ? `.${String(rest).padStart(3, "0")}` : ""}`;
+  };
+
+  if (kind === "elapsed") return `${serial < 0 ? "-" : ""}${clock(total)}`;
+  if (serial < 0) return null;
+  const time = total % MS_PER_DAY;
+  const day = (total - time) / MS_PER_DAY;
+  if (day === 0 && (kind === "clock" || time > 0)) return clock(time);
+  const date = excelSerialToIsoDate(day, date1904);
+  if (date === null) return null;
+  return time === 0 && kind === "day" ? date : `${date} ${clock(time)}`;
 }
 
 /* ── XML helpers ──────────────────────────────────────────────────────────── */
@@ -422,7 +450,7 @@ function sharedStringText(si: Element): string {
  * A cell's `s` attribute indexes this array. Custom formats (id ≥ 164) are
  * looked up in `<numFmts>`; everything else falls back to the built-in table.
  */
-export function readDateStyleFlags(xml: string): boolean[] {
+export function readDateStyles(xml: string): DateFormatKind[] {
   const doc = parseXml(xml, "styles");
 
   const custom = new Map<number, string>();
@@ -437,10 +465,14 @@ export function readDateStyleFlags(xml: string): boolean[] {
 
   return byLocalName(cellXfs, "xf").map((xf) => {
     const id = Number(xf.getAttribute("numFmtId") ?? "0");
-    if (!Number.isFinite(id)) return false;
+    if (!Number.isFinite(id)) return null;
     const code = custom.get(id);
-    if (code !== undefined) return isDateFormatCode(code);
-    return BUILTIN_DATE_FORMAT_IDS.has(id);
+    if (code !== undefined) return dateFormatKind(code);
+    if (!BUILTIN_DATE_FORMAT_IDS.has(id)) return null;
+    if (id === 46) return "elapsed";
+    // 18–22, 45 and 47 show a clock; so do 32–35 in the East Asian block.
+    const clock = (id >= 18 && id <= 22) || (id >= 32 && id <= 35) || id === 45 || id === 47;
+    return clock ? "clock" : "day";
   });
 }
 
@@ -449,6 +481,7 @@ export function readDateStyleFlags(xml: string): boolean[] {
 interface SheetParseResult {
   rows: string[][];
   dateFormattedCells: number;
+  unwrittenDates: number;
   numericCells: number;
   formulaCells: number;
   errorCells: number;
@@ -459,6 +492,7 @@ interface SheetParseResult {
 const EMPTY_SHEET: SheetParseResult = {
   rows: [],
   dateFormattedCells: 0,
+  unwrittenDates: 0,
   numericCells: 0,
   formulaCells: 0,
   errorCells: 0,
@@ -476,7 +510,8 @@ const EMPTY_SHEET: SheetParseResult = {
 export function parseWorksheet(
   xml: string,
   sharedStrings: string[],
-  dateStyles: boolean[] = [],
+  dateStyles: DateFormatKind[] = [],
+  date1904 = false,
 ): SheetParseResult {
   const doc = parseXml(xml, "worksheet");
 
@@ -484,6 +519,7 @@ export function parseWorksheet(
   let maxRow = 0;
   let maxCol = -1;
   let dateFormattedCells = 0;
+  let unwrittenDates = 0;
   let numericCells = 0;
   let formulaCells = 0;
   let errorCells = 0;
@@ -506,14 +542,24 @@ export function parseWorksheet(
       const type = cell.getAttribute("t") ?? "n";
       if (childrenNamed(cell, "f").length > 0) formulaCells++;
 
-      const { text: value, unresolvedSharedString } = cellText(cell, type, sharedStrings);
+      const read = cellText(cell, type, sharedStrings);
+      const { unresolvedSharedString } = read;
+      let value = read.text;
       if (unresolvedSharedString) unresolvedSharedStrings++;
       if (type === "e" && value !== "") errorCells++;
 
       if (type === "n" && value !== "") {
         numericCells++;
         const styleIndex = Number(cell.getAttribute("s") ?? "");
-        if (Number.isFinite(styleIndex) && dateStyles[styleIndex]) dateFormattedCells++;
+        const kind = Number.isFinite(styleIndex) ? dateStyles[styleIndex] : null;
+        if (kind) {
+          dateFormattedCells++;
+          const written = excelSerialToText(Number(value), kind, date1904);
+          if (written === null) unwrittenDates++;
+          else value = written;
+        } else {
+          value = shortestNumber(value);
+        }
       }
 
       if (value === "") continue;
@@ -540,11 +586,22 @@ export function parseWorksheet(
   return {
     rows,
     dateFormattedCells,
+    unwrittenDates,
     numericCells,
     formulaCells,
     errorCells,
     unresolvedSharedStrings,
   };
+}
+
+/**
+ * Excel saves 1.1 as 1.1000000000000001, all seventeen digits of the double.
+ * The shortest spelling of the same double is the number that was typed.
+ */
+function shortestNumber(raw: string): string {
+  if (raw.replace(/\D/g, "").length < 16) return raw;
+  const short = String(Number(raw));
+  return short.length < raw.length && /^-?[\d.]+$/.test(short) ? short : raw;
 }
 
 interface CellValue {
@@ -564,7 +621,7 @@ const plainCell = (text: string): CellValue => ({ text, unresolvedSharedString: 
  *   t="b"          `<v>` is 0 or 1 — written out as FALSE / TRUE, as Excel does
  *   t="e"          `<v>` is an error literal: `#REF!`, `#DIV/0!`, `#N/A`
  *   t="d"          an ISO-8601 date (ECMA-376 Strict; rare, passed through)
- *   t="n" / absent a number, verbatim — including a date's serial (see header)
+ *   t="n" / absent a number; a date's is turned into text by the caller
  */
 function cellText(cell: Element, type: string, sharedStrings: string[]): CellValue {
   if (type === "inlineStr") {
@@ -767,20 +824,21 @@ export async function readXlsx(buffer: ArrayBuffer, fileName = ""): Promise<Xlsx
 
   const stylesPath = byType("/styles") ?? `${workbookDir}/styles.xml`;
   const stylesXml = await read(stylesPath);
-  let dateStyles: boolean[] = [];
+  let dateStyles: DateFormatKind[] = [];
   let styleTableRead = false;
   if (stylesXml) {
     try {
-      dateStyles = readDateStyleFlags(stylesXml);
+      dateStyles = readDateStyles(stylesXml);
       styleTableRead = true;
     } catch {
       // A damaged styles part must not take the data down with it — the cells
-      // are still perfectly readable. What is lost is the ability to say how
-      // many of them are dates, and `styleTableRead: false` says exactly that.
+      // are still perfectly readable. What is lost is telling a date from a
+      // number, and `styleTableRead: false` says exactly that.
       styleTableRead = false;
     }
   }
 
+  const date1904 = readsDate1904(workbookDoc);
   const sheets: XlsxSheet[] = [];
 
   for (const sheet of byLocalName(workbookDoc, "sheet")) {
@@ -790,7 +848,7 @@ export async function readXlsx(buffer: ArrayBuffer, fileName = ""): Promise<Xlsx
     const path = target ?? `${workbookDir}/worksheets/sheet${sheets.length + 1}.xml`;
     const sheetXml = await read(path);
 
-    const parsed = sheetXml ? parseWorksheet(sheetXml, sharedStrings, dateStyles) : EMPTY_SHEET;
+    const parsed = sheetXml ? parseWorksheet(sheetXml, sharedStrings, dateStyles, date1904) : EMPTY_SHEET;
 
     sheets.push({
       name,
@@ -799,6 +857,7 @@ export async function readXlsx(buffer: ArrayBuffer, fileName = ""): Promise<Xlsx
       rowCount: parsed.rows.length,
       columnCount: parsed.rows[0]?.length ?? 0,
       dateFormattedCells: parsed.dateFormattedCells,
+      unwrittenDates: parsed.unwrittenDates,
       numericCells: parsed.numericCells,
       formulaCells: parsed.formulaCells,
       errorCells: parsed.errorCells,
@@ -817,7 +876,7 @@ export async function readXlsx(buffer: ArrayBuffer, fileName = ""): Promise<Xlsx
     sheets,
     styleTableRead,
     sharedStringsRead,
-    date1904: readsDate1904(workbookDoc),
+    date1904,
   };
 }
 

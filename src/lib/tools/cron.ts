@@ -139,9 +139,9 @@ export function nextCronRuns({ fields, allowed }: CronSchedule, count: number, a
   const minutes = [...allowed.minute].sort((a, b) => a - b);
 
   // POSIX/Vixie rule: when *both* day-of-month and day-of-week are restricted,
-  // the job runs when EITHER matches. Only when one of them is `*` do the two
-  // combine as an intersection.
-  const eitherDay = fields[2] !== "*" && fields[4] !== "*";
+  // the job runs when EITHER matches. A field that starts with `*` counts as
+  // unrestricted there, `*/2` included, and then both have to match.
+  const eitherDay = !fields[2].startsWith("*") && !fields[4].startsWith("*");
 
   const [y, m, d] = [after.getFullYear(), after.getMonth(), after.getDate()];
   for (let i = 0; i < HORIZON_DAYS && runs.length < count; i++) {

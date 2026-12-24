@@ -24,4 +24,21 @@ describe("jsonToCsv", () => {
     expect(jsonToCsv("[").error).not.toBe("");
     expect(jsonToCsv("  ").error).toBe("");
   });
+
+  it("keeps every digit of a number too long for a double", () => {
+    expect(jsonToCsv('[{"id":12345678901234567890,"n":1.5,"list":[9007199254740993]}]').csv).toBe(
+      "id,n,list\n12345678901234567890,1.5,[9007199254740993]",
+    );
+  });
+
+  it("loses no column: empty objects, clashing paths and special names all stay", () => {
+    expect(jsonToCsv('[{"a.b":1,"a":{"b":2},"m":{},"__proto__":3}]')).toMatchObject({
+      csv: "a.b,a.b_2,m,__proto__\n1,2,,3",
+      cols: 4,
+    });
+  });
+
+  it("writes a lone empty value so the row is not a blank line", () => {
+    expect(jsonToCsv('[{"a":""},{"a":"x"}]').csv).toBe('a\n""\nx');
+  });
 });

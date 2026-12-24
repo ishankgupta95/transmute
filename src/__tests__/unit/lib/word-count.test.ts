@@ -30,4 +30,8 @@ describe("countText", () => {
   it("does not split a number at its decimal point", () => {
     expect(countText("Version 3.5 is out.").sentences).toBe(1);
   });
+
+  it("ends a sentence at the closing quote or bracket after its full stop", () => {
+    expect(countText('He said "Go." (She went.) “Fine.”').sentences).toBe(3);
+  });
 });

@@ -14,6 +14,8 @@ export function parseCsv(text: string): string[][] {
   let row: string[] = [];
   let cell = "";
   let quoted = false;
+  // Only a value's first character can open quotes; later ones are data (5" pipe).
+  let atStart = true;
 
   // Normalise line endings first so a CRLF file does not leave \r in a cell.
   const src = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
@@ -30,16 +32,23 @@ export function parseCsv(text: string): string[][] {
       } else cell += ch;
       continue;
     }
-    if (ch === '"') quoted = true;
-    else if (ch === ",") {
+    if (ch === '"' && atStart) {
+      quoted = true;
+      atStart = false;
+    } else if (ch === ",") {
       row.push(cell);
       cell = "";
+      atStart = true;
     } else if (ch === "\n") {
       row.push(cell);
       rows.push(row);
       row = [];
       cell = "";
-    } else cell += ch;
+      atStart = true;
+    } else {
+      cell += ch;
+      atStart = false;
+    }
   }
   // A file not ending in a newline still has a last row.
   if (cell !== "" || row.length > 0) {

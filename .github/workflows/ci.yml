@@ -7,6 +7,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request stops the run it replaces. A push to master gets
+# a group of its own, so a deploy is never cut off.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   # The same checks as the pre-commit hook. A push made with --no-verify skips
   # that hook, so nothing deploys until they pass here too.
@@ -30,7 +36,12 @@ jobs:
   conversions:
     # Not ubuntu-latest: that is 26.04, where Playwright 1.59 cannot install a browser.
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 15
+    strategy:
+      # One part failing says nothing about the others, so let them finish.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,7 +55,7 @@ jobs:
         run: |
           node src/__tests__/e2e/pwa/static-server.mjs 3000 &
           curl --retry 20 --retry-delay 1 --retry-connrefused -sSf -o /dev/null http://localhost:3000/
-          npm run test:e2e:conversion -- --reporter=line --workers=2
+          npm run test:e2e:conversion -- --reporter=line --workers=2 --shard=${{ matrix.part }}/4
         env:
           # Tells Playwright to use the server above instead of starting its own.
           TRANSMUTE_SERVED: "1"

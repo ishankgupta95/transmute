@@ -171,7 +171,7 @@ describe("compress-video-to-size says what the engine does", () => {
       that it does not drift back into a guarantee.
     */
     expect(VIDEO_COMPRESS, "the encode path is gone; re-check the copy").toContain(
-      "const blob = await transcodeVideo(",
+      "const { blob, warnings } = await transcodeVideo(",
     );
     /*
       "There is no pass-through here" is a claim about the module, and the

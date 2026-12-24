@@ -65,7 +65,7 @@ async function run(
   const source = await probeVideo(file, { signal: ctx.signal });
   const settings = plan(source);
   const speed = settings.speed ?? 1;
-  const blob = await transcodeVideo(
+  const { blob, warnings } = await transcodeVideo(
     file,
     {
       from: 0,
@@ -82,13 +82,14 @@ async function run(
     },
     ctx,
   );
+  if (source.audio === "undecodable") warnings.push(UNDECODABLE_AUDIO_WARNING);
   ctx.onProgress?.(100);
   return {
     blob,
     fileName: `${file.name.replace(/\.[^.]+$/, "")}-${suffix}.mp4`,
     originalSize: file.size,
     newSize: blob.size,
-    ...(source.audio === "undecodable" ? { warnings: [UNDECODABLE_AUDIO_WARNING] } : {}),
+    ...(warnings.length ? { warnings } : {}),
   };
 }
 

@@ -15,7 +15,7 @@ vi.mock("@/lib/workers/video-client", () => ({ probeVideo, transcodeVideo }));
 vi.mock("@/lib/tools/video-utils", () => ({ assertWebCodecsSupported }));
 
 import { compressVideo } from "@/lib/tools/video-compress";
-import { WEBCODECS_AAC_MESSAGE } from "@/lib/utils/webcodecs-support";
+import { NO_SOUND_ENCODER_MESSAGE } from "@/lib/utils/webcodecs-support";
 import type { VideoProbe } from "@/lib/workers/video-protocol";
 
 const CLIP: VideoProbe = {
@@ -40,7 +40,7 @@ const source = (over: Partial<VideoProbe>) => probeVideo.mockResolvedValue({ ...
 beforeEach(() => {
   vi.resetAllMocks();
   probeVideo.mockResolvedValue(CLIP);
-  transcodeVideo.mockResolvedValue(new Blob([new Uint8Array(50)], { type: "video/mp4" }));
+  transcodeVideo.mockResolvedValue({ blob: new Blob([new Uint8Array(50)], { type: "video/mp4" }), warnings: [] });
 });
 
 describe("compressVideo", () => {
@@ -135,8 +135,8 @@ describe("compressVideo", () => {
   });
 
   it("lets the worker's own message reach the user", async () => {
-    transcodeVideo.mockRejectedValue(new Error(WEBCODECS_AAC_MESSAGE));
-    await expect(compressVideo(big(), "web")).rejects.toThrow(WEBCODECS_AAC_MESSAGE);
+    transcodeVideo.mockRejectedValue(new Error(NO_SOUND_ENCODER_MESSAGE));
+    await expect(compressVideo(big(), "web")).rejects.toThrow(NO_SOUND_ENCODER_MESSAGE);
   });
 });
 

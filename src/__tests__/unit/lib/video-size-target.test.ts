@@ -25,7 +25,7 @@ const clip = (over: object = {}) =>
     ...over,
   });
 const outputs = (bytes: number) =>
-  transcodeVideo.mockResolvedValue(new Blob([new Uint8Array(bytes)], { type: "video/mp4" }));
+  transcodeVideo.mockResolvedValue({ blob: new Blob([new Uint8Array(bytes)], { type: "video/mp4" }), warnings: [] });
 
 import {
   compressVideo,

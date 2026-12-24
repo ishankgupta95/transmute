@@ -23,7 +23,7 @@ export async function webmToMp4(
 
   const source = await probeVideo(file, { signal });
   const scale = Math.min(1, MAX_SIDE / Math.max(source.width, source.height));
-  const blob = await transcodeVideo(
+  const { blob, warnings } = await transcodeVideo(
     file,
     {
       from: 0,
@@ -37,6 +37,7 @@ export async function webmToMp4(
     },
     ctx,
   );
+  if (source.audio === "undecodable") warnings.push(UNDECODABLE_AUDIO_WARNING);
   onProgress?.(100);
 
   return {
@@ -44,6 +45,6 @@ export async function webmToMp4(
     fileName: `${file.name.replace(/\.[^.]+$/, "")}.mp4`,
     originalSize: file.size,
     newSize: blob.size,
-    ...(source.audio === "undecodable" ? { warnings: [UNDECODABLE_AUDIO_WARNING] } : {}),
+    ...(warnings.length ? { warnings } : {}),
   };
 }

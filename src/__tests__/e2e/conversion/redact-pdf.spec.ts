@@ -394,7 +394,11 @@ test.describe("redact-pdf", () => {
     const [first] = await pdfPageRasters(page, bytes);
     // 1e-3 inside the shown numbers, which are rounded to 0.01%.
     const inner = { x: drawn.x + 1e-3, y: drawn.y + 1e-3, width: drawn.width - 2e-3, height: drawn.height - 2e-3 };
-    expect(brightestInBox(first, inner).core).toBeLessThanOrEqual(2);
+    // 16 px in: JPEG keeps colour in 16 px blocks, so a bright edge can reach
+    // that far and no further (measured: 11 levels at 8 px, 0 at 16).
+    const middle = 16;
+    expect(Math.min(inner.width * first.width, inner.height * first.height)).toBeGreaterThan(middle * 3);
+    expect(brightestInBox(first, inner, middle).core).toBeLessThanOrEqual(2);
     const original = await renderPdfPage(page, source.buffer, 1, first);
     expect(differenceOutside(original, first, [drawn]).worstTile).toBeLessThanOrEqual(12);
   });

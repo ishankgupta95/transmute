@@ -29,6 +29,13 @@ function run(job: VideoJob, onProgress: (value: number) => void): Promise<unknow
   }
 }
 
+/** The finished file is handed over, not copied. */
+function transferable(result: unknown): Transferable[] {
+  if (result instanceof ArrayBuffer) return [result];
+  const bytes = (result as { bytes?: unknown } | null)?.bytes;
+  return bytes instanceof ArrayBuffer ? [bytes] : [];
+}
+
 self.onmessage = async (event: MessageEvent<PoolWorkerRequest>) => {
   const { id, payload } = event.data;
   let last = -1;
@@ -42,7 +49,7 @@ self.onmessage = async (event: MessageEvent<PoolWorkerRequest>) => {
     });
     self.postMessage(
       { id, type: "done", result } satisfies PoolWorkerResponse,
-      result instanceof ArrayBuffer ? [result] : [],
+      transferable(result),
     );
   } catch (err) {
     self.postMessage({

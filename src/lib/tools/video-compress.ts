@@ -303,7 +303,7 @@ export async function compressVideo(
   const from = Math.max(0, Math.min(range?.start ?? 0, duration));
   const to = Math.max(from, Math.min(range?.end ?? duration, duration));
 
-  const blob = await transcodeVideo(
+  const { blob, warnings } = await transcodeVideo(
     file,
     {
       from,
@@ -317,6 +317,7 @@ export async function compressVideo(
     },
     ctx,
   );
+  if (source.audio === "undecodable") warnings.push(UNDECODABLE_AUDIO_WARNING);
   onProgress?.(100);
 
   return {
@@ -324,7 +325,7 @@ export async function compressVideo(
     fileName: `${file.name.replace(/\.[^.]+$/, "")}-compressed.mp4`,
     originalSize: file.size,
     newSize: blob.size,
-    ...(source.audio === "undecodable" ? { warnings: [UNDECODABLE_AUDIO_WARNING] } : {}),
+    ...(warnings.length ? { warnings } : {}),
     /*
       The whole honesty of the size-target tool sits on this one line: `met` is
       the finished file WEIGHED against the ceiling, not the solver's opinion

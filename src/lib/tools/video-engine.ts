@@ -21,7 +21,9 @@ import {
   AudioSampleSource,
   BlobSource,
   BufferTarget,
+  EncodedAudioPacketSource,
   EncodedPacket,
+  EncodedPacketSink,
   EncodedVideoPacketSource,
   Input,
   MATROSKA,
@@ -41,12 +43,13 @@ import { GIFEncoder, applyPalette, quantize } from "gifenc";
 import {
   UNREADABLE_VIDEO_MESSAGE,
   UNSUPPORTED_VIDEO_CODEC_MESSAGE,
-  WEBCODECS_AAC_MESSAGE,
+  NO_SOUND_ENCODER_MESSAGE,
 } from "@/lib/utils/webcodecs-support";
 import type {
   CapturedFrame,
   FramesSettings,
   GifSettings,
+  TranscodedClip,
   TranscodeSettings,
   VideoProbe,
 } from "@/lib/workers/video-protocol";
@@ -161,7 +164,7 @@ export function transcodeClip(
   file: File,
   settings: TranscodeSettings,
   onProgress: OnProgress,
-): Promise<ArrayBuffer> {
+): Promise<TranscodedClip> {
   return withClip(file, async ({ video, audio }) => {
     const { from, to } = settings;
     const target = new BufferTarget();
@@ -173,7 +176,7 @@ export function transcodeClip(
       settings.audioBitrate !== null &&
       (await audio.getFirstTimestamp()) < to - EPSILON &&
       (await audio.computeDuration()) > from + EPSILON
-        ? { track: audio, ...(await openAacTrack(audio, settings.audioBitrate)) }
+        ? await openSoundtrack(audio, settings, settings.audioBitrate)
         : null;
 
     const pictures = new EncodedVideoPacketSource("avc");
@@ -185,7 +188,7 @@ export function transcodeClip(
       // Together, so the two tracks are written interleaved.
       await Promise.all([
         encodePictures(video, pictures, settings, onProgress),
-        soundtrack && encodeSound(soundtrack.track, soundtrack.source, settings),
+        soundtrack?.write(),
       ]);
       await output.finalize();
     } catch (err) {
@@ -195,7 +198,7 @@ export function transcodeClip(
       throw err;
     }
     if (!target.buffer) throw new Error("The MP4 could not be written.");
-    return target.buffer;
+    return { bytes: target.buffer, sound: soundtrack?.kind ?? null };
   });
 }
 
@@ -345,34 +348,104 @@ function canvasContext(
   return ctx;
 }
 
-const AAC = "mp4a.40.2";
 const FALLBACK_SAMPLE_RATE = 48_000;
 
+interface Soundtrack {
+  kind: NonNullable<TranscodedClip["sound"]>;
+  source: AudioSampleSource | EncodedAudioPacketSource;
+  write(): Promise<void>;
+}
+
 /**
- * An AAC track for this soundtrack, or a plain refusal before any frame is
- * encoded. Keeps the source's sample rate when the encoder takes it.
+ * How this soundtrack will be written, or a plain refusal before any frame is
+ * encoded.
+ *
+ * AAC is what every player expects in an MP4, but not every browser can write
+ * it: Chromium on Linux has no AAC encoder (seen 2026-12-24 in Playwright's
+ * build). There the file's own AAC is copied when it can be, and Opus, which
+ * every Chromium writes, is used for the rest.
  */
-async function openAacTrack(track: InputAudioTrack, bitrate: number) {
-  const sourceRate = await track.getSampleRate();
+async function openSoundtrack(
+  track: InputAudioTrack,
+  settings: TranscodeSettings,
+  bitrate: number,
+): Promise<Soundtrack> {
+  const encoded = async (kind: "aac" | "opus"): Promise<Soundtrack | null> => {
+    const source = await soundEncoder(track, kind, bitrate);
+    return source && { kind, source, write: () => encodeSound(track, source, settings) };
+  };
+  const soundtrack =
+    (await encoded("aac")) ??
+    (await copiedAac(track, settings, bitrate)) ??
+    (await encoded("opus"));
+  if (!soundtrack) throw new Error(NO_SOUND_ENCODER_MESSAGE);
+  return soundtrack;
+}
+
+/** An encoder at the source's sample rate when it takes that, or null. */
+async function soundEncoder(
+  track: InputAudioTrack,
+  codec: "aac" | "opus",
+  bitrate: number,
+): Promise<AudioSampleSource | null> {
+  const fullCodecString = codec === "aac" ? "mp4a.40.2" : "opus";
   const numberOfChannels = Math.min(2, await track.getNumberOfChannels());
-  for (const sampleRate of new Set([sourceRate, FALLBACK_SAMPLE_RATE])) {
+  // An MP4 always states Opus at 48 kHz, so that is what it is given.
+  const rates = codec === "aac" ? [await track.getSampleRate(), FALLBACK_SAMPLE_RATE] : [FALLBACK_SAMPLE_RATE];
+  for (const sampleRate of new Set(rates)) {
     const support = await AudioEncoder.isConfigSupported({
-      codec: AAC,
+      codec: fullCodecString,
       numberOfChannels,
       sampleRate,
       bitrate,
     }).catch(() => null);
     if (!support?.supported) continue;
-    return {
-      source: new AudioSampleSource({
-        codec: "aac",
-        fullCodecString: AAC,
-        quality: new Quality({ bitrate }),
-        transform: { numberOfChannels, sampleRate },
-      }),
-    };
+    return new AudioSampleSource({
+      codec,
+      fullCodecString,
+      quality: new Quality({ bitrate }),
+      transform: { numberOfChannels, sampleRate },
+    });
   }
-  throw new Error(WEBCODECS_AAC_MESSAGE);
+  return null;
+}
+
+/** Room for a variable bitrate to sit a little over the one asked for. */
+const COPY_BITRATE_SLACK = 1.1;
+
+/**
+ * The source's own AAC, untouched. Not when the sound has to change (another
+ * speed, more than two channels), nor when it is bigger than the plan allows:
+ * a size target was solved for `bitrate`.
+ */
+async function copiedAac(
+  track: InputAudioTrack,
+  settings: TranscodeSettings,
+  bitrate: number,
+): Promise<Soundtrack | null> {
+  if ((settings.speed ?? 1) !== 1 || (await track.getCodec()) !== "aac") return null;
+  if ((await track.getNumberOfChannels()) > 2) return null;
+  const decoderConfig = await track.getDecoderConfig();
+  if (!decoderConfig?.description) return null;
+  const { averageBitrate } = await track.computePacketStats(500);
+  if (averageBitrate > bitrate * COPY_BITRATE_SLACK) return null;
+
+  const source = new EncodedAudioPacketSource("aac");
+  return {
+    kind: "copied",
+    source,
+    async write() {
+      const { from, to } = settings;
+      for await (const packet of new EncodedPacketSink(track).packets()) {
+        // Whole packets only, a fiftieth of a second each, so the sound starts
+        // that much late at most and never early.
+        if (packet.timestamp < from - EPSILON) continue;
+        if (packet.timestamp >= to - EPSILON) break;
+        await source.add(packet.clone({ timestamp: Math.max(0, packet.timestamp - from) }), { decoderConfig });
+      }
+      source.close();
+    },
+  };
 }
 
 async function encodeSound(

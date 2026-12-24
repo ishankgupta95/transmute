@@ -82,8 +82,8 @@ function resultOf(bytes: number, sizeTarget?: VideoSizeTargetOutcome) {
  * codec description an MP4 needs.
  */
 function stubBrowser(opts: {
-  aac?: boolean | "throws";
-  h264?: boolean;
+  aac?: boolean;
+  h264?: boolean | "throws";
   decoderConfig?: boolean;
 }) {
   const { aac = true, h264 = true, decoderConfig = true } = opts;
@@ -91,10 +91,7 @@ function stubBrowser(opts: {
   function FakeAudioEncoder() {
     return { configure() {}, encode() {}, flush: async () => {}, close() {}, state: "configured" };
   }
-  FakeAudioEncoder.isConfigSupported = async () => {
-    if (aac === "throws") throw new TypeError("unrecognized codec");
-    return { supported: aac, config: {} };
-  };
+  FakeAudioEncoder.isConfigSupported = async () => ({ supported: aac, config: {} });
   vi.stubGlobal("AudioEncoder", FakeAudioEncoder);
 
   function FakeVideoEncoder(this: unknown, init: VideoEncoderInit) {
@@ -113,10 +110,10 @@ function stubBrowser(opts: {
       close() {},
     };
   }
-  FakeVideoEncoder.isConfigSupported = async (config: VideoEncoderConfig) => ({
-    supported: h264,
-    config,
-  });
+  FakeVideoEncoder.isConfigSupported = async (config: VideoEncoderConfig) => {
+    if (h264 === "throws") throw new TypeError("unrecognized codec");
+    return { supported: h264, config };
+  };
   vi.stubGlobal("VideoEncoder", FakeVideoEncoder);
 
   vi.stubGlobal("VideoFrame", function FakeVideoFrame() {
@@ -455,10 +452,10 @@ describe("the WebCodecs pre-flight — asked of the codecs, before anything star
     FAQ both promise "Safari and Firefox are checked before anything starts".
   */
 
-  it("refuses Firefox up front, on the AAC encoder it does not ship", async () => {
+  it("does not refuse a browser for having no AAC encoder: the engine writes Opus there", async () => {
     stubBrowser({ aac: false });
 
-    await expect(encodePipelineProblem()).resolves.toMatch(/doesn't support AAC/);
+    await expect(encodePipelineProblem()).resolves.toBeNull();
   });
 
   it("refuses WebKit on the codec description its encoder does not return", async () => {
@@ -488,18 +485,18 @@ describe("the WebCodecs pre-flight — asked of the codecs, before anything star
       of a tool that may work for it. Only an explicit `supported: false`, or
       a chunk with no description, blocks the button.
     */
-    stubBrowser({ aac: "throws" });
+    stubBrowser({ h264: "throws" });
 
     await expect(encodePipelineProblem()).resolves.toBeNull();
   });
 
   it("puts the probe's own sentence on screen before a file is ever dropped", async () => {
-    stubBrowser({ aac: false });
+    stubBrowser({ decoderConfig: false });
     compressVideo.mockResolvedValue(resultOf(9 * MB, plan()));
     render(<CompressVideoUI acceptFormats=".mp4" mode="target-size" />);
 
     // The drop state: no file, no click, and the banner is already there.
-    expect(await screen.findByRole("alert")).toHaveTextContent(/doesn't support AAC/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/doesn't return the H.264 codec description/);
   });
 
   it("disables Compress on the refused browser, on BOTH slugs", async () => {

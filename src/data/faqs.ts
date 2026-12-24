@@ -4504,7 +4504,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Why does it say my browser is not supported?",
       answer:
-        "The encoding runs on WebCodecs, the browser's own H.264 encoder, which today means Chrome or Edge. Firefox and Safari are checked before anything starts and told so up front, rather than being allowed to spend minutes on an encode that cannot finish. This page does not fall back to FFmpeg; the video tools that do are the trimmer and the container converters.",
+        "The encoding runs on WebCodecs, the browser's own H.264 encoder, which today means Chrome or Edge. Any other browser is checked before anything starts and told so up front if it cannot do it, rather than being allowed to spend minutes on an encode that cannot finish. This page does not fall back to FFmpeg; the video tools that do are the trimmer and the container converters.",
     },
     {
       question: "Is there a file size limit on the input?",

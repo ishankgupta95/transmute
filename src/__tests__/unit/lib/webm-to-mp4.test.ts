@@ -30,7 +30,7 @@ const settings = () => transcodeVideo.mock.calls[0][1];
 beforeEach(() => {
   vi.resetAllMocks();
   probeVideo.mockResolvedValue(CLIP);
-  transcodeVideo.mockResolvedValue(new Blob([new Uint8Array(50)], { type: "video/mp4" }));
+  transcodeVideo.mockResolvedValue({ blob: new Blob([new Uint8Array(50)], { type: "video/mp4" }), warnings: [] });
 });
 
 describe("webmToMp4", () => {

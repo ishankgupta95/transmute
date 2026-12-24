@@ -55,6 +55,12 @@ export interface TranscodeSettings {
   captions?: { cues: CaptionCue[]; style: CaptionStyle };
 }
 
+export interface TranscodedClip {
+  bytes: ArrayBuffer;
+  /** How the soundtrack was written: `copied` is the source's own AAC. */
+  sound: "aac" | "copied" | "opus" | null;
+}
+
 export interface GifSettings {
   from: number;
   to: number;

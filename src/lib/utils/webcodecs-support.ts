@@ -24,9 +24,13 @@ export function isWebCodecsEncodeSupported(): boolean {
 export const WEBCODECS_UNSUPPORTED_MESSAGE =
   "This browser can't encode video in the page — it doesn't support the WebCodecs API. Please use Chrome or Edge.";
 
-/** The missing-AAC-encoder sentence, shared by the engine and the pre-flight. */
-export const WEBCODECS_AAC_MESSAGE =
-  "This browser can't encode the audio track — its WebCodecs implementation doesn't support AAC. Please use Chrome or Edge.";
+/** Neither AAC nor Opus can be written, so a clip with sound is refused. */
+export const NO_SOUND_ENCODER_MESSAGE =
+  "This browser can't write the sound in this video. Update it, or use the latest Chrome or Edge.";
+
+/** The run worked, with the sound in a format fewer players know. */
+export const OPUS_SOUND_WARNING =
+  "The sound was saved as Opus, because this browser can't write AAC. Web browsers and VLC play it, but some older players may show the video without sound.";
 
 /** Not a video, damaged, or a container the engine can't read. */
 export const UNREADABLE_VIDEO_MESSAGE =

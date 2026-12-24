@@ -14,7 +14,6 @@ import { useFileProcessor, type FileProcessorContext } from "@/hooks/useFileProc
 import { useIsClient } from "@/hooks/useIsClient";
 import {
   isWebCodecsEncodeSupported,
-  WEBCODECS_AAC_MESSAGE,
   WEBCODECS_MP4_METADATA_MESSAGE,
   WEBCODECS_UNSUPPORTED_MESSAGE,
 } from "@/lib/utils/webcodecs-support";
@@ -104,19 +103,14 @@ const FALLBACK_TARGET_MB = 25;
   told so up front rather than part-way through an encode"), so the question
   has to actually be asked, of the codecs, before a file is dropped.
 
-  Two things are asked, both cheap and both deterministic:
+  What is asked is H.264, and then the codec description the encoder is supposed
+  to return with its first chunk. An encoder that omits it cannot write an MP4
+  here whatever `isConfigSupported` said — and `isConfigSupported` is the only
+  thing that can be asked without encoding. One 64 × 48 frame settles it, in
+  milliseconds, with no DOM and none of the user's video.
 
-    1. AAC. `mp4a.40.2` is the only audio codec this pipeline muxes, and
-       Firefox ships no AAC encoder at all. `openAacTrack` in the engine
-       already refuses — but only after a file is dropped, only after Compress
-       is clicked, and only for a clip whose audio actually decoded, so a
-       SILENT clip in Firefox slipped past it entirely.
-
-    2. H.264, and then the codec description the encoder is supposed to return
-       with its first chunk. An encoder that omits it cannot write an MP4 here
-       whatever `isConfigSupported` said — and `isConfigSupported` is the only thing
-       that can be asked without encoding. One 64 × 48 frame settles it, in
-       milliseconds, with no DOM and none of the user's video.
+  AAC is NOT asked. A browser without an AAC encoder (Chromium on Linux) still
+  gets its sound copied or written as Opus, and the result says which.
 
   ANYTHING THAT THROWS IS INCONCLUSIVE, NOT A REFUSAL. A browser that behaves
   unexpectedly under the probe must not be locked out of a tool that may work
@@ -179,17 +173,6 @@ async function returnsDecoderConfig(): Promise<boolean> {
  * without a component.
  */
 export async function encodePipelineProblem(): Promise<string | null> {
-  try {
-    const aac = await AudioEncoder.isConfigSupported({
-      codec: "mp4a.40.2",
-      numberOfChannels: 2,
-      sampleRate: 48_000,
-      bitrate: 128_000,
-    });
-    if (aac.supported === false) return WEBCODECS_AAC_MESSAGE;
-  } catch {
-    // Inconclusive — see the block above.
-  }
   try {
     if (!(await returnsDecoderConfig())) return WEBCODECS_MP4_METADATA_MESSAGE;
   } catch {

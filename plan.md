@@ -127,6 +127,9 @@
 - [x] **CI** — checks gate the deploy; the conversion suite runs beside them and does not block yet.
 - [x] **Test runs no longer count as visits** — every Playwright run had been sending page views to the live
   analytics property. `playwright.config.ts` now blocks it. Figures from before this include test traffic.
+- [x] **Video sound without AAC** — Chromium on Linux cannot write AAC, so every video tool that re-encodes
+  refused a clip with sound there. The source's AAC is now copied when it need not change, and Opus is
+  written otherwise, with a note on the page. Pinned by `e2e/conversion/video-no-aac.spec.ts`.
 - [ ] **Not built:** booklet order for sheets, converting JSON to XML.
 
 ---

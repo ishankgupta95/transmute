@@ -48,9 +48,10 @@ async function buildAndDrop(page: import("@playwright/test").Page, secs: number,
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     rec.start(1000);
     await new Promise((r) => setTimeout(r, s * 1000));
-    // It records live, so a busy machine writes fewer bytes a second.
+    // It records live, so a slow machine writes fewer bytes a second: GitHub's runner made 73 MB in a minute.
+    // Wait for the size, not the clock. The limit only stops a recorder that has given up.
     const written = () => chunks.reduce((n, b) => n + b.size, 0);
-    for (let extra = 0; extra < 30 && written() < bytes; extra++) await new Promise((r) => setTimeout(r, 1000));
+    for (let extra = 0; extra < 210 && written() < bytes; extra++) await new Promise((r) => setTimeout(r, 1000));
     await new Promise<void>((r) => { rec.onstop = () => r(); rec.stop(); });
     cancelAnimationFrame(raf); osc.stop(); await ac.close();
     const blob = new Blob(chunks, { type: "video/webm" });

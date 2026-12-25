@@ -15,6 +15,8 @@ test.describe("markdown-to-pdf", () => {
   }) => {
     const consoleErrors: string[] = [];
     page.on("console", (msg) => {
+      // playwright.config.ts blocks the analytics tag, which logs one failed load.
+      if (msg.location().url.startsWith("https://www.googletagmanager.com/")) return;
       if (msg.type() === "error") consoleErrors.push(msg.text());
     });
 

@@ -16,13 +16,15 @@ import {
   CanvasFootnote,
   CanvasHeader,
   StatStrip,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
-import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
+import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { useCopied } from "@/hooks/useCopied";
+import { useTextJob } from "@/hooks/useTextJob";
 import { cn } from "@/lib/utils/cn";
 import {
   countLineEndings,
@@ -36,16 +38,6 @@ import {
   type SortMode,
 } from "@/lib/tools/line-tools";
 import { formatFileSize } from "@/lib/utils/file-helpers";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 /** The one field box the redesign doc specifies, shared across the tool pages. */
 const FIELD_CLASS =
@@ -94,21 +86,12 @@ export function SortDedupeLinesUI() {
 
   const source = mode === "paste" ? pasted : fileText;
 
-  const result = useMemo(
-    () =>
-      source
-        ? sortDedupeLines(source, {
-            sort,
-            caseSensitive,
-            trim,
-            removeBlank,
-            dedupe,
-            reverse,
-            stripBom,
-          })
-        : null,
-    [source, sort, caseSensitive, trim, removeBlank, dedupe, reverse, stripBom],
+  const options = useMemo(
+    () => ({ sort, caseSensitive, trim, removeBlank, dedupe, reverse, stripBom }),
+    [sort, caseSensitive, trim, removeBlank, dedupe, reverse, stripBom],
   );
+  const job = useTextJob("sortDedupeLines", sortDedupeLines, source, options);
+  const result = source ? job.value : null;
 
   const counts = useMemo(() => countLineEndings(source), [source]);
   const output = result?.text ?? "";
@@ -182,12 +165,12 @@ export function SortDedupeLinesUI() {
   const cuts: string[] = [];
   if (mode === "file" && sourcePreview.length < source.length) {
     cuts.push(
-      `SOURCE SHOWS THE FIRST ${sourcePreview.length.toLocaleString()} OF ${source.length.toLocaleString()} CHARACTERS`,
+      `Source shows the first ${sourcePreview.length.toLocaleString()} of ${source.length.toLocaleString()} characters`,
     );
   }
   if (preview.length < output.length) {
     cuts.push(
-      `RESULT SHOWS THE FIRST ${preview.length.toLocaleString()} OF ${output.length.toLocaleString()} CHARACTERS — COPY AND DOWNLOAD CARRY ALL OF IT`,
+      `Result shows the first ${preview.length.toLocaleString()} of ${output.length.toLocaleString()} characters — copy and download carry all of it`,
     );
   }
 
@@ -239,6 +222,7 @@ export function SortDedupeLinesUI() {
             )}
 
             {readError && <ErrorMessage message={readError} />}
+            {job.error && <ErrorMessage message={job.error} />}
 
             {result?.hadBom && (
               <WarningMessage
@@ -317,7 +301,7 @@ export function SortDedupeLinesUI() {
                     <button
                       onClick={handleCopy}
                       aria-label={copied ? "Copied output" : "Copy output"}
-                      className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                      className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                     >
                       {copied ? "Copied!" : "Copy"}
                     </button>
@@ -343,6 +327,7 @@ export function SortDedupeLinesUI() {
       <ToolAside
         footer={
           <>
+            {job.working && <ToolProgress phase="CONVERTING" percent={null} label="Sorting" />}
             {output && (
               <DownloadButton
                 blob={blob}
@@ -351,7 +336,7 @@ export function SortDedupeLinesUI() {
               />
             )}
             {mode === "file" && file && (
-              <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             )}
           </>
         }
@@ -382,17 +367,17 @@ export function SortDedupeLinesUI() {
                 </option>
               ))}
             </select>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Ordering is the browser&rsquo;s own Unicode collation, not raw code-point
               order — so{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">apple</code>{" "}
+              <code className="font-mono text-[12px] text-neutral-300">apple</code>{" "}
               sorts before{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">Banana</code>,
+              <code className="font-mono text-[12px] text-neutral-300">Banana</code>,
               where a byte comparison would put every capital first. Natural adds numeric
               awareness, which is the only mode where{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">file2</code>{" "}
+              <code className="font-mono text-[12px] text-neutral-300">file2</code>{" "}
               comes before{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">file10</code>.
+              <code className="font-mono text-[12px] text-neutral-300">file10</code>.
             </span>
           </ToolControl>
 
@@ -407,7 +392,7 @@ export function SortDedupeLinesUI() {
                 { value: "last" as const, label: "Keep last" },
               ]}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               First and last mean first and last in YOUR file: de-duplication runs before
               the sort, so re-ordering never changes which copy survives. Keep last leaves
               that copy in the position it already occupied.
@@ -449,7 +434,7 @@ export function SortDedupeLinesUI() {
             ].map((row) => (
               <label
                 key={row.id}
-                className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300"
+                className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300"
               >
                 <input
                   type="checkbox"
@@ -460,11 +445,11 @@ export function SortDedupeLinesUI() {
                 {row.label}
               </label>
             ))}
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Case-sensitivity governs both the duplicate test and the sort. Turn it off
               and{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">API</code> and{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">api</code> become
+              <code className="font-mono text-[12px] text-neutral-300">API</code> and{" "}
+              <code className="font-mono text-[12px] text-neutral-300">api</code> become
               the same line. Reverse is applied last, after everything else. A leading
               byte-order mark is detached before any of this and written back at the front
               of the result — tick the last box to drop it instead.
@@ -497,7 +482,7 @@ export function SortDedupeLinesUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="THE ORDER OF OPERATIONS">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Trim, then drop blanks, then de-duplicate, then sort, then reverse — always in
             that order, so the counts above describe one another rather than compete.
             Trimming first is what makes a padded line equal to an unpadded one; sorting

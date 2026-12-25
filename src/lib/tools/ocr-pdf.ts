@@ -169,6 +169,6 @@ export async function ocrPdf(
   } finally {
     // Both are expensive and both must go even when a page threw.
     await session?.close();
-    await pdfjsDoc.destroy?.();
+    await pdfjsDoc.loadingTask.destroy();
   }
 }

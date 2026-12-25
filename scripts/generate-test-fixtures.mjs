@@ -31,6 +31,7 @@
  *                                                            and the two archives
  *   node scripts/generate-test-fixtures.mjs --avif           only sample.avif
  *   node scripts/generate-test-fixtures.mjs --surround       only sample-video-51.mp4
+ *   node scripts/generate-test-fixtures.mjs --ac3            only sample-video-ac3.mp4
  *   node scripts/generate-test-fixtures.mjs --heic           only the two HEICs
  *   node scripts/generate-test-fixtures.mjs --heic-extra     the transparent and the detailed HEIC
  *
@@ -1246,6 +1247,37 @@ async function surroundOnly() {
 }
 
 /**
+ * `sample-video-ac3.mp4`: the picture of `sample-video.mp4`, stream-copied,
+ * with an AC-3 soundtrack. Chromium has no AC-3 decoder, so this is the clip a
+ * video tool can read the picture of and not the sound of — it exists for the
+ * warning that says so (found 2026-12-24: the sound vanished without a word).
+ */
+export async function buildAc3Video(mp4) {
+  const { core, logs } = await loadShippedFfmpeg();
+  core.FS.writeFile("/v.mp4", new Uint8Array(mp4));
+  const code = core.exec(
+    "-nostdin",
+    "-i", "/v.mp4",
+    "-c:v", "copy",
+    "-c:a", "ac3",
+    "-b:a", "192k",
+    "-fflags", "+bitexact",
+    "-map_metadata", "-1",
+    "/out.mp4",
+  );
+  if (code !== 0) throw new Error(`AC-3 mux exited ${code}: ${logs.slice(-4).join(" | ")}`);
+  return Buffer.from(core.FS.readFile("/out.mp4"));
+}
+
+/** `--ac3`: build only `sample-video-ac3.mp4`, from the MP4 already on disk. */
+async function ac3Only() {
+  const mp4 = await readFile(path.join(OUT_DIR, "sample-video.mp4"));
+  console.log("• muxing the AC-3 video fixture with the shipped FFmpeg core…");
+  const count = await writeFixtures({ "sample-video-ac3.mp4": await buildAc3Video(mp4) });
+  console.log(`\nWrote ${count} fixture to ${path.relative(ROOT, OUT_DIR)}`);
+}
+
+/**
  * `--audio-formats`: rebuild only the FLAC/Ogg/AAC/Opus/WMA sources, from the
  * WAV, M4A and WebM already on disk. Deliberately does not touch anything else.
  */
@@ -1630,6 +1662,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } else if (process.argv.includes("--surround")) {
     await mkdir(OUT_DIR, { recursive: true });
     await surroundOnly();
+  } else if (process.argv.includes("--ac3")) {
+    await mkdir(OUT_DIR, { recursive: true });
+    await ac3Only();
   } else if (process.argv.includes("--avif")) {
     await mkdir(OUT_DIR, { recursive: true });
     await avifOnly();

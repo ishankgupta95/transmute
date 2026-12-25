@@ -35,10 +35,10 @@ export function ToolRail({ tools, activeSlug, onPick }: ToolRailProps) {
       className="flex flex-none flex-col border-b border-nocturne-divider bg-nocturne-rail lg:w-[230px] lg:border-r lg:border-b-0"
     >
       <div className="flex items-baseline justify-between px-3 pt-3 pb-[9px]">
-        <span className="font-nocturne-mono text-[9.5px] leading-none font-medium tracking-[0.14em] text-nocturne-neutral-500">
+        <span className="font-nocturne-mono text-[11px] leading-none font-medium tracking-[0.06em] text-nocturne-neutral-500">
           TOOLS
         </span>
-        <span className="font-nocturne-mono text-[9.5px] leading-none text-nocturne-neutral-500">
+        <span className="font-nocturne-mono text-[11px] leading-none text-nocturne-neutral-500">
           {tools.length} SHOWN
         </span>
       </div>
@@ -46,7 +46,7 @@ export function ToolRail({ tools, activeSlug, onPick }: ToolRailProps) {
       <div
         ref={listRef}
         className={cn(
-          "flex gap-px overflow-x-auto px-2 pb-3 lg:flex-1 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto",
+          "relative flex gap-px overflow-x-auto px-2 pb-3 lg:flex-1 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto",
           SCROLL_CLASS,
         )}
       >
@@ -58,8 +58,6 @@ export function ToolRail({ tools, activeSlug, onPick }: ToolRailProps) {
               type="button"
               onClick={() => onPick(t.slug)}
               aria-current={active ? "true" : undefined}
-              // Without this the name concatenates to "HEIC to JPGHEIC → JPG".
-              aria-label={`${t.name} — ${t.route}`}
               className={cn(
                 "flex flex-none cursor-pointer items-center gap-2 rounded-[7px] border-0 px-2 py-[7px] text-left transition-colors duration-150 lg:w-full",
                 "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-nocturne-accent",
@@ -80,13 +78,15 @@ export function ToolRail({ tools, activeSlug, onPick }: ToolRailProps) {
                 <span className="max-w-[170px] truncate font-nocturne text-xs leading-[1.25] font-medium">
                   {t.name}
                 </span>
+                {/* Without this the spoken name runs together: "HEIC to JPGHEIC → JPG". */}
+                <span className="sr-only"> — </span>
                 {/* The route line is the only thing separating near-identical
                     entries ("to 100 KB" / "to 200 KB"), so it gets a real
                     colour rather than 60% of the parent's — that composited to
                     3.04:1 at 9px on every row. */}
                 <span
                   className={cn(
-                    "font-nocturne-mono text-[9px] leading-none tracking-[0.04em]",
+                    "font-nocturne-mono text-[11px] leading-none tracking-[0.04em]",
                     active ? "text-nocturne-accent-300" : "text-nocturne-neutral-400",
                   )}
                 >

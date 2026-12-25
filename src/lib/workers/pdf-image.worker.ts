@@ -84,6 +84,7 @@ async function recode(
     if (!ctx) return null;
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, width, height);
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(bitmap, 0, 0, width, height);
     const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: opts.quality });
     return { bytes: new Uint8Array(await blob.arrayBuffer()), width, height };

@@ -51,6 +51,7 @@ test.describe("workspace mounts real tools", () => {
   test("image: resize-image converts through the workspace", async ({ page }) => {
     await gotoWorkspaceTool(page, "resize-image");
     await uploadFixture(page, await SAMPLES.jpg());
+    await page.locator('input[type="number"]').first().fill("400");
     await primaryAction(page, /^Resize$/).click();
 
     const dl = downloadAffordance(page);
@@ -58,9 +59,8 @@ test.describe("workspace mounts real tools", () => {
       timeout: 60_000,
     });
     const { bytes } = await captureDownload(page, dl);
-    // Default preset: Instagram Post 1080×1080.
     const dims = await probeImageInPage(page, bytes, "image/jpeg");
-    expect(dims).toEqual({ width: 1080, height: 1080 });
+    expect(dims).toEqual({ width: 400, height: 300 });
   });
 
   test("batch: compress-image runs two files to a ZIP", async ({ page }) => {
@@ -70,12 +70,12 @@ test.describe("workspace mounts real tools", () => {
     await uploadFixture(page, [a, b]);
     await primaryAction(page, /^Compress$/).click();
 
-    // The queue's live counts moved into the canvas header, beside the
-    // measured "N FILES · SIZE IN · N THREADS" line.
-    await expect(page.getByText(/2 DONE · 0 RUNNING · 0 QUEUED/)).toBeVisible({
+    // The queue's live counts sit in the canvas header; states with nothing in
+    // them are left out.
+    await expect(page.getByText(/^2 DONE$/)).toBeVisible({
       timeout: 60_000,
     });
-    await expect(page.getByText(/2 FILES · .* IN · \d+ THREADS/)).toBeVisible();
+    await expect(page.getByText(/2 FILES · .* IN$/)).toBeVisible();
     const zip = await captureDownload(page, page.getByRole("button", { name: /Download all/ }));
     await assertZip(zip.bytes, { minEntries: 2 });
   });

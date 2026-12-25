@@ -110,8 +110,13 @@ export function QrCodeGeneratorUI() {
 
         {error && <ErrorMessage message={error} />}
 
-        <ColorStage checkered caption="scan target">
+        <ColorStage checkered={Boolean(qrDataUrl)} className={qrDataUrl ? undefined : "max-xl:h-44"} caption={qrDataUrl ? "scan target" : undefined}>
           <canvas ref={canvasRef} className={qrDataUrl ? "rounded-[10px]" : "hidden"} />
+          {!qrDataUrl && (
+            <span className="px-6 text-center font-body text-[13px] leading-[1.6] text-text-muted">
+              Your QR code appears here once you press Generate
+            </span>
+          )}
         </ColorStage>
       </div>
 
@@ -141,7 +146,7 @@ export function QrCodeGeneratorUI() {
         }
       >
         <ToolAsideSection label="COLORS">
-          <label className="flex items-center justify-between gap-3 font-body text-[12.5px] text-neutral-300">
+          <label className="flex items-center justify-between gap-3 font-body text-[13px] text-neutral-300">
             Foreground
             <input
               type="color"
@@ -153,7 +158,7 @@ export function QrCodeGeneratorUI() {
               className="size-8 cursor-pointer rounded-sm border border-border"
             />
           </label>
-          <label className="flex items-center justify-between gap-3 font-body text-[12.5px] text-neutral-300">
+          <label className="flex items-center justify-between gap-3 font-body text-[13px] text-neutral-300">
             Background
             <input
               type="color"
@@ -165,7 +170,7 @@ export function QrCodeGeneratorUI() {
               className="size-8 cursor-pointer rounded-sm border border-border"
             />
           </label>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Keep the contrast high — scanners need it.
           </span>
         </ToolAsideSection>

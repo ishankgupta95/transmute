@@ -86,7 +86,6 @@ async function openPdf(pdf: Buffer) {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const doc = await pdfjs.getDocument({
     data: new Uint8Array(pdf),
-    isEvalSupported: false,
     useSystemFonts: false,
     verbosity: 0,
   }).promise;
@@ -118,7 +117,7 @@ export async function pdfCarriedExtras(pdf: Buffer): Promise<string[]> {
       if (await page.getStructTree()) found.push(`page ${n} structure tree`);
     }
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 
   // And the dictionaries themselves, for anything pdf.js has no accessor for.
@@ -167,7 +166,7 @@ export async function pdfPageOps(pdf: Buffer): Promise<PageOps[]> {
     }
     return out;
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }
 
@@ -232,7 +231,7 @@ export async function renderPdfPage(
             });
             return { width: size.width, height: size.height, b64: out };
           } finally {
-            await doc.destroy();
+            await doc.loadingTask.destroy();
           }
         },
         { b64: pdf.toString("base64"), n, size: { width: size.width, height: size.height }, base: PDFJS_ROUTE },
@@ -254,7 +253,7 @@ export async function pdfDisplaySizes(pdf: Buffer): Promise<{ width: number; hei
       }),
     );
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }
 

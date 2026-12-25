@@ -241,7 +241,7 @@ export function TimezoneConverterUI() {
                 <button
                   onClick={handleCopy}
                   aria-label={copied ? "Copied the board" : "Copy the board"}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                  className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                 >
                   {copied ? "Copied!" : "Copy"}
                 </button>
@@ -253,7 +253,7 @@ export function TimezoneConverterUI() {
               <div className="flex flex-wrap items-center gap-2.5 border-b border-border bg-text-primary/3 px-3.5 py-3">
                 <label
                   htmlFor="tz-date"
-                  className="font-body text-[11.5px] leading-none text-text-muted"
+                  className="font-body text-[12.5px] leading-none text-text-muted"
                 >
                   When
                 </label>
@@ -281,7 +281,7 @@ export function TimezoneConverterUI() {
                 />
                 <label
                   htmlFor="tz-source"
-                  className="font-body text-[11.5px] leading-none text-text-muted"
+                  className="font-body text-[12.5px] leading-none text-text-muted"
                 >
                   in
                 </label>
@@ -306,7 +306,7 @@ export function TimezoneConverterUI() {
                   className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-border px-3.5 py-[11px] last:border-b-0"
                 >
                   <span className="flex min-w-[9rem] flex-col gap-0.5">
-                    <span className="truncate font-body text-[12.5px] leading-none text-neutral-200">
+                    <span className="truncate font-body text-[13px] leading-[1.4] text-neutral-200">
                       {zoneCity(row.zone)}
                       {row.zone === sourceZone ? " ·" : ""}
                       {row.zone === sourceZone ? (
@@ -316,7 +316,7 @@ export function TimezoneConverterUI() {
                     {/* The full IANA identifier, which is the only unambiguous
                         name on the row — city names repeat and abbreviations
                         are shared between countries. */}
-                    <span className="truncate font-mono text-[9.5px] leading-none text-text-muted">
+                    <span className="truncate font-mono text-[11px] leading-[1.4] text-text-muted">
                       {row.zone}
                     </span>
                   </span>
@@ -325,18 +325,18 @@ export function TimezoneConverterUI() {
                     {row.time}
                   </span>
 
-                  <span className="font-mono text-[10.5px] leading-none text-text-muted">
+                  <span className="font-mono text-[12px] leading-none text-text-muted">
                     {row.weekday.slice(0, 3)} {row.date}
                   </span>
 
                   {row.dayShift !== 0 && (
-                    <span className="rounded-[5px] border border-warning/40 px-1.5 py-0.5 font-mono text-[9.5px] leading-none text-warning">
+                    <span className="rounded-[5px] border border-warning/40 px-1.5 py-0.5 font-mono text-[11px] leading-none text-warning">
                       {row.dayShift > 0 ? "+" : ""}
                       {row.dayShift} DAY
                     </span>
                   )}
 
-                  <span className="ml-auto font-mono text-[10.5px] leading-none whitespace-nowrap text-text-muted">
+                  <span className="ml-auto font-mono text-[12px] leading-none whitespace-nowrap text-text-muted">
                     UTC{row.offsetLabel}
                     {row.abbreviation ? ` · ${row.abbreviation}` : ""}
                   </span>
@@ -346,7 +346,7 @@ export function TimezoneConverterUI() {
                       type="button"
                       onClick={() => handleRemove(row.zone)}
                       aria-label={`Remove ${row.zone}`}
-                      className="flex-none cursor-pointer font-mono text-[11px] leading-none text-text-muted transition-colors hover:text-error"
+                      className="flex-none cursor-pointer font-mono text-[12px] leading-none text-text-muted transition-colors hover:text-error"
                     >
                       ✕
                     </button>
@@ -359,8 +359,8 @@ export function TimezoneConverterUI() {
 
         <CanvasFootnote>
           {crossingDate > 0
-            ? `${crossingDate} OF ${rows.length} ZONES ${crossingDate === 1 ? "IS" : "ARE"} ON A DIFFERENT CALENDAR DATE`
-            : "EVERY ZONE ON THE BOARD IS ON THE SAME CALENDAR DATE"}
+            ? `${crossingDate} of ${rows.length} zones ${crossingDate === 1 ? "is" : "are"} on a different calendar date`
+            : "Every zone on the board is on the same calendar date"}
           {instant ? ` · ${instant.toISOString()}` : ""}
         </CanvasFootnote>
       </div>
@@ -372,7 +372,7 @@ export function TimezoneConverterUI() {
             primaryLabel="Now"
             onPrimary={handleNow}
             onReset={handleReset}
-            resetLabel="RESET ZONES"
+            resetLabel="Reset zones"
           />
         }
       >
@@ -411,12 +411,12 @@ export function TimezoneConverterUI() {
                 type="button"
                 onClick={handleAdd}
                 disabled={candidates.length === 0}
-                className="h-[30px] flex-none cursor-pointer rounded-[7px] border border-accent bg-accent/8 px-3 font-mono text-[11px] leading-none text-accent transition-colors hover:bg-accent/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                className="h-[30px] flex-none cursor-pointer rounded-[7px] border border-accent bg-accent/8 px-3 font-mono text-[12px] leading-none text-accent transition-colors hover:bg-accent/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               >
                 ADD
               </button>
             </div>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {zoneListSource === "intl"
                 ? `${allZones.length} zones, read from this browser's own IANA database.`
                 : `${allZones.length} common zones from a built-in list — this browser does not expose its full zone list, so the picker is not every zone it knows.`}
@@ -443,7 +443,7 @@ export function TimezoneConverterUI() {
               aria-invalid={tsInvalid || undefined}
               className={cn(FIELD_CLASS, "w-full", tsInvalid && "border-error")}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Reads both ways: the field follows the board, and typing a number
               into it moves the board. The unit is a choice rather than a guess —
               the same digits mean November 2023 read as seconds and January 1970
@@ -464,18 +464,18 @@ export function TimezoneConverterUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="HOW THE OFFSETS ARE READ">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Every offset and abbreviation on the board is asked of{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">Intl.DateTimeFormat</code>{" "}
+            <code className="font-mono text-[12px] text-neutral-300">Intl.DateTimeFormat</code>{" "}
             for the exact instant shown — never added or subtracted from a stored
             number. An offset belongs to a moment, not to a zone: New York is
             UTC-05:00 in January and UTC-04:00 in July, and the southern
             hemisphere runs the other way round. Where a zone has no customary
             letter abbreviation the browser gives a{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">GMT+5:30</code> form, and
+            <code className="font-mono text-[12px] text-neutral-300">GMT+5:30</code> form, and
             that is shown as-is rather than dressed up.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Nothing here is uploaded, and no clock is fetched: the instant comes
             from this device, and the zone rules come from the browser&rsquo;s own
             copy of the IANA database. If that copy is out of date, so is this

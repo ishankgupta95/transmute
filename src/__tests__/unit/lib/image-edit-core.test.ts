@@ -1,6 +1,8 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 
 import {
+  canvasCeilingWarning,
+  changesShape,
   clampDimension,
   drawEdit,
   editDestRect,
@@ -13,6 +15,7 @@ import {
   MAX_SPLIT_COLS,
   MAX_SPLIT_ROWS,
   needsOpaqueFill,
+  planResize,
   solidColour,
 } from "@/lib/tools/image-edit-core";
 import type { EditRect, ImageEditOptions } from "@/lib/workers/image-protocol";
@@ -50,6 +53,9 @@ describe("editVerbSuffix", () => {
     ).toBe("watermarked");
     expect(editVerbSuffix({ kind: "pixelate", region: null, blockSize: 8 })).toBe("pixelated");
     expect(editVerbSuffix({ kind: "crop-circle", region: null })).toBe("circle");
+    expect(
+      editVerbSuffix({ kind: "crop", region: { x: 0, y: 0, width: 1, height: 1 }, degrees: 0 }),
+    ).toBe("cropped");
     expect(
       editVerbSuffix({ kind: "border", top: 1, right: 1, bottom: 1, left: 1, colour: "#000000" }),
     ).toBe("bordered");
@@ -89,6 +95,41 @@ describe("clampDimension", () => {
   });
 });
 
+describe("planResize", () => {
+  const size = (width: number, height: number, fit?: "crop" | "stretch") => ({
+    mode: "custom" as const,
+    width,
+    height,
+    percentage: 100,
+    fit,
+  });
+
+  it("scales the whole picture when the shape is unchanged", () => {
+    expect(planResize(800, 600, size(400, 300))).toEqual({
+      width: 400,
+      height: 300,
+      scaled: false,
+      crop: { x: 0, y: 0, width: 800, height: 600 },
+    });
+  });
+
+  it("does not take a rounded height for a new shape", () => {
+    // 1000 × 667 at 333 wide is 222.1 tall; 222 must not cost a row of pixels.
+    expect(changesShape(1000, 667, 333, 222)).toBe(false);
+    expect(planResize(1000, 667, size(333, 222)).crop).toEqual({ x: 0, y: 0, width: 1000, height: 667 });
+  });
+
+  it("cuts the edges by default when the shape changes, and stretches only if asked", () => {
+    expect(planResize(800, 600, size(600, 600)).crop).toEqual({ x: 100, y: 0, width: 600, height: 600 });
+    expect(planResize(800, 600, size(600, 600, "stretch")).crop).toEqual({ x: 0, y: 0, width: 800, height: 600 });
+  });
+
+  it("never crops in percentage mode", () => {
+    const plan = planResize(801, 33, { ...size(1, 1), mode: "percentage", percentage: 10 });
+    expect(plan).toMatchObject({ width: 80, height: 3, crop: { x: 0, y: 0, width: 801, height: 33 } });
+  });
+});
+
 describe("rotate", () => {
   it("transposes the frame for 90 and 270 and leaves 180 alone", () => {
     expect(editOutputSize(800, 600, rotate(90))).toEqual({ width: 600, height: 800 });
@@ -118,6 +159,47 @@ describe("flip", () => {
       width: 800,
       height: 600,
     });
+  });
+});
+
+describe("crop", () => {
+  const crop = (region: EditRect, degrees = 0): ImageEditOptions => ({ kind: "crop", region, degrees });
+
+  it("writes whole pixels, reading a hair under a pixel as that pixel", () => {
+    const plan = editOutputPlan(800, 600, crop({ x: 1.5, y: 0, width: 599.9999999, height: 200.7 }));
+    expect(plan).toEqual([{ width: 600, height: 200, scaled: false, label: "cropped" }]);
+  });
+
+  it("keeps a crop above the enlarging verbs' ceiling at full size", () => {
+    const [entry] = editOutputPlan(12000, 9000, crop({ x: 0, y: 0, width: 12000, height: 9000 }));
+    expect(entry).toMatchObject({ width: 12000, height: 9000, scaled: false });
+  });
+
+  it("names the ceiling it was really fitted to", () => {
+    const [entry] = editOutputPlan(20000, 5000, crop({ x: 0, y: 0, width: 20000, height: 5000 }));
+    expect(entry).toMatchObject({ width: 16384, height: 4096, scaled: true });
+    expect(canvasCeilingWarning(entry.width, entry.height)).toContain("16384 pixels");
+  });
+
+  it.each([
+    // A quarter turn of 800 × 600 stands in a 600 × 800 frame.
+    [0, 800, 600],
+    [90, 600, 800],
+    [180, 800, 600],
+    [-90, 600, 800],
+  ])("measures the region in the turned picture's frame at %i°", (degrees, frameW, frameH) => {
+    const moves: number[][] = [];
+    const ctx = {
+      canvas: { width: 100, height: 50 },
+      save() {},
+      restore() {},
+      scale: (x: number, y: number) => moves.push([x, y]),
+      translate: (x: number, y: number) => moves.push([x, y]),
+      rotate() {},
+      drawImage: (_: unknown, ...rest: number[]) => moves.push(rest),
+    };
+    drawEdit(ctx as never, { width: 800, height: 600 } as never, crop({ x: 30, y: 40, width: 100, height: 50 }, degrees), 0);
+    expect(moves).toEqual([[1, 1], [frameW / 2 - 30, frameH / 2 - 40], [-400, -300, 800, 600]]);
   });
 });
 

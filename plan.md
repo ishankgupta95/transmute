@@ -16,6 +16,124 @@
 
 ---
 
+## Landed 2026-12-24 — slow spots, upgrades, advisories
+
+- [x] **The crop tool no longer freezes the page.** The cut and the encode moved to the image worker as an `edit` verb
+  (`kind: "crop"`). 48 MP photo: 2.1 → 0.8 s, longest freeze 461 → 0 ms. Compared with cropperjs's own output on 48
+  photo-and-angle pairs: identical at quarter turns, under 1 level in 255 elsewhere. `image-crop.ts` is gone.
+- [x] **Normalising is faster when a few peaks are in the way.** One gain plus a limiter at twice the source rate,
+  instead of `loudnorm` at 192 kHz; five minutes of speech 5.4 → 2.0 s. Only when the loudness range already meets the
+  target and the peaks are at most 6 dB over; otherwise `loudnorm` still runs.
+- [x] **Advisories 6 → 0**, through `overrides` for `css-select`, `css-what`, `domutils` and `postcss-selector-parser`.
+  Drop them once `svgo` and `@tailwindcss/typography` ask for the fixed versions themselves.
+- [x] diff 10, marked 18, pica 10, shiki 4.
+- Correction: "a one-hour recording takes 24 s" was a plain tone. Half an hour of real stereo takes 34 s with the
+  limiter and 75 s with `loudnorm` (three running at once). The "16-bit PNG" was an 8-bit, 4 MP photo.
+- Left alone: compress-png takes 0.6–0.8 s per megapixel on screenshots and 1.5 s on photos. Threads need headers
+  GitHub Pages cannot send. Cheaper true-peak metering read up to 0.6 dB low on music.
+- Held: js-yaml 5 (drops the `listener` hook `yaml-tools.ts` reads), cropperjs 2 (a rewrite), FFmpeg 0.13 (changes the
+  source offer), and the test tools: Playwright, vitest 5, eslint 10, TypeScript 7.
+
+---
+
+## Landed 2026-12-24 — UI pass and second audit
+
+- [x] **Tool pages rewritten for reading:** larger text, sentence case instead of ~350 all-caps notes, a filled
+  main button that stays in view on phones, a readable request readout. The workspace lost its pipeline strip,
+  status bar and capability readout (decoration, not controls). `e2e/conversion/phone-layout.spec.ts`.
+- [x] **A slow run no longer lands on top of a newer one.** 20 tools had no check; they use `useLatestRun`, and
+  changing a setting mid-run drops the run. `staleResults.test.tsx` fails without the guard.
+- [x] **Long text no longer freezes the page.** Above 300,000 characters `TextInput` shows the start, read-only,
+  and uses all of it. Opening a 6.6 MB CSV: 791 → 53 ms.
+- [x] **XLSX dates come out as dates** (`2025-01-21`, not `45678`). Checked against openpyxl: 4,000 values, both
+  calendars, no mismatch.
+- [x] **CSV: a quote inside a value (`5" pipe`) swallowed the rest of the file.** 20,000 random files now match
+  Python's reader. **JSON → CSV** rounded ids past 2^53 and lost empty objects and clashing paths.
+- [x] **XML formatter works on the source text**, so the declaration, DOCTYPE, entities and quote style survive.
+- [x] **Contacts and calendars:** quoted-printable names (`=E6=9D=8E`), repeated phone types, `tel:` numbers, an
+  event's DURATION, and no apostrophe in front of `+44…`.
+- [x] Cron: `*/2` in a day field counts as unrestricted, as cron itself does.
+
+---
+
+## Landed 2026-12-24 — page loading, HEIC, dependencies
+
+- [x] **Tools are usable sooner: ~2.3 s → ~2.0 s** (mobile, 4× CPU, 1.6 Mbps, gzip; 234 → 190 KB of script
+  first). A tool's chunk is now preloaded from the HTML (`components/tools/client-only.tsx`), and the
+  33 KB registry no longer loads ahead of it: the palette's dialog is fetched when idle, and tool screens
+  read `data/tool-limits.ts`. `server-only-copy.test.ts` fails if a tool screen imports the registry.
+- [x] **HEIC and TIFF pixels go straight to the worker** instead of through a PNG (`decodeRaster`). 12 MP:
+  HEIC 926 → 528 ms, TIFF 256 → 108 ms.
+- [x] **Next 16.5, React 19.3, pdf.js 6 and every in-range update.** Advisories 35 → 6 (then 0, above).
+- [x] **JPEG 2000 scans rendered as blank pages** — pdf.js keeps that decoder in a file the app never
+  supplied. pdf.js 6 moved fax and JBIG2 out the same way. `pdf-engine.ts` now supplies both;
+  `e2e/conversion/pdf-scan-codecs.spec.ts` checks the pixels.
+- Held back on purpose: `libheif-js` 1.23.2 (1.23.7 links OpenH264, and /licenses says decode-only),
+  `zxing-wasm` 3.1.3, `eslint-plugin-react-hooks` 7.0.1 (7.1 adds 116 errors on unchanged code),
+  Playwright 1.59.1, FFmpeg 0.12 (0.13 replaces the GPL core, so the source offer changes with it).
+- npm 11.4.2 crashes resolving this tree (`edgesOut`); `npx npm@latest install` works, and `npm ci` is fine.
+
+---
+
+## Landed 2026-12-24 — audit fixes: resize, GIF, CSV, cron
+
+- [x] **`resize-image` squashed large results.** Each side was clamped to 8192 on its own, so 5000 × 3000 at
+  200% came out 8192 × 6000. It now shares `planResize` / `fitWithinCanvas` with the edit verbs
+  (`image-edit-core.ts`), shrinks the picture whole, and says so.
+- [x] **GIF resize, speed, reverse and maker turned see-through areas black.** They now write through
+  `lib/tools/gif-writer.ts`, which keeps one palette entry for "empty" and clears a frame before one
+  with gaps. A GIF pixel is on or off, so soft edges are cut at half.
+- [x] **`csv-to-json` dropped repeated columns and extra cells, and read only commas.** Now in
+  `lib/tools/csv-to-json.ts`: everything is kept under a made-up name and reported, and the separator is
+  detected with a manual override. Two FAQ answers were false (numbers converted, file upload) and are fixed.
+- [x] **`cron-expression-generator` looked one year ahead and accepted anything.** `lib/tools/cron.ts` finds
+  runs decades out, reads `MON`/`JAN` names, and rejects impossible values and dates that never come.
+
+---
+
+## Landed 2026-12-24 — the video pipeline rebuild
+
+- [x] **Video tools decode the file instead of playing it.** `/compress-video`, `/compress-video-to-size`,
+  `/webm-to-mp4`, `/video-to-gif`, `/video-to-images`, `/video-thumbnail` and the trimmer's Exact frame
+  now run in one worker (`lib/tools/video-engine.ts`, Mediabunny + WebCodecs). The old way played the
+  clip in a hidden `<video>`, which lost frames in a background tab (54 of 180 kept), always lost the
+  first frame, turned rotated phone clips sideways, dropped unreadable soundtracks without a word, and
+  could not run faster than playback. Each is pinned by `e2e/conversion/video-decode.spec.ts`, proven
+  to fail on the old engine.
+- [x] **Untagged WebM colours** — the raw decoder assumes BT.709 for a clip that names no colour matrix;
+  Chrome's player assumes BT.601 below 720 px high. `assumePlayerColours` follows the player (measured
+  over eight sizes); without it greens came out ~20 levels off.
+- [x] **`mp4-muxer` (deprecated upstream) no longer ships.** `gif-to-mp4` writes through Mediabunny too,
+  which keeps the last frame's own length, so the two-half-frames workaround below is gone.
+- [x] The engine also reads MKV, and the video tools that use it now accept `.mkv` and `.m4v`.
+
+---
+
+## Landed 2026-12-24 — 193 → 209 tools
+
+- [x] **Video, through the one engine** — `crop-video`, `resize-video`, `video-speed-changer`,
+  `add-subtitles-to-video`. Plans in `video-edit.ts`; the caption preview and the file are drawn by
+  the same code (`caption-draw.ts`).
+- [x] **Audio** — `audio-speed-changer` (WSOLA in `time-stretch.ts`; over 98% of a chord's energy stays
+  within 10 Hz of its notes), `fade-audio`, `mp3-tag-editor` (sound copied byte for byte).
+- [x] **Images and PDF** — `combine-images`, `pdf-pages-per-sheet`, `grayscale-pdf`, `compare-pdf`.
+  Grayscale lays a "Saturation" blend over the page; checked in pdf.js, Poppler and macOS.
+- [x] **Files and data** — `encrypt-file` (format documented in `file-lock.ts`), `csv-to-excel`,
+  `json-to-excel`, `json-compare`, `xml-to-json`.
+- [x] **One image pipeline** — the page-side copy of convert, compress and resize is gone; SVG, HEIC and
+  TIFF are turned into pixels first (`image-source.ts`) and the worker does the rest.
+- [x] **Memory** — idle workers end after ten seconds; WAV files are read directly. An hour-long 635 MB
+  WAV to MP3: 7.8 GB → 1.7 GB peak.
+- [x] **CI** — checks gate the deploy; the conversion suite runs beside them and does not block yet.
+- [x] **Test runs no longer count as visits** — every Playwright run had been sending page views to the live
+  analytics property. `playwright.config.ts` now blocks it. Figures from before this include test traffic.
+- [x] **Video sound without AAC** — Chromium on Linux cannot write AAC, so every video tool that re-encodes
+  refused a clip with sound there. The source's AAC is now copied when it need not change, and Opus is
+  written otherwise, with a note on the page. Pinned by `e2e/conversion/video-no-aac.spec.ts`.
+- [ ] **Not built:** booklet order for sheets, converting JSON to XML.
+
+---
+
 ## Landed 2026-12-23 — 190 → 193 tools
 
 - [x] **`heic-to-png`** — the existing HEIC engine with PNG as the target; alpha kept, checked against
@@ -47,9 +165,8 @@
 - **The test blind spot:** jsdom has no canvas/WASM — green unit tests say nothing about
   conversion correctness. `npm run test:e2e:conversion` (real fixtures, byte-level + decoded
   assertions) is the gate that matters after any `lib/tools/` or tool-UI change.
-- **Dual image pipeline:** `src/lib/workers/image.worker.ts` re-implements
-  `lib/tools/image-{convert,compress,resize}.ts` and is what actually ships for those tools.
-  New image ops must land in the **worker** (and its protocol), not just `lib/tools/`.
+- **One image pipeline:** `src/lib/workers/image.worker.ts` does convert, compress and resize. New image
+  ops go in the worker and its protocol.
 - **Turbopack worker trap:** `next build` does NOT bundle `new Worker(new URL(...))` — workers
   are esbuild-prebundled to `public/workers/` via `npm run copy:wasm`
   (`scripts/build-workers.mjs`). Worker entrypoints import **leaf modules only**; a chain that
@@ -2439,7 +2556,7 @@ All engine work goes through `pdf-engine-core.ts` → `pdf.worker.js` (leaf-impo
     as a cause the reader could do nothing about; since the PWA work landed, qpdf is one of the
     storable bundles. It deliberately does NOT claim the engine IS stored — that needs a Cache
     API lookup this component does not make, and eviction is per-origin, total and silent.
-  * **STILL OPEN — the first-frame drop.** `requestVideoFrameCallback` only fires for NEWLY
+  * **FIXED 2026-12-24 (see the top of this file) — the first-frame drop.** `requestVideoFrameCallback` only fires for NEWLY
     PRESENTED frames, so the frame already showing at the start position is never delivered:
     first `mediaTime` is 1/24 (MP4) / 0.041 (WebM), never 0, in both engines. `/compress-video`
     and `/webm-to-mp4` therefore drop their first frame. Left alone deliberately — fixing it

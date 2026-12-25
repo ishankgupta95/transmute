@@ -1,5 +1,9 @@
-import { openTiff, toDecodableSource } from "./image-convert";
-import { canvasToBlob } from "./canvas-utils";
+import { decodeRaster, decodeTiffPages } from "@/lib/workers/raster-client";
+import { toDecodableSource } from "./image-source";
+import { encodePageForPdf, type PreparedPage } from "./pdf-page-encode";
+
+export { PDF_JPEG_QUALITY, rgbaHasTransparency } from "./pdf-page-encode";
+export type { PreparedPage, PreparedPageType } from "./pdf-page-encode";
 
 /**
  * Per-file preparation for the images→PDF family (images-to-pdf and its
@@ -23,17 +27,9 @@ import { canvasToBlob } from "./canvas-utils";
  * pages become JPEG at quality 0.92 — a 12 MP photo repacked as PNG would
  * balloon the PDF for no visual gain.
  *
- * Main-thread only. This module reaches libheif and utif2 through
- * image-convert.ts; it must never be pulled into a worker bundle.
+ * Main-thread only: it reaches the DOM through image-convert.ts. HEIC and TIFF
+ * decode in workers/raster.worker.ts.
  */
-
-/** The only two byte formats pdf-lib can embed. */
-export type PreparedPageType = "image/jpeg" | "image/png";
-
-export interface PreparedPage {
-  bytes: Uint8Array;
-  type: PreparedPageType;
-}
 
 export interface PreparedImage {
   /** One entry per output PDF page — a 3-page TIFF prepares 3 pages. */
@@ -41,9 +37,6 @@ export interface PreparedImage {
   /** User-facing notices (animated WebP/GIF flattened to frame 0). */
   warnings: string[];
 }
-
-/** Encoder quality for opaque re-encoded pages. Stated in the page copy. */
-export const PDF_JPEG_QUALITY = 0.92;
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
@@ -73,14 +66,6 @@ export function pngBitDepth(bytes: Uint8Array): number | null {
   return bytes.length > 24 ? bytes[24] : null;
 }
 
-/** True when any pixel of an RGBA buffer is not fully opaque. */
-export function rgbaHasTransparency(rgba: Uint8Array | Uint8ClampedArray): boolean {
-  for (let i = 3; i < rgba.length; i += 4) {
-    if (rgba[i] < 255) return true;
-  }
-  return false;
-}
-
 /**
  * Prepare one file for `imagesToPdf`: passthrough for JPEG/PNG, one prepared
  * page per TIFF page, decode-and-re-encode for everything else. Throws a
@@ -103,7 +88,7 @@ export async function prepareForPdf(file: File): Promise<PreparedImage> {
             : [],
       };
     case "tiff":
-      return prepareTiff(file, bytes);
+      return { pages: await decoded(file, () => decodeTiffPages(file)), warnings: [] };
     default:
       return prepareViaDecode(file);
   }
@@ -116,107 +101,44 @@ function undecodableError(file: File): Error {
 }
 
 /**
- * Every TIFF page becomes one prepared page. Pages decode lazily, one at a
- * time, and each canvas is released before the next page decodes — scan/fax
- * TIFFs run to hundreds of pages, and holding all their RGBA at once would
- * OOM a mobile tab.
+ * Run a decode, naming the file when its bytes are at fault. A decoder that
+ * could not be downloaded is a different problem and keeps its own message.
  */
-async function prepareTiff(file: File, bytes: Uint8Array): Promise<PreparedImage> {
-  let doc;
+async function decoded<T>(file: File, decode: () => Promise<T>): Promise<T> {
   try {
-    doc = await openTiff(bytes.buffer as ArrayBuffer);
-  } catch {
+    return await decode();
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith("Could not load")) throw err;
     throw undecodableError(file);
   }
-
-  const pages: PreparedPage[] = [];
-  for (let i = 0; i < doc.pageCount; i++) {
-    let rgba: Uint8Array;
-    let width: number;
-    let height: number;
-    try {
-      ({ rgba, width, height } = doc.page(i));
-    } catch {
-      throw undecodableError(file);
-    }
-    // utif2 parses leniently: a corrupt file can hand back an IFD with zero
-    // or absurd dimensions rather than throwing. Refuse it here, not as a
-    // canvas error three steps later.
-    if (
-      !Number.isInteger(width) ||
-      !Number.isInteger(height) ||
-      width <= 0 ||
-      height <= 0 ||
-      rgba.length < width * height * 4
-    ) {
-      throw undecodableError(file);
-    }
-
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Canvas 2D context not available");
-    const imageData = ctx.createImageData(width, height);
-    imageData.data.set(rgba);
-    ctx.putImageData(imageData, 0, 0);
-
-    pages.push(await encodeCanvas(canvas, rgbaHasTransparency(rgba)));
-  }
-  return { pages, warnings: [] };
 }
 
 /**
- * WebP, HEIC, and anything else the platform can decode. HEIC arrives as a
- * libheif-produced PNG blob; animated GIF/WebP sources carry the frame-0
- * warning that `toDecodableSource` sniffed — the decode below keeps only
- * frame 0, and the notice is what keeps that honest.
+ * WebP, HEIC, and anything else the platform can decode. Animated GIF/WebP
+ * sources carry the frame-0 warning that `toDecodableSource` sniffed: the
+ * decode below keeps only frame 0, and the notice is what keeps that honest.
  */
 async function prepareViaDecode(file: File): Promise<PreparedImage> {
-  let source;
-  try {
-    source = await toDecodableSource(file);
-  } catch {
-    throw undecodableError(file);
-  }
+  const raster = await decoded(file, () => decodeRaster(file));
+  if (raster) return { pages: [await encodePageForPdf(raster.pixels)], warnings: raster.warnings };
 
-  let bitmap: ImageBitmap;
-  try {
-    bitmap = await createImageBitmap(source.blob);
-  } catch {
-    throw undecodableError(file);
-  }
-
+  const source = await decoded(file, () => toDecodableSource(file));
+  const bitmap = await decoded(file, () => createImageBitmap(source.blob));
   try {
     if (bitmap.width === 0 || bitmap.height === 0) throw undecodableError(file);
 
     const canvas = document.createElement("canvas");
     canvas.width = bitmap.width;
     canvas.height = bitmap.height;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) throw new Error("Canvas 2D context not available");
     ctx.drawImage(bitmap, 0, 0);
 
-    // Full-resolution alpha scan: a wrong "opaque" verdict would flatten real
-    // transparency onto a JPEG's black background, so no downsampled probe.
-    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const page = await encodeCanvas(canvas, rgbaHasTransparency(data));
-    return { pages: [page], warnings: source.warnings };
+    // Every pixel is checked for alpha: a wrong "opaque" verdict would flatten
+    // real transparency onto a JPEG's black background.
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    return { pages: [await encodePageForPdf(pixels)], warnings: source.warnings };
   } finally {
     bitmap.close();
   }
-}
-
-/** The transparent→PNG / opaque→JPEG(0.92) policy, applied to one canvas. */
-async function encodeCanvas(
-  canvas: HTMLCanvasElement,
-  transparent: boolean,
-): Promise<PreparedPage> {
-  const type: PreparedPageType = transparent ? "image/png" : "image/jpeg";
-  const blob = await canvasToBlob(
-    canvas,
-    type,
-    type === "image/jpeg" ? PDF_JPEG_QUALITY : undefined,
-  );
-  return { bytes: new Uint8Array(await blob.arrayBuffer()), type };
 }

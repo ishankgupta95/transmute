@@ -122,12 +122,10 @@ describe("CSV output", () => {
     /*
       Not paranoia: a cell starting `=`, `+`, `-` or `@` is EXECUTED by Excel,
       Numbers and Sheets, and contact exports carry arbitrary text. The single
-      quote is the standard defusal and no spreadsheet displays it.
+      quote is the standard defusal. Phone numbers are the exception, below.
     */
     expect(csvCell("=1+1")).toBe("'=1+1");
-    expect(csvCell("+44 7700 900000")).toBe("'+44 7700 900000");
     expect(csvCell("@handle")).toBe("'@handle");
-    expect(csvCell("-5")).toBe("'-5");
     // …and an ordinary value is left alone.
     expect(csvCell("Ada")).toBe("Ada");
   });
@@ -262,5 +260,48 @@ describe("icsToCsv", () => {
     );
     const { headers, rows } = icsToCsv(withAlarm);
     expect(rows[0][headers.indexOf("Summary")]).toBe("Weekly sync");
+  });
+});
+
+describe("what real phones and calendars export", () => {
+  const card = (...lines: string[]) =>
+    vcardToCsv(["BEGIN:VCARD", "VERSION:2.1", ...lines, "END:VCARD"].join("\r\n"));
+  const cell = (r: ReturnType<typeof vcardToCsv>, header: string) => r.rows[0][r.headers.indexOf(header)];
+
+  it("decodes quoted-printable names, wrapped lines and encoded separators", () => {
+    const out = card(
+      "N;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:=E6=9D=8E;=E5=B0=8F=E9=BE=99;;;",
+      "FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:=E6=9D=8E=E5=B0=",
+      "=8F=E9=BE=99",
+      "ORG;QUOTED-PRINTABLE:Caf=C3=A9=3B Bar;Kitchen",
+      "NOTE;ENCODING=QUOTED-PRINTABLE:one=0D=0Atwo",
+    );
+    expect(cell(out, "Last name")).toBe("李");
+    expect(cell(out, "First name")).toBe("小龙");
+    expect(cell(out, "Full name")).toBe("李小龙");
+    expect(cell(out, "Organisation")).toBe("Café; Bar, Kitchen");
+    expect(cell(out, "Note")).toBe("one\ntwo");
+  });
+
+  it("keeps every type a phone number was given", () => {
+    const out = card("TEL;TYPE=HOME;TYPE=VOICE:1", "TEL;WORK;FAX:2", "TEL;VALUE=uri;TYPE=cell:tel:+1-555-0100");
+    expect(out.rows[0].slice(-3)).toEqual(["1 (HOME)", "2 (WORK/FAX)", "+1-555-0100 (CELL)"]);
+  });
+
+  it("writes a phone number as a phone number, and still defuses a formula", () => {
+    expect(csvCell("+44 (20) 7946-0958 (CELL)")).toBe("+44 (20) 7946-0958 (CELL)");
+    expect(csvCell("-5")).toBe("-5");
+    for (const bad of ["+1+cmd|' /C calc'!A0", "=1+1", "@SUM(1)", "-A1", '+44 (HYPERLINK("x"))']) {
+      expect(csvCell(bad).replace(/^"/, "")[0], bad).toBe("'");
+    }
+  });
+
+  it("works out the end of an event that gives a duration", () => {
+    const event = (...lines: string[]) =>
+      icsToCsv(["BEGIN:VCALENDAR", "BEGIN:VEVENT", ...lines, "END:VEVENT", "END:VCALENDAR"].join("\r\n"));
+    const timed = event("SUMMARY:x", "DTSTART;TZID=Europe/Paris:20261231T233000", "DURATION:PT1H45M");
+    expect(timed.rows[0].slice(1, 5)).toEqual(["2026-12-31 23:30:00", "Europe/Paris", "2027-01-01 01:15:00", "Europe/Paris"]);
+    expect(timed.droppedProperties).toEqual([]);
+    expect(event("DTSTART;VALUE=DATE:20260227", "DURATION:P1W").rows[0][3]).toBe("2026-03-06");
   });
 });

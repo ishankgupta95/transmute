@@ -58,6 +58,7 @@ describe("toolsForFile", () => {
       "EXIF Data Viewer & Remover",
       "Images to PDF",
       "Remove Metadata",
+      "Combine Images",
     ]);
   });
 
@@ -118,18 +119,19 @@ describe("the file_handlers declaration", () => {
       whether Transmute should become the operating system's opener for it —
       rather than the manifest quietly staying behind, or quietly growing.
     */
+    // Decided 2026-12-24: plain-text kinds stay out however many tools open
+    // them. A text editor is what someone double-clicking a .txt expects.
+    const textKinds = [".json", ".txt", ".csv", ".md", ".log"];
     const promoted = [...counts.entries()]
-      .filter(([, n]) => n >= FILE_HANDLER_MIN_TOOLS)
+      .filter(([ext, n]) => n >= FILE_HANDLER_MIN_TOOLS && !textKinds.includes(ext))
       .map(([ext]) => ext)
       .filter((ext) => !FILE_HANDLER_EXTENSIONS.includes(ext));
     expect(promoted).toEqual([]);
   });
 
   it("keeps the text, data and archive formats out", () => {
-    // The rung below the threshold, and the reason the threshold is five: a
-    // general-purpose converter has no business being the default opener for
-    // a .txt or a .zip. Each of these is under five today; the test above is
-    // what notices if that changes.
+    // A general-purpose converter has no business being the default opener for
+    // a .txt or a .zip.
     for (const ext of [".txt", ".md", ".json", ".csv", ".zip", ".docx", ".xlsx", ".har"]) {
       expect(FILE_HANDLER_EXTENSIONS, `${ext} must not be declared`).not.toContain(ext);
     }

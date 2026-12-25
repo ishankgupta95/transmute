@@ -578,8 +578,8 @@ test.describe("image edit verbs — real pixels", () => {
     const surface = page.locator("[data-tool-surface]");
     // The page prints the addition term by term. Asserting it here is what
     // makes the on-screen claim and the bytes below one fact rather than two.
-    await expect(surface).toContainText(`ACROSS: 334 + 333 + 334 = ${W} PX`);
-    await expect(surface).toContainText(`DOWN: 168 + 167 + 168 = ${H} PX`);
+    await expect(surface).toContainText(`Across: 334 + 333 + 334 = ${W} px`);
+    await expect(surface).toContainText(`down: 168 + 167 + 168 = ${H} px`);
 
     await primaryAction(page, /^Split$/).click();
 

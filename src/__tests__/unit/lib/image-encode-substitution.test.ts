@@ -1,118 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 /*
-  What the image CLIENT promises about a pool job: the format that comes back
-  is the format that was asked for (below), and the memory a job declares is
-  something the client can actually stand behind (the last describe).
-
-  THE ENCODER-SUBSTITUTION GATE for the convert path — both of them.
-
-  Per the HTML spec a canvas asked for a type it cannot encode falls back to
-  PNG rather than failing, and the Blob it returns reports the type it really
-  wrote. WebKit is the live case for WebP: MEASURED in Playwright's WebKit,
-  `convertImage` on an SVG with targetFormat "webp" downloaded `logo.webp`
-  carrying 42,399 bytes whose first four are `\x89PNG` — 2.8x the 15,216-byte
-  WebP Chromium produced for the same drawing, under a name and a page that
-  both said WEBP.
-
-  This session added the `blob.type` check to image-crop.ts, image-edit.ts and
-  the worker's `edit` op and left the convert op — the path /svg-to-webp,
-  /avif-to-webp and /heic-to-webp all take — without one. These two cases pin
-  it in both implementations, because a browser lands on one or the other:
-  image-convert.ts is the main thread (and the only path for SVG), and
-  image-client.ts is the worker path everything else takes.
-
-  Not asserted here: the worker file itself. `image.worker.ts` assigns
-  `self.onmessage` at module scope and imports Pica and the oxipng glue, so it
-  is not importable under jsdom — the client's refusal is what the worker's
-  honest `mime` is FOR, and it is asserted below against a job result shaped
-  exactly as the worker posts one.
+  What the image client promises about a pool job: the format that comes back is
+  the format that was asked for, and the memory a job declares is something the
+  client can stand behind. A canvas asked for a type it cannot write silently
+  writes PNG, so the worker reports what the encoder really wrote and the client
+  refuses a mismatch. `image-worker.test.ts` covers the worker's half.
 */
-
-// ── the main-thread path (lib/tools/image-convert.ts) ────────────
-
-/** A canvas whose encoder writes `writes` no matter what it is asked for. */
-function installCanvasWriting(writes: string) {
-  const ctx = {
-    drawImage: vi.fn(),
-    fillRect: vi.fn(),
-  };
-  const canvas = {
-    width: 0,
-    height: 0,
-    getContext: vi.fn().mockReturnValue(ctx),
-    toBlob: vi.fn().mockImplementation((cb: (b: Blob | null) => void) => {
-      cb(new Blob(["encoded"], { type: writes }));
-    }),
-  };
-  vi.spyOn(document, "createElement").mockImplementation((tag: string) => {
-    if (tag === "canvas") return canvas as unknown as HTMLCanvasElement;
-    return document.createElement(tag);
-  });
-}
-
-/** An <img> that always decodes, at a real size. */
-function installDecodableImage() {
-  global.URL.createObjectURL = vi.fn().mockReturnValue("blob:mock");
-  global.URL.revokeObjectURL = vi.fn();
-  vi.spyOn(global, "Image").mockImplementation(function (this: Record<string, unknown>) {
-    this.naturalWidth = 320;
-    this.naturalHeight = 240;
-    this.onload = null;
-    Object.defineProperty(this, "src", {
-      set: () => {
-        setTimeout(() => (this.onload as (() => void) | null)?.(), 0);
-      },
-    });
-    return this as unknown as HTMLImageElement;
-  } as unknown as () => HTMLImageElement);
-}
-
-describe("convertImage (main thread) — a substituted encoder is refused, not renamed", () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
-    installDecodableImage();
-  });
-
-  it("refuses when the browser writes PNG for a WebP request", async () => {
-    installCanvasWriting("image/png");
-    const { convertImage } = await import("@/lib/tools/image-convert");
-
-    await expect(
-      convertImage(new File(["<svg/>"], "logo.png", { type: "image/png" }), {
-        targetFormat: "webp",
-        quality: 0.9,
-      }),
-    ).rejects.toThrow("This browser cannot write WEBP images.");
-  });
-
-  it("hands back the file when the encoder wrote what was asked for", async () => {
-    installCanvasWriting("image/webp");
-    const { convertImage } = await import("@/lib/tools/image-convert");
-
-    const result = await convertImage(
-      new File(["png"], "logo.png", { type: "image/png" }),
-      { targetFormat: "webp", quality: 0.9 },
-    );
-
-    expect(result.fileName).toBe("logo.webp");
-    expect(result.blob.type).toBe("image/webp");
-  });
-
-  it("says nothing when the encoder reports no type at all", async () => {
-    // A Blob with an empty type is the encoder declining to say, not a
-    // substitution — refusing there would break browsers that work.
-    installCanvasWriting("");
-    const { convertImage } = await import("@/lib/tools/image-convert");
-
-    const result = await convertImage(
-      new File(["png"], "logo.png", { type: "image/png" }),
-      { targetFormat: "webp", quality: 0.9 },
-    );
-
-    expect(result.fileName).toBe("logo.webp");
-  });
-});
 
 // ── the worker path (lib/workers/image-client.ts) ────────────────
 
@@ -265,42 +159,3 @@ describe("optimisePng — the memory it declares does not pretend to know the pi
   old enough to lack WebP encoding, so this is the reachable pairing, not a
   contrived one.
 */
-describe("compress and resize name the file from what the encoder wrote", () => {
-  it("renames a compressed file when the browser substitutes PNG for WebP", async () => {
-    const { writtenFormat } = await import("@/lib/tools/image-convert");
-    // A transparent source makes the compressor choose WebP; the browser
-    // writes PNG instead and says so on the Blob.
-    const substituted = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], {
-      type: "image/png",
-    });
-    expect(writtenFormat(substituted, "image/webp", "webp")).toEqual({
-      mime: "image/png",
-      ext: "png",
-    });
-  });
-
-  it("leaves the request standing when the encoder honoured it", async () => {
-    const { writtenFormat } = await import("@/lib/tools/image-convert");
-    const real = new Blob([new Uint8Array([0x52, 0x49, 0x46, 0x46])], { type: "image/webp" });
-    expect(writtenFormat(real, "image/webp", "webp")).toEqual({
-      mime: "image/webp",
-      ext: "webp",
-    });
-  });
-
-  it("leaves the request standing when the encoder has no opinion", async () => {
-    const { writtenFormat } = await import("@/lib/tools/image-convert");
-    // jsdom's toBlob returns an empty type; so does a Blob built by hand.
-    const opinionless = new Blob([new Uint8Array([1, 2, 3])]);
-    expect(writtenFormat(opinionless, "image/webp", "webp")).toEqual({
-      mime: "image/webp",
-      ext: "webp",
-    });
-  });
-
-  it("spells a substituted JPEG `jpg`, the way every other output here is spelled", async () => {
-    const { writtenFormat } = await import("@/lib/tools/image-convert");
-    const jpeg = new Blob([new Uint8Array([0xff, 0xd8])], { type: "image/jpeg" });
-    expect(writtenFormat(jpeg, "image/webp", "webp").ext).toBe("jpg");
-  });
-});

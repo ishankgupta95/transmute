@@ -76,7 +76,7 @@ export function UuidGeneratorUI() {
       {/* ── Canvas: the doc's numbered value list ──────────── */}
       <div className={CANVAS_COLUMN}>
         {uuids.length === 0 ? (
-          <p className="py-10 text-center font-body text-[12.5px] leading-[1.5] text-text-muted">
+          <p className="py-10 text-center font-body text-[13px] leading-[1.5] text-text-muted">
             Pick a version and a count, then generate.
           </p>
         ) : (
@@ -89,7 +89,7 @@ export function UuidGeneratorUI() {
                 <button
                   onClick={handleCopyAll}
                   aria-label={copied === "all" ? "Copied all UUIDs" : "Copy all UUIDs"}
-                  className="ml-auto cursor-pointer font-mono text-[10.5px] leading-none text-accent transition-colors hover:text-accent-hover"
+                  className="ml-auto cursor-pointer font-mono text-[12px] leading-none text-accent transition-colors hover:text-accent-hover"
                 >
                   {copied === "all" ? "Copied!" : "Copy all"}
                 </button>
@@ -103,7 +103,7 @@ export function UuidGeneratorUI() {
             />
 
             <CanvasFootnote>
-              GENERATED LOCALLY · CRYPTO.GETRANDOMVALUES · NOTHING LOGGED
+              Generated locally · crypto.getRandomValues · nothing logged
             </CanvasFootnote>
           </>
         )}
@@ -124,7 +124,7 @@ export function UuidGeneratorUI() {
                 { value: "v7" as const, label: "UUID v7" },
               ]}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               v4 is random. v7 embeds a timestamp, so IDs sort by creation time.
             </span>
           </ToolControl>

@@ -46,7 +46,7 @@ const codeOnly = (source: string) =>
   source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 /** Everything on this site that puts a file picker on screen. */
-const FILE_INPUT = /<DropZone|type="file"|<FileInput|<QpdfToolShell/;
+const FILE_INPUT = /<DropZone|type="file"|<FileInput|<QpdfToolShell|useOpenTextFile\(/;
 
 /** `csv-to-json` → `CsvToJsonUI.tsx`. The convention every tool UI follows. */
 const uiFileFor = (slug: string) =>

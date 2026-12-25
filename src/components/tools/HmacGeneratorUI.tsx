@@ -42,7 +42,7 @@ import {
 const FIELD_CLASS =
   "h-[30px] rounded-[7px] border border-border bg-bg-elevated px-2.5 font-mono text-xs leading-none text-text-primary focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-const RAIL_NOTE = "font-body text-[10.5px] leading-[1.5] text-text-muted";
+const RAIL_NOTE = "font-body text-[12px] leading-[1.5] text-text-muted";
 
 /** One completed digest, tagged with the inputs it was computed from. */
 interface Run {
@@ -165,7 +165,7 @@ export function HmacGeneratorUI() {
     <button
       onClick={() => handleCopy(value, key)}
       aria-label={copied === key ? `Copied ${key}` : `Copy ${key}`}
-      className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+      className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
     >
       {copied === key ? "Copied!" : "Copy"}
     </button>
@@ -227,7 +227,7 @@ export function HmacGeneratorUI() {
                     ? `Match — the pasted value is this HMAC-${hash}, written as ${MAC_ENCODING_NAME[match]}.`
                     : `No match — the pasted value is not this HMAC-${hash} in hex, base64 or URL-safe base64.`}
                 </span>
-                <span className="font-body text-[11.5px] leading-[1.5] text-text-muted">
+                <span className="font-body text-[12.5px] leading-[1.5] text-text-muted">
                   {match
                     ? "Compared as strings, not in constant time. That is fine for finding out why a webhook is failing; a verifier inside a security boundary must compare bytes in constant time so that the time it takes to fail does not leak how much of the MAC was right."
                     : "Before blaming the key: the MAC covers the message bytes exactly, so a trailing newline, CRLF line endings, or a re-serialised JSON body with different spacing all give a different answer. Check the key encoding above too."}
@@ -300,9 +300,9 @@ export function HmacGeneratorUI() {
           />
           <span className={RAIL_NOTE}>
             Paste the MAC the other side sent — the whole{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">X-Hub-Signature-256</code>{" "}
+            <code className="font-mono text-[12px] text-neutral-300">X-Hub-Signature-256</code>{" "}
             header value works, since a leading{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">sha256=</code> is
+            <code className="font-mono text-[12px] text-neutral-300">sha256=</code> is
             stripped. Hex is matched case-insensitively; base64 is not, because case is
             significant there. The comparison is an ordinary string compare and is not
             constant-time: this is a page for diagnosing a failing signature, not a verifier

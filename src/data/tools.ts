@@ -1,3 +1,5 @@
+import { toolLimits } from "./tool-limits";
+
 export type ToolType =
   | "image-convert"
   | "image-compress"
@@ -225,7 +227,23 @@ export type ToolType =
   | "docx-to-markdown"
   | "svg-optimizer"
   | "barcode-generator"
-  | "qr-code-reader";
+  | "qr-code-reader"
+  | "crop-video"
+  | "resize-video"
+  | "video-speed-changer"
+  | "add-subtitles-to-video"
+  | "audio-speed-changer"
+  | "fade-audio"
+  | "mp3-tag-editor"
+  | "combine-images"
+  | "pdf-pages-per-sheet"
+  | "grayscale-pdf"
+  | "compare-pdf"
+  | "encrypt-file"
+  | "csv-to-excel"
+  | "json-to-excel"
+  | "json-compare"
+  | "xml-to-json";
 
 export interface Tool {
   name: string;
@@ -251,7 +269,7 @@ export interface Tool {
   /**
    * Hard input-size limit the tool actually enforces (FFmpeg tools call
    * `validateFFmpegInput`). Absent means genuinely uncapped — the status
-   * surfaces render "NO SIZE CAP"/"NONE" from this field, so setting it
+   * surfaces render "No size limit"/"NONE" from this field, so setting it
    * only where enforced is what keeps that claim honest.
    */
   maxSizeMB?: number;
@@ -260,10 +278,10 @@ export interface Tool {
    * a check. `maxSizeMB` stays the enforced field and nothing here is ever
    * compared against `file.size`: a tool that sets this still accepts every
    * file it accepted before and still fails exactly where it failed before.
-   * What changes is the copy. "NO SIZE CAP" (`DropZone.tsx`) and "MAX SIZE /
+   * What changes is the copy. "No size limit" (`DropZone.tsx`) and "MAX SIZE /
    * NONE" (`ToolPageLayout.tsx`) are absolute claims, and a tool that holds
    * the whole file in memory and then expands it cannot make them; those two
-   * surfaces read this field and print "MEMORY-BOUND" plus the sentence
+   * surfaces read this field and print "Depends on memory" plus the sentence
    * instead.
    *
    * One sentence, naming the MECHANISM that binds — the decode, the copy, the
@@ -812,7 +830,7 @@ export const tools: Tool[] = [
     description: "Generate a complete favicon set from one image — ICO, Apple Touch, Android, and PWA manifest icons. Download as a ready-to-deploy ZIP.",
     hubLine: "Eight assets and the head snippet.",
     keywords: ["favicon generator", "generate favicon", "favicon all sizes", "apple touch icon", "pwa icons"],
-    h1: "Favicon Generator — All Sizes, One Upload",
+    h1: "Favicon Generator — Every Size From One Image",
     subtitle: "Generate 16×16, 32×32, 48×48, 180×180, 192×192, and 512×512 favicons from one image.",
     acceptFormats: ".png,.jpg,.jpeg,.svg,.webp",
   },
@@ -827,7 +845,7 @@ export const tools: Tool[] = [
     hubLine: "Dominant colours as hex, sorted by weight.",
     keywords: ["image color palette", "extract colors from image", "dominant colors", "color picker from image"],
     h1: "Extract Color Palette from Image — Free & Instant",
-    subtitle: "Upload an image and get its dominant colors with hex codes.",
+    subtitle: "Open an image and get its dominant colors with hex codes.",
     acceptFormats: ".jpg,.jpeg,.png,.webp,.avif,.bmp,.gif",
   },
 
@@ -941,8 +959,7 @@ export const tools: Tool[] = [
     h1: "Compress PNG Online — Lossless, Free & Private",
     subtitle: "Real PNG re-compression in your browser: fewer bytes, identical pixels, and an honest number when there is nothing left to win.",
     acceptFormats: ".png",
-    practicalLimitNote:
-      "Enforced: 12 megapixels and 48 MB of decoded image. oxipng holds the decoded raster in wasm memory, and a browser tab cannot give it back.",
+    practicalLimitNote: toolLimits["compress-png"].practicalLimitNote,
   },
 
   // ── ICO to PNG ─────────────────────────────────────────────────────
@@ -993,47 +1010,43 @@ export const tools: Tool[] = [
     slug: "json-formatter",
     category: "developer-tools",
     toolType: "json-formatter",
-    acceptFormats: "",
-    takesNoFile: true,
+    acceptFormats: ".json,.txt",
     description: "Format, validate, and minify JSON, with long numeric ids left byte for byte. Syntax errors report the exact line and column — good for API responses.",
     hubLine: "A 64-bit id survives the round trip.",
     keywords: ["json formatter", "json validator", "json beautifier", "json minify", "format json online"],
     h1: "JSON Formatter & Validator — Free Online Tool",
-    subtitle: "Paste JSON to format, validate, or minify — syntax errors report the exact line, entirely in your browser.",
+    subtitle: "Paste JSON or open a file to format, validate, or minify — syntax errors report the exact line, entirely in your browser.",
   },
   {
     name: "JSON to CSV",
     slug: "json-to-csv",
     category: "developer-tools",
     toolType: "json-to-csv",
-    acceptFormats: "",
-    takesNoFile: true,
+    acceptFormats: ".json,.txt",
     description: "Convert JSON arrays to CSV with auto-detected headers. Handles nested objects and special characters. Open the result in Excel or Sheets.",
     hubLine: "Nested objects flatten to dotted columns.",
     keywords: ["json to csv", "convert json to csv", "json csv converter", "json to spreadsheet"],
     h1: "Convert JSON to CSV Online — Free & Instant",
-    subtitle: "Parse a JSON array and generate a downloadable CSV file with headers.",
+    subtitle: "Paste a JSON array or open a file, and get a CSV file with headers.",
   },
   {
     name: "CSV to JSON",
     slug: "csv-to-json",
     category: "developer-tools",
     toolType: "csv-to-json",
-    acceptFormats: "",
-    takesNoFile: true,
-    description: "Convert CSV data to a JSON array of objects, with the header row supplying the keys. Paste your CSV, then copy or download the JSON in one click.",
+    acceptFormats: ".csv,.tsv,.txt",
+    description: "Convert CSV data to a JSON array of objects, with the header row supplying the keys. Paste it or open a file, then copy or download the JSON.",
     hubLine: "Commas inside quotes stay in the field.",
     keywords: ["csv to json", "convert csv to json", "csv json converter", "csv parser"],
     h1: "Convert CSV to JSON Online — Free & Instant",
-    subtitle: "Paste CSV data and get a formatted JSON array — no upload needed.",
+    subtitle: "Paste CSV or open a file and get a formatted JSON array — no upload needed.",
   },
   {
     name: "SQL Formatter",
     slug: "sql-formatter",
     category: "developer-tools",
     toolType: "sql-formatter",
-    acceptFormats: "",
-    takesNoFile: true,
+    acceptFormats: ".sql,.txt",
     description: "Format and beautify SQL queries with proper indentation and consistent spacing. Supports MySQL, PostgreSQL, MariaDB, T-SQL, BigQuery, and SQLite.",
     hubLine: "Eight dialects, keyword case your choice.",
     keywords: ["sql formatter", "sql beautifier", "format sql", "sql pretty print", "sql indent"],
@@ -1045,8 +1058,7 @@ export const tools: Tool[] = [
     slug: "markdown-to-html",
     category: "developer-tools",
     toolType: "markdown-to-html",
-    acceptFormats: "",
-    takesNoFile: true,
+    acceptFormats: ".md,.markdown,.txt",
     description: "Convert Markdown to clean HTML with live side-by-side preview. Supports GFM tables, code blocks, task lists, and inline formatting.",
     hubLine: "Rendered preview, or the raw HTML to copy.",
     keywords: ["markdown to html", "convert markdown", "markdown converter", "markdown preview", "md to html"],
@@ -1058,8 +1070,7 @@ export const tools: Tool[] = [
     slug: "html-to-markdown",
     category: "developer-tools",
     toolType: "html-to-markdown",
-    acceptFormats: "",
-    takesNoFile: true,
+    acceptFormats: ".html,.htm,.txt",
     description: "Convert HTML to clean, readable Markdown — preserves links, images, headings, and lists. Strips inline styles for a portable result.",
     hubLine: "ATX headings, fenced code, styles dropped.",
     keywords: ["html to markdown", "convert html to markdown", "html to md", "html markdown converter"],
@@ -1071,8 +1082,7 @@ export const tools: Tool[] = [
     slug: "xml-formatter",
     category: "developer-tools",
     toolType: "xml-formatter",
-    acceptFormats: "",
-    takesNoFile: true,
+    acceptFormats: ".xml,.svg,.rss,.xsd,.xsl,.txt",
     description: "Format, validate, and indent XML, or minify it back to one line. Malformed tags surface the parser's own message — handy for SOAP and config files.",
     hubLine: "Mixed content is never re-indented.",
     keywords: ["xml formatter", "xml beautifier", "format xml", "xml validator", "xml pretty print"],
@@ -1303,13 +1313,12 @@ export const tools: Tool[] = [
     slug: "text-diff",
     category: "developer-tools",
     toolType: "text-diff",
-    acceptFormats: "",
-    takesNoFile: true,
+    acceptFormats: ".txt,.md,.csv,.json,.yaml,.yml,.log",
     description: "Compare two blocks of text and see every difference highlighted in one combined pane — additions marked in green, deletions struck through in red.",
     hubLine: "Differences by word, or by whole line.",
     keywords: ["text diff", "compare text", "diff tool", "text comparison", "find differences"],
     h1: "Text Diff — Compare Two Texts Online",
-    subtitle: "Paste two texts and see every difference in one pane, by word or by line.",
+    subtitle: "Paste or open two texts and see every difference in one pane, by word or by line.",
   },
   {
     name: "Text Case Converter",
@@ -1329,8 +1338,7 @@ export const tools: Tool[] = [
     slug: "word-counter",
     category: "developer-tools",
     toolType: "word-counter",
-    acceptFormats: "",
-    takesNoFile: true,
+    acceptFormats: ".txt,.md,.csv,.log",
     description: "Count characters, words, sentences, paragraphs, and estimate reading time. Live updates as you type — perfect for essays, blog posts, and tweets.",
     hubLine: "Reading time at 225 words a minute.",
     keywords: ["word counter", "character count", "word count", "reading time", "text statistics"],
@@ -1376,7 +1384,7 @@ export const tools: Tool[] = [
     hubLine: "Type 1-3, 5, 8-10 or click the pages.",
     keywords: ["split pdf", "extract pdf pages", "pdf splitter", "separate pdf pages"],
     h1: "Split PDF — Extract Pages Online",
-    subtitle: "Upload a PDF, select the pages you need, and download a new PDF with just those pages.",
+    subtitle: "Open a PDF, select the pages you need, and download a new PDF with just those pages.",
   },
   {
     name: "Compress PDF",
@@ -1450,7 +1458,7 @@ export const tools: Tool[] = [
     hubLine: "Five image formats, on A4, Letter or fit-to-image.",
     keywords: ["images to pdf", "convert images to pdf", "photo to pdf", "pictures to pdf"],
     h1: "Convert Images to PDF — Free Online Tool",
-    subtitle: "Upload images, reorder them, choose a page size, and combine into a single PDF.",
+    subtitle: "Open images, reorder them, choose a page size, and combine into a single PDF.",
   },
   {
     name: "JPG to PDF",
@@ -1506,7 +1514,7 @@ export const tools: Tool[] = [
     category: "pdf-tools",
     toolType: "images-to-pdf",
     acceptFormats: ".tiff,.tif",
-    description: "Convert TIFF to PDF with every page kept — a 30-page scan becomes a 30-page PDF. Multi-page TIFFs decode in your browser with utif2; no upload.",
+    description: "Convert TIFF to PDF with every page kept — a 30-page scan becomes a 30-page PDF. Multi-page TIFFs are read in your browser; no upload.",
     hubLine: "Every TIFF page becomes a PDF page.",
     keywords: ["tiff to pdf", "convert tiff to pdf", "multi-page tiff to pdf", "tif to pdf"],
     h1: "Convert TIFF to PDF — Free Online Tool",
@@ -1534,7 +1542,7 @@ export const tools: Tool[] = [
     hubLine: "Six positions and any starting number.",
     keywords: ["add page numbers pdf", "pdf page numbers", "number pdf pages", "pdf pagination"],
     h1: "Add Page Numbers to PDF — Free Online Tool",
-    subtitle: "Upload a PDF and add page numbers at any position — top or bottom, left, center, or right.",
+    subtitle: "Open a PDF and add page numbers at any position — top or bottom, left, center, or right.",
   },
   {
     name: "Reorder PDF Pages",
@@ -1876,7 +1884,7 @@ export const tools: Tool[] = [
       "export markdown pdf",
     ],
     h1: "Convert Markdown to PDF — Free, Online, In-Browser",
-    subtitle: "Type or upload Markdown, preview MD Peek-style typography, and export to PDF — all in your browser.",
+    subtitle: "Type or open Markdown, preview MD Peek-style typography, and export to PDF — all in your browser.",
   },
 
   // ── Audio Tools ──────────────────────────────────────────────────
@@ -1886,7 +1894,7 @@ export const tools: Tool[] = [
   // `decodeAudioData` (:253, :261). What comes back is a float32 AudioBuffer —
   // 44,100 × 2 × 4 bytes per second of 44.1 kHz stereo, about 21 MB a minute,
   // and roughly twice what the same audio occupies as 16-bit PCM on disk.
-  // That is a ceiling, so none of these five may print "NO SIZE CAP"; none of
+  // That is a ceiling, so none of these five may print "No size limit"; none of
   // them enforces one either, so none may set `maxSizeMB`. `practicalLimitNote`
   // is the third thing, and each one below names the multiplier it pays.
   {
@@ -1953,13 +1961,12 @@ export const tools: Tool[] = [
     hubLine: "The cut lands on the sample you asked for.",
     keywords: ["audio trimmer", "trim audio online", "cut audio", "audio cutter", "trim mp3", "cut mp3 online"],
     h1: "Trim Audio Online — Free Audio Cutter",
-    subtitle: "Upload any audio file, set start and end times, and download the trimmed clip.",
+    subtitle: "Open any audio file, set start and end times, and download the trimmed clip.",
     acceptFormats: ".mp3,.wav,.ogg,.m4a,.flac,.aac",
     // Two full decodes, not one: AudioTrimmerUI.tsx:158 draws the waveform
     // through media-preview.ts:95 on drop, then audio-trim.ts:30 decodes again
     // to make the cut. Sequential, not simultaneous — but each pays the price.
-    practicalLimitNote:
-      "Nothing is enforced, but the file is decoded to 32-bit float twice over — once on drop to draw the waveform, once to make the cut — at roughly 20 MB per minute of 44.1 kHz stereo each time.",
+    practicalLimitNote: toolLimits["audio-trimmer"].practicalLimitNote,
   },
   {
     name: "Merge Audio",
@@ -1970,14 +1977,13 @@ export const tools: Tool[] = [
     hubLine: "Mixed formats, matched to the highest rate.",
     keywords: ["merge audio", "combine audio files", "join audio", "audio merger", "concatenate audio online"],
     h1: "Merge Audio Files Online — Free Audio Joiner",
-    subtitle: "Upload multiple audio files, arrange the order, and download a single merged file.",
+    subtitle: "Open multiple audio files, arrange the order, and download a single merged file.",
     acceptFormats: ".mp3,.wav,.ogg,.m4a,.flac,.aac",
     // The worst shape on the site, and the only one where the user chooses N.
     // audio-merge.ts:24 decodes every input CONCURRENTLY (`Promise.all`), :30
     // resamples each (a second buffer unless the rate already matches, :86-88),
     // and :38-51 copies them all into one more.
-    practicalLimitNote:
-      "Nothing is enforced, but every file you add is decoded to 32-bit float at the same time — not one after another — then resampled, then copied again into one merged buffer, so the peak is several times the decoded size of the whole queue at roughly 20 MB per minute of 44.1 kHz stereo.",
+    practicalLimitNote: toolLimits["merge-audio"].practicalLimitNote,
   },
 
   // ── Audio effects ────────────────────────────────────────────────
@@ -1998,7 +2004,7 @@ export const tools: Tool[] = [
     slug: "normalize-audio",
     category: "audio-tools",
     toolType: "normalize-audio",
-    description: "Bring a recording to a broadcast loudness target with FFmpeg's loudnorm filter. The whole file is measured first, and the page says how it was corrected.",
+    description: "Bring a recording to a streaming, podcast or broadcast loudness target. The whole file is measured first, and the page says how it was corrected.",
     hubLine: "Measured first, correction reported.",
     keywords: ["normalize audio", "audio normalizer", "lufs normalization", "loudness normalization", "normalize mp3 volume"],
     h1: "Normalize Audio Online — Free LUFS Loudness Tool",
@@ -2007,8 +2013,7 @@ export const tools: Tool[] = [
     // The waveform on drop is one full decode (`computeWaveform`), and the
     // normalise itself holds a whole output file in the engine's MEMFS before
     // it is read back out. Neither is checked against `file.size` anywhere.
-    practicalLimitNote:
-      "Nothing is enforced, but the waveform is decoded to 32-bit float in this tab at roughly 20 MB per minute of 44.1 kHz stereo, and the normalised file is built whole in the engine's memory before it is handed back.",
+    practicalLimitNote: toolLimits["normalize-audio"].practicalLimitNote,
   },
   {
     name: "Change Audio Volume",
@@ -2023,8 +2028,7 @@ export const tools: Tool[] = [
     acceptFormats: ".mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.wma",
     // Two decodes, sequentially: the waveform on drop, then the file itself in
     // `changeAudioVolume`, which also `.slice()`s every channel before scaling.
-    practicalLimitNote:
-      "Nothing is enforced, but the file is decoded to 32-bit float in this tab — once to draw the waveform and once to scale it, at roughly 20 MB per minute of 44.1 kHz stereo — and the scaled copy is held alongside the original.",
+    practicalLimitNote: toolLimits["change-audio-volume"].practicalLimitNote,
   },
   {
     name: "Reverse Audio",
@@ -2039,8 +2043,7 @@ export const tools: Tool[] = [
     acceptFormats: ".mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.wma",
     // The waveform on drop and the reverse itself are two separate decodes,
     // and the reversed copy is a second set of float channels beside the first.
-    practicalLimitNote:
-      "Nothing is enforced, but the file is decoded to 32-bit float in this tab — once for the waveform and once to reverse it, at roughly 20 MB per minute of 44.1 kHz stereo — with the reversed copy held beside the original.",
+    practicalLimitNote: toolLimits["reverse-audio"].practicalLimitNote,
   },
   {
     name: "Remove Silence",
@@ -2055,8 +2058,7 @@ export const tools: Tool[] = [
     acceptFormats: ".mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.wma",
     // The waveform on drop is a full in-tab decode; the cut itself holds one
     // whole output file in the engine's MEMFS before it is read back.
-    practicalLimitNote:
-      "Nothing is enforced, but the waveform is decoded to 32-bit float in this tab at roughly 20 MB per minute of 44.1 kHz stereo, and the trimmed file is built whole in the engine's memory before it is handed back.",
+    practicalLimitNote: toolLimits["remove-silence"].practicalLimitNote,
   },
   {
     name: "Audio Recorder",
@@ -2253,8 +2255,8 @@ export const tools: Tool[] = [
     hubLine: "A fresh 256-colour palette every frame.",
     keywords: ["video to gif", "mp4 to gif", "convert video to gif", "gif maker", "gif converter online"],
     h1: "Convert Video to GIF Online — Free GIF Maker",
-    subtitle: "Upload a video, select a clip range, and download an animated GIF — all in your browser.",
-    acceptFormats: ".mp4,.webm,.mov",
+    subtitle: "Open a video, select a clip range, and download an animated GIF — all in your browser.",
+    acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
   },
   {
     name: "GIF to MP4",
@@ -2269,8 +2271,7 @@ export const tools: Tool[] = [
     subtitle:
       "Turn an animated GIF into an H.264 video that keeps every frame's own timing. The file is usually much smaller.",
     acceptFormats: ".gif",
-    practicalLimitNote:
-      "Nothing is enforced, but every frame is held decoded in memory at once, so a long GIF at full size can exhaust the tab before it finishes.",
+    practicalLimitNote: toolLimits["gif-to-mp4"].practicalLimitNote,
   },
   {
     name: "Video Trimmer",
@@ -2281,12 +2282,12 @@ export const tools: Tool[] = [
     hubLine: "Cut on a keyframe, without touching quality.",
     keywords: ["video trimmer", "trim video online", "cut video", "video cutter", "trim mp4 online"],
     h1: "Trim Video Online — Free Video Cutter",
-    subtitle: "Upload a video, set start and end times, and download the trimmed clip instantly.",
+    subtitle: "Open a video, set start and end times, and download the trimmed clip instantly.",
     acceptFormats: ".mp4,.webm,.mov,.avi,.mkv",
     // Derived, not chosen: a stream copy has to hold the trimmed clip in the
     // tab, and a browser tops out near 1.8 GB in one file. See the derivation
     // block at the top of src/lib/tools/ffmpeg-loader.ts.
-    maxSizeMB: 1536,
+    maxSizeMB: toolLimits["video-trimmer"].maxSizeMB,
   },
   {
     name: "MP4 to MP3",
@@ -2317,36 +2318,24 @@ export const tools: Tool[] = [
     h1: "Convert WebM to MP4 Online — Free & Instant",
     subtitle: "Turn WebM screen recordings into universally compatible MP4 files.",
     acceptFormats: ".webm",
-    /*
-      Unlike the FFmpeg tools this one never mounts anything: webm-to-mp4.ts:44
-      calls `decodeAudio(file)`, which is `video-utils.ts:109` — one
-      `await file.arrayBuffer()` for the entire recording — and the MP4 lands
-      in an `ArrayBufferTarget` (:86). The provable wall is V8's single-buffer
-      limit, measured in this repo at 2040 MiB ok / 2047 MiB RangeError
-      (ffmpeg-loader.ts:33-37); the practical one is far lower, and the
-      /compress-video FAQ has said ~100 MB since before this field existed.
-    */
-    practicalLimitNote:
-      "Nothing is enforced, but the whole recording is read into one buffer to decode its audio to 32-bit float, and the MP4 is built up in another beside it — so files much past ~100 MB risk exhausting the tab.",
+    // Measured 2026-12-24 on /compress-video, which shares the engine: a 602 MB,
+    // one-minute 1080p clip finished, with about 1 GB of extra memory across the
+    // whole browser. The source is read in slices; only the MP4 is held whole.
+    practicalLimitNote: toolLimits["webm-to-mp4"].practicalLimitNote,
   },
   {
     name: "Compress Video",
     slug: "compress-video",
     category: "video-tools",
     toolType: "compress-video",
-    description: "Compress video files with one-click presets for WhatsApp, email, and web. Powered by WebCodecs and mp4-muxer for fast in-browser encoding.",
+    description: "Compress video files with one-click presets for WhatsApp, email, and web. Your browser's own H.264 encoder does the work, so nothing is uploaded.",
     hubLine: "720p for WhatsApp, 480p for email.",
     keywords: ["compress video", "reduce video size", "video compressor", "compress mp4", "video for whatsapp"],
     h1: "Compress Video Online — Free Video Compressor",
     subtitle: "Shrink video files with presets optimized for WhatsApp, Email, or Web sharing.",
-    acceptFormats: ".mp4,.webm,.mov",
-    // Same three allocations as webm-to-mp4: video-compress.ts:72 →
-    // video-utils.ts:109 (`await file.arrayBuffer()`), then the decoded
-    // float32 AudioBuffer, then the `ArrayBufferTarget` at :112. The ~100 MB
-    // is this page's own FAQ answer (faqs.ts, "Is there a file size limit?"),
-    // which was the only honest thing on the page about size before this.
-    practicalLimitNote:
-      "Nothing is enforced, but the whole file is read into one buffer to decode its audio to 32-bit float, and the compressed MP4 is built up in another beside it — so clips much past ~100 MB risk exhausting the tab.",
+    acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
+    // Same engine and the same measurement as webm-to-mp4 above.
+    practicalLimitNote: toolLimits["compress-video"].practicalLimitNote,
   },
   {
     name: "Compress Video to Size",
@@ -2358,17 +2347,13 @@ export const tools: Tool[] = [
     keywords: ["compress video to 25mb", "compress video to size", "video under 10mb for discord", "compress video for whatsapp", "target size video compressor"],
     h1: "Compress a Video to a Target Size — 25, 16 or 10 MB",
     subtitle: "Give the compressor a size to aim at. It solves for a bitrate from your clip's length, then reports the size it actually produced.",
-    acceptFormats: ".mp4,.webm,.mov",
+    acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
     // 25 MB in KB — the email ceiling, the widest of the three presets. A SEED
     // for the MB field (`CompressVideoUI` divides it back by 1024), not a lock:
     // the field stays editable, exactly as the image compressor's KB seeds do.
     defaultTargetSizeKb: 25600,
-    // Same three allocations as compress-video, which this page shares an
-    // encoder with: the input is read into one ArrayBuffer so its audio can be
-    // decoded to 32-bit float, and the muxer's `ArrayBufferTarget` grows
-    // beside both.
-    practicalLimitNote:
-      "Nothing is enforced, but the whole clip is read into one buffer so its audio can be decoded to 32-bit float, and the new MP4 is assembled in another beside it — so much past ~100 MB risks exhausting the tab.",
+    // Same engine and the same measurement as webm-to-mp4 above.
+    practicalLimitNote: toolLimits["compress-video-to-size"].practicalLimitNote,
   },
   {
     name: "Screen Recorder",
@@ -2389,7 +2374,7 @@ export const tools: Tool[] = [
   // All eight below are FFmpeg stream copies on their default path, so they
   // call `validateFFmpegInput(file, "stream-copy")` and every one declares
   // the cap that function actually enforces (STREAM_COPY_MAX_INPUT_BYTES =
-  // 1536 MB). Leaving `maxSizeMB` off would print "NO SIZE CAP" on a page
+  // 1536 MB). Leaving `maxSizeMB` off would print "No size limit" on a page
   // that does have one.
   //
   // Timings quoted in the copy below are measured against the shipped
@@ -2525,8 +2510,8 @@ export const tools: Tool[] = [
   // WAV arm's own QUALITY_NOTE in `ExtractAudioUI`, and the size FAQ on each
   // of these pages. Both size fields render beside the FILE PICKER and are
   // claims about the file you hand over; putting an output ceiling there would
-  // have printed "MEMORY-BOUND" in the page's spec row while the drop zone
-  // under it still read "NO SIZE CAP".
+  // have printed "Depends on memory" in the page's spec row while the drop zone
+  // under it still read "No size limit".
   {
     name: "Extract Audio",
     slug: "extract-audio",
@@ -2568,9 +2553,9 @@ export const tools: Tool[] = [
   //
   // Two shapes in one block, and they carry opposite size fields on purpose.
   //
-  // `video-to-images` and `video-thumbnail` touch FFmpeg nowhere: they play or
-  // seek the clip through the browser's own decoder and draw the presented
-  // frames onto a canvas, the same walk `video-to-gif.ts` uses. Nothing
+  // `video-to-images` and `video-thumbnail` touch FFmpeg nowhere: the video
+  // worker decodes the clip with the browser's own codecs and draws the frames
+  // onto a canvas, the same engine `video-to-gif.ts` uses. Nothing
   // enforces a size there, so both declare the memory ceiling instead.
   //
   // `split-video` and `merge-video` are FFmpeg stream copies and both call
@@ -2595,21 +2580,17 @@ export const tools: Tool[] = [
     keywords: ["video to images", "extract frames from video", "video frame extractor", "video to png", "mp4 to jpg frames"],
     h1: "Convert Video to Images Online — Free Frame Extractor",
     subtitle: "Pull frames out of a clip at a set interval or a fixed count and download them all as one ZIP.",
-    // The engine is the browser's own <video> element (video-frames.ts calls
-    // `playAndExtractFrames`, no FFmpeg), so this list can only be as wide as
-    // the tab's demuxers. MEASURED in headless Chromium, Firefox and WebKit
-    // against `src/__tests__/fixtures/samples/sample-video.avi`: `canPlayType`
-    // is empty for video/x-msvideo and the element fires `error` with
-    // DEMUXER_ERROR_COULD_NOT_OPEN, so no AVI ever reaches a frame. MKV plays
-    // in Chromium and Firefox but not WebKit, and rides out with AVI so that
-    // the three tools sharing this walk share one accept list. Matches
-    // `video-to-gif` (:2097) and `compress-video` (:2174), which walk the same
-    // element. /avi-to-mp4 and /mkv-to-mp4 are the honest routes in.
-    acceptFormats: ".mp4,.webm,.mov",
+    // Two things have to open the clip: the page's preview <video>, which gives
+    // the length and the scrubber, and the engine (video-engine.ts). Neither
+    // reads AVI: measured against `sample-video.avi`, `canPlayType` is empty for
+    // video/x-msvideo and the element fires DEMUXER_ERROR_COULD_NOT_OPEN. The
+    // engine does read MKV, so MKV could be added; that is a product decision
+    // for all the tools sharing this list, not made here. /avi-to-mp4 and
+    // /mkv-to-mp4 are the routes in.
+    acceptFormats: toolLimits["video-to-images"].acceptFormats,
     // Every frame is a separate encoded image held in the tab until the ZIP is
     // assembled — that, not the input file, is what runs a tab out of memory.
-    practicalLimitNote:
-      "Nothing is enforced, but the clip is decoded by this tab and each frame is kept in memory as its own image until the ZIP is built, so a long run at full resolution is what exhausts the tab rather than a big input.",
+    practicalLimitNote: toolLimits["video-to-images"].practicalLimitNote,
   },
   {
     name: "Video Thumbnail",
@@ -2620,16 +2601,13 @@ export const tools: Tool[] = [
     hubLine: "One still, at the frame that exists.",
     keywords: ["video thumbnail", "video thumbnail maker", "grab frame from video", "screenshot from video", "video still capture"],
     h1: "Video Thumbnail Maker — Free Frame Grabber",
-    subtitle: "Scrub to a moment, capture the frame the decoder presents there, and download it as an image.",
-    // Same engine and the same measurement as `video-to-images` above: the
-    // browser's own <video>, which has no AVI demuxer anywhere and no MKV
-    // demuxer in WebKit.
-    acceptFormats: ".mp4,.webm,.mov",
-    // The clip is loaded into a <video> in this tab and the frame is drawn
-    // into a canvas at the source's own size; neither is checked against
+    subtitle: "Scrub to a moment, capture the frame showing there, and download it as an image.",
+    // Same engine, and the same list, as `video-to-images` above.
+    acceptFormats: toolLimits["video-thumbnail"].acceptFormats,
+    // The clip previews in a <video> in this tab and the frame is drawn into
+    // a canvas at the source's own size; neither is checked against
     // `file.size`.
-    practicalLimitNote:
-      "Nothing is enforced, but the clip is decoded by this tab's own player and the frame is drawn into a canvas at full size, so what binds is the memory a browser gives one page rather than anything measured about the file.",
+    practicalLimitNote: toolLimits["video-thumbnail"].practicalLimitNote,
   },
   {
     name: "Split Video",
@@ -2641,8 +2619,8 @@ export const tools: Tool[] = [
     keywords: ["split video", "cut video into parts", "video splitter online", "split mp4", "divide video into segments"],
     h1: "Split Video Online — Free, No Re-Encode",
     subtitle: "Cut a clip into equal parts, fixed lengths, or at times you type, and download them all as one ZIP.",
-    acceptFormats: ".mp4,.webm,.mov,.avi,.mkv",
-    maxSizeMB: 1536,
+    acceptFormats: toolLimits["split-video"].acceptFormats,
+    maxSizeMB: toolLimits["split-video"].maxSizeMB,
   },
   {
     name: "Merge Video",
@@ -2654,8 +2632,8 @@ export const tools: Tool[] = [
     keywords: ["merge video", "combine videos online", "join video files", "video merger", "concatenate mp4"],
     h1: "Merge Video Files Online — Free, No Re-Encode",
     subtitle: "Join clips that share a codec, frame size and container into one file, copied across byte for byte.",
-    acceptFormats: ".mp4,.mov,.mkv,.webm",
-    maxSizeMB: 1536,
+    acceptFormats: toolLimits["merge-video"].acceptFormats,
+    maxSizeMB: toolLimits["merge-video"].maxSizeMB,
   },
   {
     name: "Webcam Recorder",
@@ -2760,8 +2738,7 @@ export const tools: Tool[] = [
   //
   // An .xlsx is a ZIP of XML, so this unzips with the jszip already bundled
   // for the ZIP downloads rather than adding a spreadsheet library. Dates
-  // come out as the serial numbers the file actually stores — the page and
-  // its FAQ say so rather than guessing at a display format.
+  // come out as ISO 8601, not in the cell's own display format.
   {
     name: "XLSX to CSV",
     slug: "xlsx-to-csv",
@@ -2805,8 +2782,7 @@ export const tools: Tool[] = [
     keywords: ["har viewer", "har file analyzer", "network log viewer", "har redact", "open har file"],
     h1: "HAR Viewer — Read a Network Log Without Uploading It",
     subtitle: "A HAR carries your cookies, auth headers and login POST body. This one reads it in the tab and can strip those before you send it on.",
-    practicalLimitNote:
-      "Nothing is enforced, but the whole file is read as one JavaScript string — Chrome refuses one past about 512 MB — and the parsed document and its request views then sit in tab memory beside it, measured at about 3.4 times the file's size on a 34 MB capture, with a second copy built while a redacted export is written.",
+    practicalLimitNote: toolLimits["har-viewer"].practicalLimitNote,
   },
   // ── Developer Tools — Web Crypto ──────────────────────────────────
   //
@@ -2993,8 +2969,7 @@ export const tools: Tool[] = [
     keywords: ["extract archive", "open 7z online", "extract rar files", "untar online", "open tar.gz"],
     h1: "Extract Files From a ZIP, TAR, 7z or RAR Archive",
     subtitle: "List everything inside an archive, tick the files you want, and pull them out — without uploading the archive anywhere.",
-    practicalLimitNote:
-      "Nothing is enforced, but extraction copies the whole archive into the engine's memory in one block and allocates each file you pull out beside it, so a run holds the archive about twice over — measured at 88 MB of engine memory for a 48 MB tar whose largest member was 32 MB.",
+    practicalLimitNote: toolLimits["extract-archive"].practicalLimitNote,
   },
   {
     name: "Create ZIP",
@@ -3007,8 +2982,7 @@ export const tools: Tool[] = [
     keywords: ["create zip", "zip files online", "make a zip file", "zip compressor", "combine files into zip"],
     h1: "Create a ZIP File Online — Free, No Upload",
     subtitle: "Pack any number of files into one archive in your browser, and see what each one actually weighed inside it.",
-    practicalLimitNote:
-      "Nothing is enforced, but every file is held in memory at once while the finished archive is built whole beside them — zipping 256 MB of already-compressed files was measured at about 1.5 GB of peak memory.",
+    practicalLimitNote: toolLimits["create-zip"].practicalLimitNote,
   },
   {
     name: "Unzip Files",
@@ -3021,8 +2995,7 @@ export const tools: Tool[] = [
     keywords: ["unzip files", "open zip file online", "extract zip", "zip viewer", "unzip without software"],
     h1: "Unzip Files Online — Free, No Upload",
     subtitle: "List everything inside a .zip with its real size, then pull out just the files you want — all in this tab.",
-    practicalLimitNote:
-      "Nothing is enforced, and what binds is the UNPACKED total rather than the archive's own size — a small archive can hold an enormous amount, and extracting it was measured at about three times that unpacked total in memory.",
+    practicalLimitNote: toolLimits["unzip-files"].practicalLimitNote,
   },
   {
     name: "DOCX to Markdown",
@@ -3047,8 +3020,7 @@ export const tools: Tool[] = [
     keywords: ["svg optimizer", "minify svg", "svgo online", "compress svg", "reduce svg file size"],
     h1: "SVG Optimizer — Minify SVG Files in Your Browser",
     subtitle: "Run SVGO on a vector file without uploading it, and read exactly what each pass took out.",
-    practicalLimitNote:
-      "Nothing is enforced, but the whole file is parsed into one object per element and per attribute, held in this tab while thirty-odd passes rewrite it, and the run blocks the page until it finishes — so the ceiling here is this tab's own memory rather than a cap set for you.",
+    practicalLimitNote: toolLimits["svg-optimizer"].practicalLimitNote,
   },
   {
     name: "Barcode Generator",
@@ -3093,7 +3065,7 @@ export const tools: Tool[] = [
     category: "pdf-tools",
     toolType: "sign-pdf",
     acceptFormats: ".pdf",
-    description: "Sign a PDF in your browser: draw your signature or upload a PNG, place it on any page, and download the result. A drawn mark, not a digital signature.",
+    description: "Sign a PDF in your browser: draw your signature or add a PNG, place it on any page, and download the result. A drawn mark, not a digital signature.",
     hubLine: "Draw a signature, place it, done.",
     keywords: ["sign pdf","sign pdf online","add signature to pdf","draw signature on pdf","pdf signature image"],
     h1: "Sign a PDF Online — Draw or Place Your Signature",
@@ -3136,8 +3108,7 @@ export const tools: Tool[] = [
     h1: "Redact a PDF — Black Out Text for Real",
     subtitle:
       "Draw boxes over what must go. Every page is rebuilt as a picture, so nothing is left underneath to copy.",
-    practicalLimitNote:
-      "Nothing is enforced, but every page is turned into a picture one at a time and the finished file is held in memory, so a very long document at 300 DPI can exhaust the tab.",
+    practicalLimitNote: toolLimits["redact-pdf"].practicalLimitNote,
   },
   {
     name: "Fill PDF Form",
@@ -3380,6 +3351,206 @@ export const tools: Tool[] = [
       "Hash a password with bcrypt at a work factor you choose, or verify one against a hash you already have.",
     acceptFormats: "",
   },
+  {
+    name: "Crop Video",
+    slug: "crop-video",
+    category: "video-tools",
+    toolType: "crop-video",
+    description: "Crop a video to a square, 9:16, 16:9 or any frame you draw. Move the frame over a real picture from the clip, then save an MP4 without uploading it.",
+    hubLine: "Keep the part of the picture that matters.",
+    keywords: ["crop video", "crop mp4", "crop video to square", "crop video for instagram", "video cropper online"],
+    h1: "Crop Video Online — Free Video Cropper",
+    subtitle: "Draw a frame over the picture and keep only what is inside it, for the whole video.",
+    acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
+    practicalLimitNote: toolLimits["crop-video"].practicalLimitNote,
+  },
+  {
+    name: "Resize Video",
+    slug: "resize-video",
+    category: "video-tools",
+    toolType: "resize-video",
+    description: "Change a video's resolution to 1080p, 720p, 480p or an exact width and height. Works for upright and wide clips, and saves an MP4 in your browser.",
+    hubLine: "1080p, 720p, or any exact size.",
+    keywords: ["resize video", "change video resolution", "video to 720p", "4k to 1080p", "resize mp4"],
+    h1: "Resize Video Online — Change Video Resolution",
+    subtitle: "Pick 1080p, 720p or your own width and height, and get an MP4 at that size.",
+    acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
+    practicalLimitNote: toolLimits["resize-video"].practicalLimitNote,
+  },
+  {
+    name: "Video Speed Changer",
+    slug: "video-speed-changer",
+    category: "video-tools",
+    toolType: "video-speed-changer",
+    description: "Speed up or slow down a video from 0.25× to 4×. Keep voices at their natural pitch, let the pitch follow, or drop the sound, all in your browser.",
+    hubLine: "Faster or slower, with voices that still sound right.",
+    keywords: ["speed up video", "slow down video", "video speed changer", "slow motion video", "change video speed"],
+    h1: "Change Video Speed Online — Speed Up or Slow Down",
+    subtitle: "Make a clip play faster or slower, with the sound kept at its natural pitch.",
+    acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
+    practicalLimitNote: toolLimits["video-speed-changer"].practicalLimitNote,
+  },
+  {
+    name: "Add Subtitles to Video",
+    slug: "add-subtitles-to-video",
+    category: "video-tools",
+    toolType: "add-subtitles-to-video",
+    description: "Burn SRT, VTT or ASS subtitles into a video so they show everywhere. Preview the words on the picture, set their size and place, and save an MP4.",
+    hubLine: "Subtitles that show in every player.",
+    keywords: ["add subtitles to video", "burn subtitles into video", "hardcode subtitles", "srt to mp4", "add srt to video"],
+    h1: "Add Subtitles to Video — Burn In SRT Online",
+    subtitle: "Draw an SRT, VTT or ASS file onto the picture, so the words show wherever the video plays.",
+    acceptFormats: ".mp4,.webm,.mov,.m4v,.mkv",
+    practicalLimitNote: toolLimits["add-subtitles-to-video"].practicalLimitNote,
+  },
+  {
+    name: "Audio Speed & Pitch Changer",
+    slug: "audio-speed-changer",
+    category: "audio-tools",
+    toolType: "audio-speed-changer",
+    description: "Speed up or slow down audio without changing its pitch, or shift the pitch up to an octave without changing the speed. Save it as MP3, WAV or FLAC.",
+    hubLine: "Tempo and pitch, each on its own.",
+    keywords: ["change audio speed", "slow down audio", "speed up mp3", "pitch changer", "change pitch of audio"],
+    h1: "Change Audio Speed and Pitch Online — Free",
+    subtitle: "Play a recording faster, slower, higher or lower, with speed and pitch set apart.",
+    acceptFormats: ".mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.wma",
+    practicalLimitNote: toolLimits["audio-speed-changer"].practicalLimitNote,
+  },
+  {
+    name: "Fade Audio",
+    slug: "fade-audio",
+    category: "audio-tools",
+    toolType: "fade-audio",
+    description: "Fade a song or recording in at the start and out at the end. Set each fade in seconds, see it on the waveform, and save as MP3, WAV or FLAC.",
+    hubLine: "A gentle start and a clean finish.",
+    keywords: ["fade out audio", "fade in audio", "fade out mp3", "add fade to song", "audio fader online"],
+    h1: "Fade Audio In and Out Online — Free",
+    subtitle: "Bring a recording up from silence and let it die away, each over as many seconds as you like.",
+    acceptFormats: ".mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.wma",
+    practicalLimitNote: toolLimits["fade-audio"].practicalLimitNote,
+  },
+  {
+    name: "MP3 Tag Editor",
+    slug: "mp3-tag-editor",
+    category: "audio-tools",
+    toolType: "mp3-tag-editor",
+    description: "Edit the title, artist, album, year, track, genre and cover picture of an MP3. Only the tags change: the sound is copied exactly, with no re-encoding.",
+    hubLine: "Title, artist, album and cover, without touching the sound.",
+    keywords: ["mp3 tag editor", "edit mp3 metadata", "id3 tag editor", "add album art to mp3", "change mp3 title"],
+    h1: "MP3 Tag Editor Online — Edit ID3 Tags and Cover",
+    subtitle: "Fix what a player shows for a song, and give it a cover, without re-encoding it.",
+    acceptFormats: ".mp3",
+    practicalLimitNote: toolLimits["mp3-tag-editor"].practicalLimitNote,
+  },
+  {
+    name: "Combine Images",
+    slug: "combine-images",
+    category: "image-tools",
+    toolType: "combine-images",
+    description: "Join several pictures into one: side by side, stacked, or in a grid. Set the gap, color and order, then save a JPG, PNG or WebP in your browser.",
+    hubLine: "Side by side, stacked, or in a grid.",
+    keywords: ["combine images", "merge images", "photo collage", "join images side by side", "stitch images together"],
+    h1: "Combine Images Online — Side by Side or Grid",
+    subtitle: "Put several pictures into one, in a row, a column or a grid.",
+    acceptFormats: ".jpg,.jpeg,.png,.webp,.avif,.gif,.bmp,.heic,.heif,.tiff,.tif,.svg",
+    practicalLimitNote: toolLimits["combine-images"].practicalLimitNote,
+  },
+  {
+    name: "PDF Pages per Sheet",
+    slug: "pdf-pages-per-sheet",
+    category: "pdf-tools",
+    toolType: "pdf-pages-per-sheet",
+    description: "Put 2, 4, 6, 9 or 16 PDF pages on each sheet to save paper. Choose the paper, order and spacing, see the first sheet, and keep the text sharp.",
+    hubLine: "Two, four or more pages on every sheet.",
+    keywords: ["multiple pages per sheet pdf", "n-up pdf", "2 pages per sheet pdf", "4 pages on one page pdf", "pdf handout"],
+    h1: "Multiple PDF Pages per Sheet — Free N-Up Tool",
+    subtitle: "Fit several pages onto each sheet for handouts, notes and saving paper.",
+    acceptFormats: ".pdf",
+  },
+  {
+    name: "Grayscale PDF",
+    slug: "grayscale-pdf",
+    category: "pdf-tools",
+    toolType: "grayscale-pdf",
+    description: "Turn a color PDF gray for cheaper printing. Keep the text sharp and selectable, or turn every page into a gray picture so no color is left at all.",
+    hubLine: "Color pages in shades of gray.",
+    keywords: ["grayscale pdf", "convert pdf to black and white", "pdf to grayscale", "remove color from pdf", "black and white pdf"],
+    h1: "Convert PDF to Grayscale Online — Free",
+    subtitle: "Take the color out of a PDF, with the text kept or with every page as a picture.",
+    acceptFormats: ".pdf",
+  },
+  {
+    name: "Compare PDFs",
+    slug: "compare-pdf",
+    category: "pdf-tools",
+    toolType: "compare-pdf",
+    description: "See what changed between two PDFs. Pages are matched up, differences in text and appearance are marked on both, and neither file is uploaded.",
+    hubLine: "What changed between two versions.",
+    keywords: ["compare pdf", "compare two pdfs", "pdf diff", "find differences between pdfs", "pdf comparison tool"],
+    h1: "Compare Two PDFs Online — See What Changed",
+    subtitle: "Put two versions side by side with every difference marked, in the text and on the page.",
+    acceptFormats: ".pdf",
+  },
+  {
+    name: "Encrypt File",
+    slug: "encrypt-file",
+    category: "developer-tools",
+    toolType: "encrypt-file",
+    description: "Lock any file with a password, and open it again on the same page. AES-256 in your own browser: the file and the password never leave your device.",
+    hubLine: "Any file, locked with a password.",
+    keywords: ["encrypt file", "password protect file", "decrypt file", "file encryption online", "lock file with password"],
+    h1: "Encrypt a File with a Password — Free, In Browser",
+    subtitle: "Lock any file so only someone with the password can open it, then unlock it here too.",
+    acceptFormats: "",
+  },
+  {
+    name: "CSV to Excel",
+    slug: "csv-to-excel",
+    category: "developer-tools",
+    toolType: "csv-to-excel",
+    description: "Turn a CSV into a real Excel workbook. Leading zeros and long numbers survive, dates become dates, and nothing is uploaded. Commas, tabs or semicolons.",
+    hubLine: "A real .xlsx, with the leading zeros still there.",
+    keywords: ["csv to excel", "csv to xlsx", "convert csv to excel", "open csv in excel", "tsv to xlsx"],
+    h1: "CSV to Excel Converter — Free XLSX Online",
+    subtitle: "Get a proper .xlsx from a CSV, without Excel changing your values on the way in.",
+    acceptFormats: ".csv,.tsv,.txt",
+  },
+  {
+    name: "JSON to Excel",
+    slug: "json-to-excel",
+    category: "developer-tools",
+    toolType: "json-to-excel",
+    description: "Turn a JSON list into an Excel workbook, one row per item. Nested values get their own columns, long ids keep every digit, and nothing is uploaded.",
+    hubLine: "One row per item, nested values in their own columns.",
+    keywords: ["json to excel", "json to xlsx", "convert json to excel", "json to spreadsheet", "api response to excel"],
+    h1: "JSON to Excel Converter — Free XLSX Online",
+    subtitle: "Turn a list of JSON objects into a sheet you can sort, filter and share.",
+    acceptFormats: ".json,.txt",
+  },
+  {
+    name: "JSON Compare",
+    slug: "json-compare",
+    category: "developer-tools",
+    toolType: "json-compare",
+    description: "Compare two JSON documents by meaning, not by line. See each added, removed or changed value with its path; spacing and key order are ignored.",
+    hubLine: "Every changed value, with its path.",
+    keywords: ["json compare", "json diff", "compare two json files", "json difference checker", "compare json online"],
+    h1: "JSON Compare — Find Differences Between Two JSONs",
+    subtitle: "See which values changed between two JSON documents, whatever their spacing or key order.",
+    acceptFormats: ".json,.txt",
+  },
+  {
+    name: "XML to JSON",
+    slug: "xml-to-json",
+    category: "developer-tools",
+    toolType: "xml-to-json",
+    description: "Convert XML to JSON as you type. Attributes are kept, repeated elements become lists, and codes like 007 keep their zeros. Nothing leaves your browser.",
+    hubLine: "Attributes kept, repeated elements as lists.",
+    keywords: ["xml to json", "convert xml to json", "xml to json converter", "xml parser online", "rss to json"],
+    h1: "XML to JSON Converter — Free Online",
+    subtitle: "Turn XML into JSON with its attributes, lists and text all accounted for.",
+    acceptFormats: ".xml,.rss,.svg,.xsd,.txt",
+  },
 ];
 
 export function getToolBySlug(slug: string): Tool | undefined {
@@ -3437,6 +3608,9 @@ const CONVERTER_TOOL_TYPES = new Set<ToolType>([
   "split-gif",
   "gif-maker",
   "csv-markdown-table",
+  "csv-to-excel",
+  "json-to-excel",
+  "xml-to-json",
   "base64-encode-decode",
   "url-encode-decode",
   "jwt-decoder",

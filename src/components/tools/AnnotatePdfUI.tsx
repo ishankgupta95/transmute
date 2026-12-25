@@ -173,7 +173,7 @@ const NOTE_LINE_HEIGHT_PT = 24;
 const FIELD_CLASS =
   "w-full rounded-md border border-border bg-bg-elevated px-2.5 py-2 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 
-const HINT_CLASS = "font-body text-[10.5px] leading-[1.5] text-text-muted";
+const HINT_CLASS = "font-body text-[12px] leading-[1.5] text-text-muted";
 
 function clampNumber(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
@@ -351,13 +351,13 @@ export function AnnotatePdfUI() {
         setError(err instanceof Error ? err.message : "Failed to render this page");
         setStatus("error");
       } finally {
-        await doc?.destroy();
+        await doc?.loadingTask.destroy();
         doc = null;
       }
     })();
     return () => {
       cancelled = true;
-      void doc?.destroy();
+      void doc?.loadingTask.destroy();
     };
   }, [file, pageNumber]);
 
@@ -580,7 +580,7 @@ export function AnnotatePdfUI() {
     }
   }, [file, marks, preview]);
 
-  if (!file) return <DropZone accept=".pdf" onFiles={handleFiles} label="Upload a PDF to mark up" />;
+  if (!file) return <DropZone accept=".pdf" onFiles={handleFiles} label="Drop a PDF to mark up" />;
 
   const canRun =
     preview !== null &&
@@ -756,22 +756,22 @@ export function AnnotatePdfUI() {
           arriving from a desktop reader assumes the other way round.
         */}
         <CanvasFootnote>
-          NOTHING HERE SELECTS TEXT — A HIGHLIGHT IS A RECTANGLE YOU PLACE. MARKS ARE PAINTED
-          INTO THE PAGE, SO A READER HAS NO COMMENT TO CLICK AND NO DELETE.
+          Nothing here selects text — a highlight is a rectangle you place. Marks are painted
+          into the page, so a reader has no comment to click and no delete.
         </CanvasFootnote>
 
         <CanvasFootnote>
-          COVERING TEXT WITH A MARK DOES NOT REMOVE IT. TO BLACK SOMETHING OUT, USE{" "}
+          Covering text with a mark does not remove it. To black something out, use{" "}
           <Link href="/redact-pdf" className="text-accent hover:text-accent-hover">
-            REDACT PDF
+            Redact PDF
           </Link>
           .
         </CanvasFootnote>
 
         <CanvasFootnote>
           {selected
-            ? "DRAG ON THE PAGE TO SET THE SELECTED MARK · A CLICK MOVES IT · THE DASHED OUTLINE IS NOT DRAWN INTO THE DOWNLOAD"
-            : "ADD A MARK, THEN DRAG ON THE PAGE TO PLACE IT — OR TYPE ITS POSITION IN THE FIELDS"}
+            ? "Drag on the page to set the selected mark · a click moves it · the dashed outline is not drawn into the download"
+            : "Add a mark, then drag on the page to place it — or type its position in the fields"}
         </CanvasFootnote>
 
 
@@ -809,7 +809,7 @@ export function AnnotatePdfUI() {
                 primaryDisabled={!canRun}
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -850,7 +850,7 @@ export function AnnotatePdfUI() {
                     className={chipClass(
                       mark.id === selectedId,
                       cn(
-                        "rounded-[6px] px-2 py-[7px] text-[11.5px] disabled:opacity-45",
+                        "rounded-[6px] px-2 py-[7px] text-[12.5px] disabled:opacity-45",
                         mark.id !== selectedId && "text-text-muted",
                       ),
                     )}
@@ -871,7 +871,7 @@ export function AnnotatePdfUI() {
                     disabled={status === "processing" || !preview}
                     className={chipClass(
                       false,
-                      "rounded-[6px] px-1 py-[7px] text-[11.5px] text-text-muted disabled:cursor-not-allowed disabled:opacity-45",
+                      "rounded-[6px] px-1 py-[7px] text-[12.5px] text-text-muted disabled:cursor-not-allowed disabled:opacity-45",
                     )}
                   >
                     {kind === "highlight"
@@ -915,7 +915,7 @@ export function AnnotatePdfUI() {
                   const isSize = key === "width" || key === "height";
                   return (
                     <label key={key} className="flex min-w-0 flex-col gap-1">
-                      <span className="font-body text-[11px] text-text-muted">{`${label} %`}</span>
+                      <span className="font-body text-[12px] text-text-muted">{`${label} %`}</span>
                       <input
                         type="number"
                         min={0}
@@ -952,7 +952,7 @@ export function AnnotatePdfUI() {
                 disabled={status === "processing"}
                 options={SWATCHES.map((s) => ({ value: s.value as string, label: s.label }))}
               />
-              <label className="flex items-center justify-between gap-3 font-body text-[12.5px] text-neutral-300">
+              <label className="flex items-center justify-between gap-3 font-body text-[13px] text-neutral-300">
                 Custom colour
                 <input
                   type="color"
@@ -1016,7 +1016,7 @@ export function AnnotatePdfUI() {
                 disabled={status === "processing"}
                 className={cn(FIELD_CLASS, "resize-y font-body leading-[1.45]")}
               />
-              <label className="flex items-center justify-between gap-3 font-body text-[12.5px] text-neutral-300">
+              <label className="flex items-center justify-between gap-3 font-body text-[13px] text-neutral-300">
                 Size in points
                 <input
                   type="number"
@@ -1088,7 +1088,7 @@ export function AnnotatePdfUI() {
 
         <ToolAdvanced
           rows={[
-            ["Marks", "DRAWN INTO THE PAGE"],
+            ["Marks", "Drawn into the page"],
             ["Annotation objects", "NONE WRITTEN"],
             ["Existing text", "UNTOUCHED"],
             ["Note font", "HELVETICA · WINANSI"],

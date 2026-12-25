@@ -18,6 +18,7 @@ import {
   CanvasFootnote,
   CanvasHeader,
   lineCount,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
@@ -30,16 +31,6 @@ import { triggerDownload } from "@/lib/utils/download";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import type { PdfTextResult } from "@/lib/tools/pdf-text";
 import { cn } from "@/lib/utils/cn";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 /**
  * How much of the extracted text is put on screen.
@@ -268,13 +259,13 @@ export function PdfToTextUI() {
                     <>
                       <button
                         onClick={handleCopy}
-                        className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                        className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                       >
                         {copied ? "Copied!" : "Copy"}
                       </button>
                       <button
                         onClick={handleDownload}
-                        className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                        className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                       >
                         Download
                       </button>
@@ -295,8 +286,8 @@ export function PdfToTextUI() {
 
             {text.length > PREVIEW_LIMIT && (
               <CanvasFootnote>
-                PREVIEWING THE FIRST {PREVIEW_LIMIT.toLocaleString()} OF{" "}
-                {text.length.toLocaleString()} CHARACTERS — COPY AND DOWNLOAD CARRY ALL OF IT
+                Previewing the first {PREVIEW_LIMIT.toLocaleString()} of{" "}
+                {text.length.toLocaleString()} characters — copy and download carry all of it
               </CanvasFootnote>
             )}
           </>
@@ -331,7 +322,7 @@ export function PdfToTextUI() {
                 <ToolActions primaryLabel="Try again" onPrimary={() => void handleFiles([file])} />
               )
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -346,7 +337,7 @@ export function PdfToTextUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="FORMAT">
-          <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+          <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
             <input
               type="checkbox"
               checked={pageMarkers}
@@ -355,15 +346,15 @@ export function PdfToTextUI() {
             />
             Mark where each page starts
           </label>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Writes a{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">--- Page 2 ---</code> line
+            <code className="font-mono text-[12px] text-neutral-300">--- Page 2 ---</code> line
             before each page. A one-page PDF never gets one.
           </span>
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT YOU GET">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The text layer the PDF already carries, in the order the file stores it. There is no
             OCR: a scanned page has no text layer and comes back empty. Multi-column pages come out
             one whole column after another, not as you read them, and tables lose their rows and

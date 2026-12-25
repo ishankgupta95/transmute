@@ -3,6 +3,13 @@
 import { useCallback, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import {
+  CutNote,
+  cutPreview,
+  ResultActions,
+  useOpenTextFile,
+  TextInput,
+} from "@/components/tools/OpenTextFile";
+import {
   ToolActions,
   ToolAside,
   ToolAsideSection,
@@ -10,32 +17,29 @@ import {
 } from "@/components/tools/ToolAside";
 import {
   lineCount,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
 import { formatXml, minifyXml } from "@/lib/tools/xml-format";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
-import { useCopied } from "@/hooks/useCopied";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { cn } from "@/lib/utils/cn";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 export function XmlFormatterUI() {
   const [input, setInput] = useState("");
   const [output, setOutput] = useState("");
   const [error, setError] = useState("");
   const [mode, setMode] = useState<"format" | "minify">("format");
-  const { copied, copy } = useCopied();
+  const [name, setName] = useState("data");
+  const open = useOpenTextFile(
+    (text, fileName) => {
+      setInput(text);
+      setName(fileName.replace(/\.[^.]+$/, ""));
+    },
+    { accept: ".xml,.svg,.rss,.xsd,.xsl,.txt,text/xml" },
+  );
 
   /*
     Takes its inputs as parameters so the MODE chip can re-run it immediately,
@@ -54,10 +58,6 @@ export function XmlFormatterUI() {
     }
   }, []);
 
-  const handleCopy = useCallback(() => {
-    void copy(output);
-  }, [copy, output]);
-
   return (
     <>
       {/* ── Canvas: the doc's two-up IN / OUT panes ────────── */}
@@ -67,10 +67,12 @@ export function XmlFormatterUI() {
             label="Input XML"
             lines={lineCount(input)}
             size={formatFileSize(new Blob([input]).size)}
+            action={open.button}
           >
-            <textarea
+            <TextInput
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              {...open.dropProps}
+              onValue={setInput}
               placeholder='<root><item id="1"><name>Test</name></item></root>'
               aria-label="Input XML"
               className={TEXT_PANE_BODY}
@@ -83,14 +85,7 @@ export function XmlFormatterUI() {
               label="Output"
               lines={lineCount(output)}
               size={formatFileSize(new Blob([output]).size)}
-              action={
-                <button
-                  onClick={handleCopy}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
-                >
-                  {copied ? "Copied!" : "Copy"}
-                </button>
-              }
+              action={<ResultActions text={output} fileName={`${name}.xml`} type="application/xml" />}
             >
               <pre
                 tabIndex={0}
@@ -98,13 +93,14 @@ export function XmlFormatterUI() {
                 className={cn(TEXT_PANE_BODY, PANE_FOCUS)}
                 aria-label="Formatted XML"
               >
-                {output}
+                {cutPreview(output)}
               </pre>
             </TextPane>
           )}
         </TextPanes>
 
-        {error && <ErrorMessage message={error} />}
+        <CutNote shown={cutPreview(output).length} total={output.length} />
+        {(open.error || error) && <ErrorMessage message={open.error || error} />}
       </div>
 
       <ToolAside

@@ -242,7 +242,7 @@ export function joinPdfPages(pages: readonly string[], withMarkers: boolean = tr
  * Extract the text layer of every page.
  *
  * Cancellation is COOPERATIVE, checked between pages, and that is not a style
- * choice: `doc.destroy()` called while a `getTextContent()` is in flight
+ * choice: `doc.loadingTask.destroy()` called while a `getTextContent()` is in flight
  * leaves that promise PENDING FOREVER — pdfjs neither resolves nor rejects it,
  * so an `await` on it never returns and the caller's `finally` never runs.
  * So the signal is only ever read between pages, and the destroy happens in a
@@ -306,6 +306,6 @@ export async function extractPdfText(
 
     return { text: joinPdfPages(pages), pageCount, emptyPages, pages };
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }

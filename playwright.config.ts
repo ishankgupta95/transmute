@@ -62,6 +62,26 @@ const realFilesOnly = !!process.env.TRANSMUTE_REAL_FILES;
  */
 const PWA_PORT = 4319;
 
+/*
+  A test run must not count as visits: the site's analytics tag is live, and a
+  run opens hundreds of pages. Blocked by name lookup, so a request is still
+  made and a spec can still read what it would have carried
+  (`watchOffOrigin` in conversion/support.ts), but nothing leaves the machine.
+*/
+const NO_VISITS = [
+  "*.google-analytics.com",
+  "*.analytics.google.com",
+  "analytics.google.com",
+  "*.doubleclick.net",
+  "www.google.com",
+];
+const blockHosts = (hosts: string[]) =>
+  `--host-resolver-rules=${hosts.map((h) => `MAP ${h} ~NOTFOUND`).join(",")}`;
+/** The tag's script still loads here, because its requests are what a spec reads. */
+const BLOCK_COUNTING = blockHosts(NO_VISITS);
+/** The script too. A sweep that waits on Google fails when Google is slow. */
+const BLOCK_ANALYTICS = blockHosts([...NO_VISITS, "www.googletagmanager.com"]);
+
 export default defineConfig({
   testDir: "./src/__tests__/e2e",
   fullyParallel: true,
@@ -73,6 +93,8 @@ export default defineConfig({
     baseURL: pwaOnly ? `http://localhost:${PWA_PORT}` : "http://localhost:3000",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
+    // A project with `launchOptions` of its own replaces these.
+    launchOptions: { args: [BLOCK_ANALYTICS] },
   },
   /*
     CHROMIUM ONLY, by decision (2026-11-11): the product targets Chromium-based
@@ -91,7 +113,7 @@ export default defineConfig({
           // 10 min for any single expectation (a download appearing).
           timeout: 900_000,
           expect: { timeout: 600_000 },
-          use: { ...devices["Desktop Chrome"] },
+          use: { ...devices["Desktop Chrome"], launchOptions: { args: [BLOCK_COUNTING] } },
         },
       ]
     : conversionOnly
@@ -114,9 +136,13 @@ export default defineConfig({
           expect: { timeout: 150_000 },
           use: {
             ...devices["Desktop Chrome"],
+            // So the suite can also run on the built site: the page's service
+            // worker would answer requests that specs stub with page.route.
+            serviceWorkers: "block",
             permissions: ["microphone"],
             launchOptions: {
               args: [
+                BLOCK_COUNTING,
                 // Auto-accept getUserMedia/getDisplayMedia and feed synthetic
                 // media, so the screen-recorder path runs without a human
                 // picking a capture source.
@@ -185,6 +211,7 @@ export default defineConfig({
     : {
         command: "npm run dev",
         port: 3000,
-        reuseExistingServer: !process.env.CI,
+        // CI serves the built site itself and says so with TRANSMUTE_SERVED.
+        reuseExistingServer: !process.env.CI || !!process.env.TRANSMUTE_SERVED,
       },
 });

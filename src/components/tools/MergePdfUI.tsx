@@ -5,6 +5,7 @@ import { useCallback, useId, useRef, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { mergePdfs, getPageCount } from "@/lib/tools/pdf-engine";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import {
@@ -40,6 +41,8 @@ const ADD_SLOT_CLASS =
   "flex w-44 flex-none cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-neutral-700 text-text-muted transition-colors duration-200 hover:border-accent/50 hover:text-accent-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export function MergePdfUI() {
+  const latest = useLatestRun();
+  const adds = useLatestRun();
   const [entries, setEntries] = useState<PdfEntry[]>([]);
   const [status, setStatus] = useState<"idle" | "processing" | "done" | "error">("idle");
   const [result, setResult] = useState<Blob | null>(null);
@@ -58,6 +61,7 @@ export function MergePdfUI() {
   const [elapsed, setElapsed] = useState<string | null>(null);
 
   const handleFiles = useCallback(async (files: File[]) => {
+    const wanted = adds.join();
     const newEntries: PdfEntry[] = [];
     for (const file of files) {
       let pageCount: number | null = null;
@@ -69,13 +73,16 @@ export function MergePdfUI() {
       }
       newEntries.push({ file, pageCount });
     }
+    if (!wanted()) return;
+    latest.cancel();
     setEntries((prev) => [...prev, ...newEntries]);
     setResult(null);
     setElapsed(null);
     setStatus("idle");
-  }, []);
+  }, [adds, latest]);
 
   const removeEntry = useCallback((idx: number) => {
+    latest.cancel();
     setEntries((prev) => prev.filter((_, i) => i !== idx));
     setResult(null);
     setElapsed(null);
@@ -83,7 +90,7 @@ export function MergePdfUI() {
     // The Move buttons would otherwise keep pointing at a slot that now holds
     // a different document.
     setFocusedIdx(null);
-  }, []);
+  }, [latest]);
 
   /*
     One mover for all three input paths — drag, ← / →, and the Move buttons.
@@ -160,6 +167,7 @@ export function MergePdfUI() {
 
   const handleMerge = useCallback(async () => {
     if (entries.length < 2) return;
+    const isCurrent = latest.start();
     setStatus("processing");
     setError(null);
     setElapsed(null);
@@ -167,6 +175,7 @@ export function MergePdfUI() {
     try {
       const buffers = await Promise.all(entries.map((e) => e.file.arrayBuffer()));
       const merged = await mergePdfs(buffers);
+      if (!isCurrent()) return;
       setResult(new Blob([merged as BlobPart], { type: "application/pdf" }));
       // A tiny PDF finishes in tens of milliseconds; "Done in 0.0 s" reads
       // like a stopwatch that never started. Sub-second runs report ms.
@@ -174,12 +183,15 @@ export function MergePdfUI() {
       setElapsed(ms < 950 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
       setStatus("done");
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Failed to merge PDFs");
       setStatus("error");
     }
-  }, [entries]);
+  }, [entries, latest]);
 
   const handleReset = useCallback(() => {
+    latest.cancel();
+    adds.cancel();
     setEntries([]);
     setResult(null);
     setElapsed(null);
@@ -187,14 +199,21 @@ export function MergePdfUI() {
     setError(null);
     setFocusedIdx(null);
     setAnnouncement("");
-  }, []);
+  }, [adds, latest]);
 
   const totalPages = entries.reduce((n, e) => n + (e.pageCount ?? 0), 0);
 
   return (
     <>
       <div className={CANVAS_COLUMN}>
-        <DropZone accept=".pdf" multiple onFiles={handleFiles} disabled={status === "processing"} />
+        <DropZone
+          accept=".pdf"
+          multiple
+          onFiles={handleFiles}
+          disabled={status === "processing"}
+          compact={entries.length > 0}
+          label={entries.length > 0 ? "Add more PDFs" : undefined}
+        />
 
         <p className="text-xs text-text-muted">
           Merge combines whole files in the order below. To reorder or delete individual{" "}
@@ -280,7 +299,7 @@ export function MergePdfUI() {
                 <span aria-hidden="true" className="text-[20px] leading-none font-light">
                   +
                 </span>
-                <span className="font-body text-[11px] leading-none">Add PDF</span>
+                <span className="font-body text-[12px] leading-none">Add PDF</span>
               </button>
               <input
                 ref={addInputRef}
@@ -360,7 +379,7 @@ export function MergePdfUI() {
                 primaryDisabled={entries.length < 2 || status === "processing"}
               />
             )}
-            {entries.length > 0 && <ToolResetLink onClick={handleReset} label="START OVER" />}
+            {entries.length > 0 && <ToolResetLink onClick={handleReset} label="Start over" />}
           </>
         }
       >
@@ -376,7 +395,7 @@ export function MergePdfUI() {
                 disabled={focusedIdx === null || focusedIdx === 0}
                 className={chipClass(
                   false,
-                  "flex-1 rounded-[6px] px-2 py-[7px] text-[11.5px] disabled:cursor-not-allowed disabled:opacity-45",
+                  "flex-1 rounded-[6px] px-2 py-[7px] text-[12.5px] disabled:cursor-not-allowed disabled:opacity-45",
                 )}
               >
                 Move left
@@ -387,13 +406,13 @@ export function MergePdfUI() {
                 disabled={focusedIdx === null || focusedIdx >= entries.length - 1}
                 className={chipClass(
                   false,
-                  "flex-1 rounded-[6px] px-2 py-[7px] text-[11.5px] disabled:cursor-not-allowed disabled:opacity-45",
+                  "flex-1 rounded-[6px] px-2 py-[7px] text-[12.5px] disabled:cursor-not-allowed disabled:opacity-45",
                 )}
               >
                 Move right
               </button>
             </div>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {focusedIdx === null
                 ? "Tap or focus a document to move it, or drag it with a mouse."
                 : `Moving ${entries[focusedIdx].file.name} (position ${focusedIdx + 1} of ${entries.length}).`}
@@ -412,7 +431,7 @@ export function MergePdfUI() {
               ["Size in", formatFileSize(entries.reduce((n, e) => n + e.file.size, 0))],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {entries.length < 2
               ? "Add at least two PDFs to merge."
               : "Drag the cards in the canvas to set the order, or focus one and use ← / →."}

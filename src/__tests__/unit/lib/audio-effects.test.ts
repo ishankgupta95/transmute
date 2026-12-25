@@ -7,133 +7,43 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
   real one (headless Chromium, the shipped `public/ffmpeg-core.wasm`,
   2026-09-05) and is recorded in the module header.
 
-  THE LOG FIXTURE BELOW IS NOT INVENTED. `PASS1_LOG` is the complete 40-line
-  stderr of
+  THE LOGS BELOW ARE REAL, captured from the shipped core running
 
-    -i in.wav -af loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json -f null -
+    -i in.wav -af ebur128=peak=true:framelog=verbose -f null -
 
-  on `sample-audio.wav` (44 100 Hz stereo, 2 s), captured line-by-line through
-  the same `on("log")` event the shipped loader uses. Three properties of it are
-  load-bearing and none of them would survive a hand-written fixture:
-    · the JSON object is split across THIRTEEN separate log lines;
-    · every value is a STRING, not a number;
-    · line [20] is a second `Stream #0:0: … Audio:` line reading 192000 Hz —
-      loudnorm's own output link, and the decoy that makes a naive sample-rate
-      read pin `-ar 192000` onto the file.
+  "Threshold" appears twice, under loudness and under range, and only the first
+  is the one we want.
 */
-const PASS1_LOG: string[] = [
-  "ffmpeg version 5.1.4 Copyright (c) 2000-2023 the FFmpeg developers",
-  "  built with emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.40 (5c27e79dd0a9c4e27ef2326841698cdd4f6b5784)",
-  "  configuration: --target-os=none --arch=x86_32 --enable-cross-compile --disable-asm",
-  "  libavutil      57. 28.100 / 57. 28.100",
-  "  libavcodec     59. 37.100 / 59. 37.100",
-  "  libavformat    59. 27.100 / 59. 27.100",
-  "  libavdevice    59.  7.100 / 59.  7.100",
-  "  libavfilter     8. 44.100 /  8. 44.100",
-  "  libswscale      6.  7.100 /  6.  7.100",
-  "  libswresample   4.  7.100 /  4.  7.100",
-  "  libpostproc    56.  6.100 / 56.  6.100",
-  "Guessed Channel Layout for Input Stream #0.0 : stereo",
+const measureLog = (rate: number, i: string, threshold: string, lra: string, peak: string) => [
   "Input #0, wav, from 'in.wav':",
-  "  Duration: 00:00:02.00, bitrate: 1411 kb/s",
-  "  Stream #0:0: Audio: pcm_s16le ([1][0][0][0] / 0x0001), 44100 Hz, stereo, s16, 1411 kb/s",
+  "  Duration: 00:02:00.00, bitrate: 1411 kb/s",
+  `  Stream #0:0: Audio: pcm_s16le ([1][0][0][0] / 0x0001), ${rate} Hz, stereo, s16, 1411 kb/s`,
   "Stream mapping:",
   "  Stream #0:0 -> #0:0 (pcm_s16le (native) -> pcm_s16le (native))",
   "Output #0, null, to 'pipe:':",
-  "  Metadata:",
-  "    encoder         : Lavf59.27.100",
-  "  Stream #0:0: Audio: pcm_s16le, 192000 Hz, stereo, s16, 6144 kb/s",
-  "    Metadata:",
-  "      encoder         : Lavc59.37.100 pcm_s16le",
-  "size=N/A time=00:00:00.00 bitrate=N/A speed=N/A    ",
-  "size=N/A time=00:00:02.00 bitrate=N/A speed=60.4x    ",
-  "video:0kB audio:1500kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown",
-  "[Parsed_loudnorm_0 @ 0xe30af0] ",
-  "{",
-  '\t"input_i" : "-9.56",',
-  '\t"input_tp" : "-8.72",',
-  '\t"input_lra" : "0.00",',
-  '\t"input_thresh" : "-19.56",',
-  '\t"output_i" : "-15.96",',
-  '\t"output_tp" : "-15.17",',
-  '\t"output_lra" : "0.00",',
-  '\t"output_thresh" : "-25.96",',
-  '\t"normalization_type" : "linear",',
-  '\t"target_offset" : "-0.04"',
-  "}",
+  "  Stream #0:0: Audio: pcm_s16le, 48000 Hz, stereo, s16, 1536 kb/s",
+  "size=N/A time=00:02:00.00 bitrate=N/A speed= 246x    ",
+  "[Parsed_ebur128_0 @ 0xe30b30] Summary:",
+  "",
+  "  Integrated loudness:",
+  `    I:         ${i} LUFS`,
+  `    Threshold: ${threshold} LUFS`,
+  "",
+  "  Loudness range:",
+  `    LRA:         ${lra} LU`,
+  "    Threshold: -37.7 LUFS",
+  "    LRA low:   -20.0 LUFS",
+  "    LRA high:  -16.8 LUFS",
+  "",
+  "  True peak:",
+  `    Peak:       ${peak} dBFS`,
   "Aborted()",
 ];
-
-/*
-  THE SAME LOG WITH A 96 kHz INPUT LINE. Only line [14] differs — the INPUT
-  stream — and that is the point: the fixture that used to test the MP3 rate
-  ceiling set the sniff to 96 000 while leaving this log saying 44 100, a file
-  that cannot exist. It passed only because the sniff outranked the log, which
-  is the ordering the HE-AAC measurement showed to be wrong. A coherent fixture
-  is what lets the ordering be fixed.
-*/
-const PASS1_LOG_96K: string[] = PASS1_LOG.map((line) =>
-  line.includes("Stream #0:0: Audio: pcm_s16le ([1][0][0][0] / 0x0001), 44100 Hz")
-    ? line.replace("44100 Hz", "96000 Hz")
-    : line,
-);
-
-/*
-  PASS 2's OWN JSON, which is the only thing that can say whether `linear=true`
-  was honoured. Captured from a run whose filtergraph carried the full
-  `measured_*` set plus `linear=true` — and which loudnorm nevertheless ran
-  DYNAMICALLY, because the linear offset would have breached the target's
-  true-peak ceiling. There is no warning line anywhere in the run; this object
-  is the whole of the evidence.
-*/
-const PASS2_DYNAMIC_LOG: string[] = [
-  "  Stream #0:0: Audio: pcm_s16le ([1][0][0][0] / 0x0001), 44100 Hz, stereo, s16, 1411 kb/s",
-  "Output #0, wav, to 'normalized.wav':",
-  "  Stream #0:0: Audio: pcm_s16le, 44100 Hz, stereo, s16, 1411 kb/s",
-  "size=     344kB time=00:00:02.00 bitrate=1411.5kbits/s speed= 30x",
-  "[Parsed_loudnorm_0 @ 0xe71450] ",
-  "{",
-  '\t"input_i" : "-28.17",',
-  '\t"input_tp" : "-0.45",',
-  '\t"input_lra" : "2.70",',
-  '\t"input_thresh" : "-38.17",',
-  '\t"output_i" : "-17.13",',
-  '\t"output_tp" : "-1.50",',
-  '\t"output_lra" : "0.20",',
-  '\t"output_thresh" : "-27.13",',
-  '\t"normalization_type" : "dynamic",',
-  '\t"target_offset" : "1.13"',
-  "}",
-];
-
-/** The same, for a run loudnorm did honour. */
-const PASS2_LINEAR_LOG: string[] = PASS2_DYNAMIC_LOG.map((line) =>
-  line.includes('"normalization_type"') ? '\t"normalization_type" : "linear",' : line,
-);
-
-/*
-  Captured the same way, from a digitally silent 2 s stereo source. This is the
-  measured trigger for the single-pass fallback: `-inf` is not a number that can
-  be fed back as `measured_I`, and the run has to notice.
-*/
-const SILENT_PASS1_LOG: string[] = [
-  "  Stream #0:0: Audio: pcm_s16le ([1][0][0][0] / 0x0001), 44100 Hz, stereo, s16, 1411 kb/s",
-  "Output #0, null, to 'pipe:':",
-  "[Parsed_loudnorm_0 @ 0xe31740] ",
-  "{",
-  '\t"input_i" : "-inf",',
-  '\t"input_tp" : "-inf",',
-  '\t"input_lra" : "0.00",',
-  '\t"input_thresh" : "-70.00",',
-  '\t"output_i" : "-inf",',
-  '\t"output_tp" : "-inf",',
-  '\t"output_lra" : "0.00",',
-  '\t"output_thresh" : "-70.00",',
-  '\t"normalization_type" : "linear",',
-  '\t"target_offset" : "inf"',
-  "}",
-  "Aborted()",
-];
+/** Room above the peaks: +0.8 dB reaches the podcast target. */
+const ROOMY_LOG = measureLog(44100, "-16.8", "-27.0", "3.3", "-5.4");
+/** Quiet with one loud moment: +12 dB would clip. */
+const PEAKY_LOG = measureLog(44100, "-28.2", "-38.2", "2.7", "-0.5");
+const SILENT_LOG = measureLog(44100, "-70.0", "0.0", "0.0", "-inf");
 
 /*
   A real `silenceremove` run's log, both ends trimmed off the 5.500 s gap
@@ -209,6 +119,7 @@ vi.mock("@/lib/workers/audio-client", () => ({
 }));
 
 vi.mock("@/lib/tools/audio-encode-mp3", () => ({
+  MAX_MP3_SAMPLE_RATE: 48000,
   /*
     Faithful to `resampleForMp3` (audio-encode-mp3.ts:23-33) rather than a
     pass-through: it returns the buffer untouched at or below the ceiling and
@@ -257,14 +168,14 @@ import {
   changeAudioVolume,
   foldToStereo,
   gainFromDb,
-  loudnormPass1Args,
-  loudnormPass2Args,
+  loudnessMeasureArgs,
   mp3SafeSampleRate,
+  correctionFor,
+  normalizeArgs,
   normalizeAudio,
   outputSampleRateFor,
   parseInputDurationSeconds,
-  parseLoudnormStats,
-  parseNormalizationType,
+  parseLoudnessSummary,
   parseOutputDurationSeconds,
   parseOutputSampleRate,
   parseSourceSampleRate,
@@ -272,6 +183,7 @@ import {
   removeSilence,
   reverseAudio,
   silenceRemoveFilter,
+  singleGainFor,
 } from "@/lib/tools/audio-effects";
 import { MAX_MP3_SAMPLE_RATE } from "@/lib/tools/audio-pcm";
 import { decodeAudioFile } from "@/lib/tools/audio-decode";
@@ -297,10 +209,12 @@ function encoded(mock: typeof encodeMp3 | typeof encodeWav): {
   channels: number;
   data: Float32Array[];
 } {
-  const buffer = vi.mocked(mock).mock.calls[0][0];
-  const data: Float32Array[] = [];
-  for (let ch = 0; ch < buffer.numberOfChannels; ch++) data.push(buffer.getChannelData(ch));
-  return { sampleRate: buffer.sampleRate, channels: buffer.numberOfChannels, data };
+  const audio = vi.mocked(mock).mock.calls[0][0];
+  const data =
+    "channels" in audio
+      ? audio.channels
+      : Array.from({ length: audio.numberOfChannels }, (_, ch) => audio.getChannelData(ch));
+  return { sampleRate: audio.sampleRate, channels: data.length, data };
 }
 
 /** Every argv this run handed to FFmpeg. */
@@ -329,93 +243,54 @@ beforeEach(() => {
   });
 });
 
-describe("parseLoudnormStats — reading pass 1 out of the log", () => {
-  it("parses the real captured log, whose values are strings across 13 lines", () => {
-    expect(parseLoudnormStats(PASS1_LOG)).toEqual({
-      input_i: -9.56,
-      input_tp: -8.72,
-      input_lra: 0,
-      input_thresh: -19.56,
-      target_offset: -0.04,
+describe("parseLoudnessSummary", () => {
+  it("reads all four numbers, and the loudness threshold rather than the range one", () => {
+    expect(parseLoudnessSummary(ROOMY_LOG)).toEqual({
+      input_i: -16.8,
+      input_thresh: -27,
+      input_lra: 3.3,
+      input_tp: -5.4,
     });
   });
 
-  it("survives the trailing Aborted() that ends EVERY -f null - run", () => {
-    // Measured: exit 0, JSON present, instance healthy for 15+ later jobs. It
-    // is noise, not a trap, and the parser must not be thrown by it.
-    expect(PASS1_LOG[PASS1_LOG.length - 1]).toBe("Aborted()");
-    const withoutIt = PASS1_LOG.slice(0, -1);
-    expect(parseLoudnormStats(withoutIt)).toEqual(parseLoudnormStats(PASS1_LOG));
+  it("refuses a silent file, which measures at the gate with no peak", () => {
+    expect(parseLoudnessSummary(SILENT_LOG)).toBeNull();
+    // At the gate even when some dither gives it a peak.
+    expect(parseLoudnessSummary(measureLog(44100, "-70.0", "0.0", "0.0", "-88.0"))).toBeNull();
   });
 
-  it("refuses the -inf a silent source really produces", () => {
-    // The measured fallback trigger: `measured_I=-inf` is not something pass 2
-    // can be given, so the run has to drop to single-pass instead.
-    expect(parseLoudnormStats(SILENT_PASS1_LOG)).toBeNull();
-  });
-
-  it("refuses a spelled-out Infinity too, not just the NaN that -inf becomes", () => {
-    /*
-      `Number("-inf")` is NaN, so the shipped core's silent-file output is
-      caught by the NaN half alone — which left the `Number.isFinite` half
-      unguarded. JSON cannot carry a bare Infinity, but it CAN carry the string,
-      and `Number("-Infinity")` really is -Infinity. A build that spelled it out
-      would otherwise pass `measured_I=-Infinity` into the filtergraph.
-    */
-    const spelled = [
-      "{",
-      '\t"input_i" : "-Infinity",',
-      '\t"input_tp" : "-1.0",',
-      '\t"input_lra" : "0.00",',
-      '\t"input_thresh" : "-70.00",',
-      '\t"target_offset" : "0.00"',
-      "}",
-    ];
-    expect(Number("-Infinity")).toBe(Number.NEGATIVE_INFINITY);
-    expect(parseLoudnormStats(spelled)).toBeNull();
-  });
-
-  it("returns null when there is no object at all", () => {
-    expect(parseLoudnormStats(["ffmpeg version 5.1.4", "Aborted()"])).toBeNull();
-  });
-
-  it("returns null on a truncated object rather than throwing", () => {
-    expect(parseLoudnormStats(["{", '\t"target_offset" : "-0.0', "}"])).toBeNull();
-  });
-
-  it("takes the LAST object when a caller collected across both passes", () => {
-    const stats = parseLoudnormStats([...PASS1_LOG, ...SILENT_PASS1_LOG]);
-    expect(stats).toBeNull();
+  it("returns null when the summary is missing or cut short", () => {
+    expect(parseLoudnessSummary(["ffmpeg version 5.1.4", "Aborted()"])).toBeNull();
+    expect(parseLoudnessSummary(ROOMY_LOG.slice(0, -2))).toBeNull();
   });
 });
 
-describe("parseNormalizationType — the mode loudnorm actually used", () => {
-  /*
-    `linear=true` in the filtergraph proves linear was REQUESTED. Loudnorm
-    abandons it whenever the linear offset would push the true peak past the
-    target ceiling — measured against the shipped core, that is most unmastered
-    speech and music — and it says nothing at all when it does: dumping every
-    log line of a fallback run found only an empty `[Parsed_loudnorm_0]` banner,
-    and `strings` over the wasm carries no fallback message. Pass 2's own JSON
-    is the entire evidence, which is why `loudnormPass2Args` asks for it.
-  */
-  it("reads DYNAMIC out of a pass-2 run that was asked for linear", () => {
-    expect(PASS2_DYNAMIC_LOG.join(" ")).toContain("dynamic");
-    expect(parseNormalizationType(PASS2_DYNAMIC_LOG)).toBe("dynamic");
+describe("singleGainFor", () => {
+  const stats = { input_i: -20, input_tp: -6, input_lra: 5, input_thresh: -30 };
+
+  it("is the distance to the target when the peaks have room", () => {
+    expect(singleGainFor(stats, NORMALIZE_TARGETS.podcast)).toBe(4);
+    expect(singleGainFor(stats, NORMALIZE_TARGETS.broadcast)).toBe(-3);
   });
 
-  it("reads LINEAR out of a run that got what it asked for", () => {
-    expect(parseNormalizationType(PASS2_LINEAR_LOG)).toBe("linear");
+  it("allows a peak exactly at the ceiling and refuses one past it", () => {
+    expect(singleGainFor({ ...stats, input_tp: -5.5 }, NORMALIZE_TARGETS.podcast)).toBe(4);
+    expect(singleGainFor({ ...stats, input_tp: -5.4 }, NORMALIZE_TARGETS.podcast)).toBeNull();
   });
+});
 
-  it("returns null when loudnorm printed no object, so nobody can guess a mode", () => {
-    expect(parseNormalizationType(["ffmpeg version 5.1.4", "Aborted()"])).toBeNull();
-  });
+describe("correctionFor", () => {
+  const podcast = NORMALIZE_TARGETS.podcast;
+  const stats = { input_i: -20, input_tp: -6, input_lra: 5, input_thresh: -30 };
 
-  it("returns null on a value this module has never seen", () => {
-    expect(
-      parseNormalizationType(["{", '\t"normalization_type" : "something-new",', "}"]),
-    ).toBeNull();
+  it("limits only up to 6 dB, and only when the range already meets the target", () => {
+    expect(correctionFor(stats, podcast)).toBe("linear");
+    // 4 dB of gain puts a 0.5 dBTP peak exactly 6 dB over the −1.5 ceiling.
+    expect(correctionFor({ ...stats, input_tp: 0.5 }, podcast)).toBe("limited");
+    expect(correctionFor({ ...stats, input_tp: 0.6 }, podcast)).toBe("dynamic");
+    expect(correctionFor({ ...stats, input_tp: 0, input_lra: 11 }, podcast)).toBe("limited");
+    // A limiter cannot narrow the range; loudnorm can.
+    expect(correctionFor({ ...stats, input_tp: 0, input_lra: 11.1 }, podcast)).toBe("dynamic");
   });
 });
 
@@ -444,29 +319,14 @@ describe("parseOutputSampleRate — what was WRITTEN, not what was read", () => 
   });
 });
 
-describe("parseSourceSampleRate — the 192 kHz decoy", () => {
-  it("reads the INPUT's 44100, not loudnorm's 192000 output link", () => {
-    /*
-      Both lines say `Stream #0:0: … Audio:`. The second one is the filter's own
-      192 kHz output, and reading it would pin `-ar 192000` onto the file —
-      turning the fix into the exact bug it exists to prevent.
-    */
-    expect(PASS1_LOG.some((l) => l.includes("192000 Hz"))).toBe(true);
-    expect(parseSourceSampleRate(PASS1_LOG)).toBe(44100);
+describe("parseSourceSampleRate — input, never output", () => {
+  it("reads the INPUT's rate, not the output line of the same shape", () => {
+    expect(parseSourceSampleRate(ROOMY_LOG)).toBe(44100);
   });
 
-  it("stops at Output #, so an unreadable input never borrows the filter's rate", () => {
-    /*
-      The first test above passes even without the `Output #` bound, because the
-      input line comes first and the scan returns on its first hit. This is the
-      case that makes the bound load-bearing: a container whose input stream
-      line FFmpeg did not print (or printed in a shape this regex misses) leaves
-      only loudnorm's own 192 kHz output link in the log — and answering 192000
-      there would pin the trap onto the file while looking like a successful
-      read. Answering null is what sends it to the 44 100 fallback instead.
-    */
-    const noInputLine = PASS1_LOG.filter((l) => !l.includes("44100 Hz"));
-    expect(noInputLine.some((l) => l.includes("192000 Hz"))).toBe(true);
+  it("stops at Output #, so an unreadable input never borrows the output's rate", () => {
+    const noInputLine = ROOMY_LOG.filter((l) => !l.includes("44100 Hz"));
+    expect(noInputLine.some((l) => l.includes("48000 Hz"))).toBe(true);
     expect(parseSourceSampleRate(noInputLine)).toBeNull();
   });
 
@@ -500,103 +360,63 @@ describe("duration parsing — FFmpeg's own centiseconds", () => {
   });
 });
 
-describe("loudnorm argv builders", () => {
+describe("normaliser argv builders", () => {
   const podcast = NORMALIZE_TARGETS.podcast;
+  const wav = ["-c:a", "pcm_s16le"];
+  const roomy = { input_i: -16.8, input_tp: -5.4, input_lra: 3.3, input_thresh: -27 };
+  const peaky = { input_i: -28.2, input_tp: -0.5, input_lra: 2.7, input_thresh: -38.2 };
 
-  it("pass 1 measures and writes nothing", () => {
-    expect(loudnormPass1Args("/mnt-input/input.wav", podcast)).toEqual([
+  it("measuring writes nothing", () => {
+    expect(loudnessMeasureArgs("/mnt-input/input.wav")).toEqual([
       "-i", "/mnt-input/input.wav",
       "-map", "0:a:0",
       "-vn",
-      "-af", "loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json",
+      "-af", "ebur128=peak=true:framelog=verbose",
       "-f", "null", "-",
     ]);
   });
 
-  it("PASS 2 CARRIES -ar AT THE SOURCE RATE — the whole point of this module", () => {
-    /*
-      MEASURED, 44 100 Hz stereo 2 s WAV, shipped core:
-        without -ar : pcm_s16le 192000 Hz, 1 536 102 B
-        with -ar    : pcm_s16le  44100 Hz,   352 878 B
-      Deleting the two `-ar` entries from `loudnormPass2Args` makes this
-      assertion fail, which is the point of writing it this way.
-    */
-    const argv = loudnormPass2Args(
-      "/mnt-input/input.wav",
-      "normalized.wav",
-      podcast,
-      { input_i: -9.56, input_tp: -8.72, input_lra: 0, input_thresh: -19.56, target_offset: -0.04 },
-      44100,
-      ["-c:a", "pcm_s16le"],
-    );
-
-    expect(argv).toContain("-ar");
-    expect(valueAfter(argv, "-ar")).toBe("44100");
-    // And as an OUTPUT option: before the codec, after the filter. The
-    // in-filtergraph `aresample` form was measured to EXIT 1.
-    expect(argv.indexOf("-ar")).toBeGreaterThan(argv.indexOf("-af"));
-    expect(argv.indexOf("-ar")).toBeLessThan(argv.indexOf("-c:a"));
+  it("applies one plain gain when the peaks have room", () => {
+    const argv = normalizeArgs("/in.wav", "out.wav", podcast, roomy, 44100, wav);
+    expect(valueAfter(argv, "-af")).toBe("volume=0.8dB");
   });
 
-  it("feeds every measured field back, and asks for the linear correction", () => {
-    const argv = loudnormPass2Args(
-      "/in.wav",
-      "out.wav",
-      podcast,
-      { input_i: -9.56, input_tp: -8.72, input_lra: 0, input_thresh: -19.56, target_offset: -0.04 },
-      44100,
-      ["-c:a", "pcm_s16le"],
-    );
+  it("holds a few dB of peaks down with a limiter at twice the SOURCE rate", () => {
+    const close = { ...peaky, input_i: -20 };
+    // 48 kHz is what MP3 will be written at; the limiter still works on 96 kHz × 2.
+    const argv = normalizeArgs("/in.wav", "out.mp3", podcast, close, 48000, wav, 96000);
     expect(valueAfter(argv, "-af")).toBe(
-      "loudnorm=I=-16:TP=-1.5:LRA=11:measured_I=-9.56:measured_LRA=0:measured_TP=-8.72:measured_thresh=-19.56:offset=-0.04:linear=true:print_format=json",
+      "volume=4dB,aresample=192000,alimiter=limit=0.8318:level=0:attack=5:release=50:latency=1",
+    );
+    expect(valueAfter(argv, "-ar")).toBe("48000");
+  });
+
+  it("hands loudnorm the measurement when one gain would break the ceiling", () => {
+    const argv = normalizeArgs("/in.wav", "out.wav", podcast, peaky, 44100, wav);
+    expect(valueAfter(argv, "-af")).toBe(
+      "loudnorm=I=-16:TP=-1.5:LRA=11:measured_I=-28.2:measured_LRA=2.7:measured_TP=-0.5:measured_thresh=-38.2",
     );
   });
 
-  it("PASS 2 ASKS FOR ITS OWN JSON — the only way linear=true is checkable", () => {
+  it("is loudnorm alone when nothing could be measured", () => {
+    const argv = normalizeArgs("/in.wav", "out.wav", podcast, null, 48000, ["-c:a", "flac"]);
+    expect(valueAfter(argv, "-af")).toBe("loudnorm=I=-16:TP=-1.5:LRA=11");
+  });
+
+  it("ALWAYS PINS -ar AND DROPS TAGS, as output options", () => {
     /*
-      `linear=true` is a request. Loudnorm refuses it silently whenever the
-      linear offset would breach the target's true-peak ceiling, and prints no
-      warning at any log level. `print_format=json` on pass 2 is what makes
-      `normalization_type` reachable, and it was measured not to disturb the
-      written file. Delete it and the module is back to asserting a mode it
-      cannot see.
+      Without `-ar`, loudnorm writes 192 kHz (measured: 4.35x the bytes).
+      Without `-map_metadata -1`, FFmpeg copies the title and artist through
+      and the page's "tags are not carried over" is false.
     */
-    for (const stats of [
-      { input_i: -9.56, input_tp: -8.72, input_lra: 0, input_thresh: -19.56, target_offset: -0.04 },
-      null,
-    ]) {
-      const argv = loudnormPass2Args("/in.wav", "out.wav", podcast, stats, 44100, [
-        "-c:a",
-        "pcm_s16le",
-      ]);
-      expect(valueAfter(argv, "-af")).toContain("print_format=json");
+    for (const stats of [roomy, peaky, null]) {
+      const argv = normalizeArgs("/in.wav", "out.wav", podcast, stats, 44100, wav);
+      expect(valueAfter(argv, "-ar")).toBe("44100");
+      expect(argv.indexOf("-ar")).toBeGreaterThan(argv.indexOf("-af"));
+      expect(argv.indexOf("-ar")).toBeLessThan(argv.indexOf("-c:a"));
+      expect(valueAfter(argv, "-map_metadata")).toBe("-1");
+      expect(argv.indexOf("-map_metadata")).toBeGreaterThan(argv.indexOf("-i"));
     }
-  });
-
-  it("PASS 2 STRIPS METADATA — otherwise the page's tag claim is false", () => {
-    /*
-      MEASURED: with FFmpeg's default `-map_metadata 0`, an ID3 title, artist,
-      album and comment all survived this argv in MP3, WAV and FLAC output,
-      while the page's ADVANCED drawer said "Tags & cover art — NOT CARRIED
-      OVER". `-vn` drops an attached PICTURE STREAM and nothing else; global
-      tags need this flag. Adding it made the same run come back with none of
-      the four.
-    */
-    const argv = loudnormPass2Args("/in.wav", "out.wav", podcast, null, 44100, [
-      "-c:a",
-      "pcm_s16le",
-    ]);
-    expect(valueAfter(argv, "-map_metadata")).toBe("-1");
-    // An OUTPUT option, so it has to sit after the input and before the file.
-    expect(argv.indexOf("-map_metadata")).toBeGreaterThan(argv.indexOf("-i"));
-    expect(argv.indexOf("-map_metadata")).toBeLessThan(argv.length - 1);
-  });
-
-  it("with no stats it is the plain single-pass filter, and still carries -ar", () => {
-    const argv = loudnormPass2Args("/in.wav", "out.wav", podcast, null, 48000, ["-c:a", "flac"]);
-    expect(valueAfter(argv, "-af")).toBe("loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json");
-    expect(argv.join(" ")).not.toContain("measured_I=");
-    expect(valueAfter(argv, "-ar")).toBe("48000");
   });
 
   it("the three targets carry the numbers their publishers state", () => {
@@ -670,88 +490,54 @@ describe("silenceRemoveFilter", () => {
 });
 
 describe("normalizeAudio — what the run actually did", () => {
-  it("runs both passes and pins -ar to the rate the log reported", async () => {
-    logBatches = [PASS1_LOG, PASS2_LINEAR_LOG];
+  it("measures, then applies one gain at the source's rate", async () => {
+    logBatches = [ROOMY_LOG, []];
 
     const result = await normalizeAudio(audio(), { target: "podcast", format: "wav" });
 
     expect(argvs()).toHaveLength(2);
-    expect(argvs()[0]).toEqual(loudnormPass1Args("/mnt-input/input.mp3", NORMALIZE_TARGETS.podcast));
-    // 44100, read past the 192000 decoy in the very same log.
+    expect(argvs()[0]).toEqual(loudnessMeasureArgs("/mnt-input/input.mp3"));
+    expect(valueAfter(argvs()[1], "-af")).toBe("volume=0.8dB");
     expect(valueAfter(argvs()[1], "-ar")).toBe("44100");
     expect(result.sampleRate).toBe(44100);
     expect(result.twoPass).toBe(true);
-    expect(result.measured).toMatchObject({ input_i: -9.56 });
+    expect(result.measured).toMatchObject({ input_i: -16.8 });
     expect(result.normalizationType).toBe("linear");
     expect(result.warnings).toBeUndefined();
     expect(result.fileName).toBe("episode-12-normalized.wav");
   });
 
-  it("REPORTS THE DYNAMIC FALLBACK loudnorm never announces, and warns", async () => {
-    /*
-      The run that used to be described as "one measured gain was applied":
-      pass 1 parses, `linear=true` goes into the filtergraph, `twoPass` is true
-      — and loudnorm rode a time-varying gain anyway, compressing the loudness
-      range from 2.70 LU to 0.20 and landing at −17.13 LUFS against a −16
-      target. Nothing in the argv can tell you that; only pass 2's own JSON can,
-      and only because pass 2 now asks for it.
-    */
-    logBatches = [PASS1_LOG, PASS2_DYNAMIC_LOG];
+  it("says so when the level had to vary across the file", async () => {
+    logBatches = [PEAKY_LOG, []];
 
     const result = await normalizeAudio(audio(), { target: "podcast", format: "wav" });
 
-    expect(result.twoPass).toBe(true);
+    expect(valueAfter(argvs()[1], "-af")).toContain("loudnorm=");
     expect(result.normalizationType).toBe("dynamic");
-    expect(result.warnings?.join(" ")).toContain("did not apply one measured gain");
-    // The target's own numbers, so the sentence is about the run that happened.
+    expect(result.warnings?.join(" ")).toContain("adjusted across the file");
     expect(result.warnings?.join(" ")).toContain("-1.5 dBTP");
   });
 
-  it("says NOTHING about the mode when pass 2 printed nothing readable", async () => {
-    // The honest third state. A run whose JSON never arrived must not be
-    // reported as linear — that is the assumption this whole change removes.
-    logBatches = [PASS1_LOG, ["size=  344kB time=00:00:02.00 bitrate=1411.5kbits/s"]];
-
+  it("reads only the measuring run, never what the second run prints", async () => {
+    logBatches = [ROOMY_LOG, PEAKY_LOG];
     const result = await normalizeAudio(audio(), { target: "podcast", format: "wav" });
-
-    expect(result.twoPass).toBe(true);
-    expect(result.normalizationType).toBeNull();
-    expect(result.warnings).toBeUndefined();
+    expect(result.measured?.input_i).toBe(-16.8);
   });
 
-  it("keeps pass 2's numbers out of `measured`, which is about the INPUT", async () => {
-    /*
-      `parseLoudnormStats` takes the LAST object it finds, and pass 2 now prints
-      one of its own. The two objects are deliberately different in this fixture
-      — pass 1 says the source measured −9.56 LUFS, pass 2 reports the
-      corrected file at −28.17 — so any reading that reaches pass 2's lines
-      hands the page the wrong number under the label "Measured". The stats are
-      taken from pass 1's own array, before pass 2 has run at all.
-    */
-    logBatches = [PASS1_LOG, PASS2_DYNAMIC_LOG];
-
-    const result = await normalizeAudio(audio(), { target: "podcast", format: "wav" });
-
-    expect(result.measured?.input_i).toBe(-9.56);
-    expect(result.measured?.input_lra).toBe(0);
-    // And the mode still comes from pass 2, which said the opposite of pass 1.
-    expect(result.normalizationType).toBe("dynamic");
-  });
-
-  it("falls back to ONE pass when the analysis is unusable, and says so", async () => {
-    logBatches = [SILENT_PASS1_LOG, []];
+  it("still normalises a file it could not measure, and says so", async () => {
+    logBatches = [SILENT_LOG, []];
 
     const result = await normalizeAudio(audio(), { target: "podcast", format: "wav" });
 
     expect(result.twoPass).toBe(false);
     expect(result.measured).toBeNull();
+    expect(result.normalizationType).toBeNull();
     expect(argvs()[1].join(" ")).not.toContain("measured_I=");
-    // Still pinned: the resample trap does not care which mode ran.
     expect(valueAfter(argvs()[1], "-ar")).toBe("44100");
-    expect(result.warnings?.[0]).toContain("single pass");
+    expect(result.warnings?.[0]).toContain("could not be measured");
   });
 
-  it("falls back when pass 1 exits non-zero, without failing the job", async () => {
+  it("carries on when measuring exits non-zero", async () => {
     mockExec.mockImplementationOnce(async () => 1).mockImplementationOnce(async () => 0);
 
     const result = await normalizeAudio(audio(), { target: "streaming", format: "wav" });
@@ -766,7 +552,7 @@ describe("normalizeAudio — what the run actually did", () => {
     // version of this case that fed a 96 kHz sniff alongside a 44.1 kHz log and
     // passed only because the sniff outranked FFmpeg.
     mockSniffSampleRate.mockReturnValue(96000);
-    logBatches = [PASS1_LOG_96K, PASS2_LINEAR_LOG];
+    logBatches = [measureLog(96000, "-20.0", "-30.0", "3.0", "-6.0"), []];
 
     const result = await normalizeAudio(audio(), {
       target: "broadcast",
@@ -789,14 +575,13 @@ describe("normalizeAudio — what the run actually did", () => {
     /*
       MEASURED on a real HE-AAC ADTS file (`afconvert -f adts -d aach@44100`):
       `sniffSampleRate` returns 22050, because the SBR core rate is all ADTS
-      carries, while FFmpeg — which has demuxed AND decoded by the time pass 1's
-      log exists — prints `Audio: aac (HE-AAC), 44100 Hz`. Pinning the sniff
+      carries, while FFmpeg — which has demuxed AND decoded by the time that log exists — prints `Audio: aac (HE-AAC), 44100 Hz`. Pinning the sniff
       wrote a half-rate file and threw away the whole reconstructed band above
       11 kHz, silently, under a panel saying the source rate was pinned. `-ar`
-      is about the stream loudnorm is filtering, so FFmpeg's answer wins.
+      is about the stream being filtered, so FFmpeg's answer wins.
     */
     mockSniffSampleRate.mockReturnValue(22050);
-    logBatches = [PASS1_LOG, PASS2_LINEAR_LOG];
+    logBatches = [ROOMY_LOG, []];
 
     const result = await normalizeAudio(audio(), { target: "podcast", format: "wav" });
 
@@ -808,7 +593,7 @@ describe("normalizeAudio — what the run actually did", () => {
     // The moov-at-the-end MP4 the header comment cites: the log parse returns
     // null, so the order stops mattering and the sniff is what covers it.
     mockSniffSampleRate.mockReturnValue(32000);
-    logBatches = [PASS1_LOG.filter((l) => !l.includes("44100 Hz")), PASS2_LINEAR_LOG];
+    logBatches = [ROOMY_LOG.filter((l) => !l.includes("44100 Hz")), []];
 
     const result = await normalizeAudio(audio(), { target: "podcast", format: "wav" });
 
@@ -816,7 +601,7 @@ describe("normalizeAudio — what the run actually did", () => {
     expect(result.sampleRate).toBe(32000);
   });
 
-  it("throws when pass 2 fails, and still unmounts", async () => {
+  it("throws when writing fails, and still unmounts", async () => {
     mockExec.mockImplementationOnce(async () => 0).mockImplementationOnce(async () => 1);
 
     await expect(normalizeAudio(audio(), { target: "podcast", format: "wav" })).rejects.toThrow(
@@ -826,7 +611,7 @@ describe("normalizeAudio — what the run actually did", () => {
   });
 
   it("reports progress across BOTH passes instead of filling the bar twice", async () => {
-    logBatches = [PASS1_LOG, []];
+    logBatches = [ROOMY_LOG, []];
     const seen: number[] = [];
     let call = 0;
     mockExec.mockImplementation(async () => {
@@ -840,7 +625,7 @@ describe("normalizeAudio — what the run actually did", () => {
     await normalizeAudio(audio(), { target: "podcast", format: "wav" }, { onProgress: (p) => seen.push(p) });
 
     expect(call).toBe(2);
-    expect(seen).toEqual([40, 100]);
+    expect(seen).toEqual([25, 100]);
   });
 });
 

@@ -238,6 +238,22 @@ const EXPECTED_CLIENT: Record<string, string> = {
   "qr-code-reader": "QrCodeReaderClient",
   "svg-optimizer": "SvgOptimizerClient",
   "docx-to-markdown": "DocxToMarkdownClient",
+  "crop-video": "CropVideoClient",
+  "resize-video": "ResizeVideoClient",
+  "video-speed-changer": "VideoSpeedClient",
+  "add-subtitles-to-video": "VideoSubtitlesClient",
+  "audio-speed-changer": "AudioSpeedClient",
+  "fade-audio": "FadeAudioClient",
+  "mp3-tag-editor": "Mp3TagEditorClient",
+  "combine-images": "CombineImagesClient",
+  "pdf-pages-per-sheet": "NupPdfClient",
+  "grayscale-pdf": "GrayscalePdfClient",
+  "compare-pdf": "ComparePdfClient",
+  "encrypt-file": "EncryptFileClient",
+  "csv-to-excel": "CsvToExcelClient",
+  "json-to-excel": "JsonToExcelClient",
+  "json-compare": "JsonCompareClient",
+  "xml-to-json": "XmlToJsonClient",
 };
 
 /**
@@ -376,7 +392,7 @@ for (const { name, source } of CLIENT_SOURCES) {
 const DYNAMIC_BINDING = new Map<string, { module: string; exported: string; file: string }>();
 for (const { name, source } of CLIENT_SOURCES) {
   for (const match of source.matchAll(
-    /const (\w+) = dynamic\(\s*\(\) => import\("\.\/(\w+)"\)\.then\(\(m\) => \(\{ default: m\.(\w+) \}\)\)/g,
+    /const (\w+) = dynamic\(\s*\(\) => import\("\.\/(\w+)"\)\.then\(\(m\) => \(\{ default: clientOnly\(m\.(\w+)\) \}\)\)/g,
   )) {
     DYNAMIC_BINDING.set(match[1], { module: match[2], exported: match[3], file: name });
   }
@@ -415,6 +431,9 @@ const UI_FOR_CLIENT: Record<string, string> = {
   SplitGifClient: "GifEditUI",
   VcfToCsvClient: "ContactsCalendarCsvUI",
   IcsToCsvClient: "ContactsCalendarCsvUI",
+  // One screen for both sources; which one is a prop.
+  CsvToExcelClient: "ToExcelUI",
+  JsonToExcelClient: "ToExcelUI",
 };
 
 describe("ToolClient — every client wrapper mounts the UI its name promises", () => {

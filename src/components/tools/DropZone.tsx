@@ -13,7 +13,7 @@ interface DropZoneProps {
   label?: string;
   /**
    * Hard input cap the tool enforces (mirror of `Tool.maxSizeMB`). Absent
-   * renders "NO SIZE CAP" — only pass it where a limit is actually enforced.
+   * renders "No size limit" — only pass it where a limit is actually enforced.
    */
   sizeCapMB?: number;
   /**
@@ -24,13 +24,13 @@ interface DropZoneProps {
   /**
    * Mirror of `Tool.practicalLimitNote`: the ceiling this tool has but does
    * not enforce. Nothing is checked against it — it only replaces the
-   * "NO SIZE CAP" line, which a tool that holds the whole file in memory and
+   * "No size limit" line, which a tool that holds the whole file in memory and
    * then expands it has no business printing. Ignored when `sizeCapMB` is set,
    * because a real cap is the more useful answer.
    */
   practicalLimitNote?: string;
   /**
-   * The same ACCEPTS string the pipeline strip and the spec panel show
+   * The same ACCEPTS string the spec panel shows
    * (`getWorkspaceTool(slug).accept`) — alias-collapsed and space-joined.
    * Without it the zone derives a list from the `accept` attribute.
    */
@@ -40,6 +40,11 @@ interface DropZoneProps {
    * so a second file can't land in a job that's already processing.
    */
   disabled?: boolean;
+  /**
+   * A one-line "add more" bar instead of the full plate, for tools that keep
+   * taking files once the first ones are in.
+   */
+  compact?: boolean;
 }
 
 /** Lenient accept matcher — only rejects files we're confident don't match. */
@@ -81,7 +86,7 @@ function acceptList(accept?: string): string {
 }
 
 /**
- * The ACCEPTS line, matched to what the pipeline strip already prints: alias
+ * The ACCEPTS line, matched to what the spec panel prints: alias
  * pairs collapsed (`jpeg`→`jpg`, `heif`→`heic`) and space-joined, so the zone
  * stops saying "JPG, JPEG" about one format.
  */
@@ -145,6 +150,7 @@ export function DropZone({
   practicalLimitNote,
   acceptLabel,
   disabled = false,
+  compact = false,
 }: DropZoneProps) {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -168,6 +174,16 @@ export function DropZone({
   const dragDepth = useRef(0);
 
   const formats = acceptList(accept);
+  // A touch screen has nothing to drop.
+  const verb = /^Drop /.exec(label);
+  const shown = verb ? (
+    <>
+      <span className="pointer-coarse:hidden">{label}</span>
+      <span className="hidden pointer-coarse:inline">Choose {label.slice(verb[0].length)}</span>
+    </>
+  ) : (
+    label
+  );
   const metaFormats = acceptLabel ?? acceptSummary(accept);
 
   const emit = useCallback(
@@ -269,7 +285,10 @@ export function DropZone({
         // plate rather than floating as a 262px card in a viewport-tall band;
         // the doc's `max-width:600px` makes it a plate inside that height
         // rather than a band-wide rectangle.
-        "group relative mx-auto flex w-full max-w-[600px] min-h-[min(52vh,460px)] flex-col items-center justify-center gap-[22px] rounded-lg border px-10 py-14 cursor-pointer transition-all duration-300 motion-reduce:transition-none focus-within:border-accent focus-within:bg-none focus-within:bg-accent-muted",
+        "group relative mx-auto flex w-full max-w-[600px] items-center rounded-lg border cursor-pointer transition-all duration-300 motion-reduce:transition-none focus-within:border-accent focus-within:bg-none focus-within:bg-accent-muted",
+        compact
+          ? "max-w-none flex-row gap-3 px-4 py-3"
+          : "min-h-[min(48vh,420px)] flex-col justify-center gap-5 px-6 py-10 sm:px-10 sm:py-14",
         dragging
           ? "border-accent bg-accent-muted"
           : cn(
@@ -282,67 +301,71 @@ export function DropZone({
     >
       <div
         className={cn(
-          "flex items-center justify-center rounded-[12px] border p-3.5 transition-all duration-300 motion-reduce:transition-none",
+          "flex flex-none items-center justify-center rounded-[12px] border transition-all duration-300 motion-reduce:transition-none",
+          compact ? "rounded-md p-2" : "p-3.5",
           dragging
             ? "border-accent bg-accent-muted text-accent scale-110 motion-reduce:scale-100"
             : "border-accent/40 bg-accent/10 text-accent group-hover:bg-accent-muted",
         )}
         aria-hidden="true"
       >
-        <Upload size={24} />
+        <Upload size={compact ? 16 : 24} />
       </div>
 
-      <div className="flex flex-col gap-[7px] text-center">
-        <span className="block font-display text-[19px] leading-[1.25] font-medium text-text-primary">
-          {label}
-        </span>
-        <span className="mx-auto block max-w-[380px] font-body text-[12.5px] leading-[1.5] text-text-muted">
-          Nothing uploads. The engine runs in this tab, on this machine.
-        </span>
-      </div>
+      {compact ? (
+        <span className="min-w-0 flex-1 truncate font-body text-sm text-neutral-300">{shown}</span>
+      ) : (
+        <div className="flex flex-col gap-2 text-center">
+          <span className="block font-display text-xl leading-[1.25] font-medium text-text-primary">
+            {shown}
+          </span>
+          <span className="mx-auto block max-w-[380px] font-body text-sm leading-[1.5] text-text-muted">
+            It stays on this device. Nothing is uploaded.
+          </span>
+        </div>
+      )}
 
-      <span className="inline-flex h-[34px] items-center rounded-md border border-accent px-[18px] font-display text-[13px] leading-none font-medium text-accent transition-colors duration-200 group-hover:bg-accent/12">
-        Choose file
+      <span
+        className={cn(
+          "inline-flex flex-none items-center rounded-md font-display leading-none font-medium transition-colors duration-200",
+          compact
+            ? "h-9 border border-accent px-4 text-[13px] text-accent group-hover:bg-accent/12"
+            : "h-11 bg-accent px-6 text-[15px] text-bg-primary group-hover:bg-accent-hover",
+        )}
+      >
+        {multiple ? "Choose files" : "Choose file"}
       </span>
 
       <span
         id={metaId}
-        className="text-center font-mono text-[10px] leading-none tracking-[0.05em] text-text-muted"
+        className={cn(
+          "text-center font-body text-[13px] leading-[1.5] text-text-muted",
+          compact && "sr-only",
+        )}
       >
-        {metaFormats && (
-          <>
-            ACCEPTS {metaFormats}
-            <span aria-hidden="true" className="px-2 opacity-40">
-              ·
-            </span>
-          </>
-        )}
-        {multiple && (
-          <>
-            BATCH OK
-            <span aria-hidden="true" className="px-2 opacity-40">
-              ·
-            </span>
-          </>
-        )}
         {/*
-          Three states, not two. "NO SIZE CAP" is an absolute claim and stays
-          reserved for the tools it is true of (mp4-to-mp3 mounts its input and
-          never copies it — ffmpeg-loader.ts:54-58). A tool that enforces a cap
-          prints the cap; one that merely HAS a ceiling says so and explains it
-          below, rather than claiming the ceiling isn't there.
+          "No size limit" is an absolute claim, reserved for the tools it is
+          true of. A tool that enforces a cap prints the cap; one that merely
+          HAS a ceiling explains it in the note below instead.
         */}
-        {sizeCapMB
-          ? `MAX ${formatCap(sizeCapMB)}`
-          : practicalLimitNote
-            ? "MEMORY-BOUND"
-            : "NO SIZE CAP"}
+        {[
+          metaFormats &&
+            `Accepts ${/[a-z]/.test(metaFormats) ? metaFormats : metaFormats.split(" ").join(", ")}.`,
+          multiple && "Several at once.",
+          sizeCapMB
+            ? `Up to ${formatCap(sizeCapMB)}.`
+            : practicalLimitNote
+              ? null
+              : "No size limit.",
+        ]
+          .filter(Boolean)
+          .join(" ")}
       </span>
 
-      {!sizeCapMB && practicalLimitNote && (
+      {!compact && !sizeCapMB && practicalLimitNote && (
         <span
           id={noteId}
-          className="mx-auto block max-w-[420px] text-center font-body text-[11.5px] leading-[1.5] text-text-muted"
+          className="mx-auto block max-w-[420px] text-center font-body text-[12.5px] leading-[1.5] text-text-muted"
         >
           {practicalLimitNote}
         </span>
@@ -362,7 +385,7 @@ export function DropZone({
         onChange={handleChange}
         aria-label={label}
         aria-describedby={
-          !sizeCapMB && practicalLimitNote ? `${metaId} ${noteId}` : metaId
+          !compact && !sizeCapMB && practicalLimitNote ? `${metaId} ${noteId}` : metaId
         }
         className="sr-only"
       />

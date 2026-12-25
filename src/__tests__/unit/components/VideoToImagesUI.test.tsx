@@ -19,8 +19,15 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const mockResolveDuration = vi.fn();
 
+/** What the engine says when the page's player cannot answer. */
+const mockProbe = vi.fn();
+
 vi.mock("@/lib/tools/video-utils", () => ({
   resolveDuration: (...args: unknown[]) => mockResolveDuration(...args),
+}));
+vi.mock("@/lib/workers/video-client", async (original) => ({
+  ...(await original<typeof import("@/lib/workers/video-client")>()),
+  probeVideo: (...args: unknown[]) => mockProbe(...args),
 }));
 
 vi.mock("@/components/tools/DropZone", () => ({
@@ -32,16 +39,16 @@ vi.mock("@/components/tools/DropZone", () => ({
 }));
 
 import { VideoToImagesUI } from "@/components/tools/VideoToImagesUI";
-import {
-  UNPLAYABLE_SOURCE_MESSAGE,
-  UNREADABLE_DURATION_MESSAGE,
-} from "@/lib/tools/video-frames";
+import { UNREADABLE_VIDEO_MESSAGE, UNSUPPORTED_VIDEO_CODEC_MESSAGE } from "@/lib/utils/webcodecs-support";
 
 beforeEach(() => {
   vi.clearAllMocks();
   globalThis.URL.createObjectURL = vi.fn(() => "blob:video-to-images-test");
   globalThis.URL.revokeObjectURL = vi.fn();
   mockResolveDuration.mockResolvedValue(10);
+  mockProbe.mockRejectedValue(new Error(UNREADABLE_VIDEO_MESSAGE));
+  Object.defineProperty(HTMLVideoElement.prototype, "videoWidth", { configurable: true, get: () => 640 });
+  Object.defineProperty(HTMLVideoElement.prototype, "videoHeight", { configurable: true, get: () => 360 });
 });
 
 /** Drop a file and hand back the `<video>` the page put on screen. */
@@ -65,22 +72,26 @@ describe("VideoToImagesUI — a file the tab cannot open is never a silent dead 
 
     fireEvent.error(video);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(UNPLAYABLE_SOURCE_MESSAGE);
+    expect(await screen.findByRole("alert")).toHaveTextContent(UNREADABLE_VIDEO_MESSAGE);
     expect(screen.getByRole("button", { name: "Extract frames" })).toBeDisabled();
   });
 
-  it("blames the LENGTH, not the container, when metadata arrives without a duration", async () => {
-    // A file the browser opened fine and then could not measure. Sending this
-    // user to re-container the clip would be the wrong instruction.
-    mockResolveDuration.mockResolvedValue(Number.POSITIVE_INFINITY);
+  it("names the codec when only the sound plays", async () => {
+    // Chrome opens an HEVC clip it cannot show as sound with no picture.
+    Object.defineProperty(HTMLVideoElement.prototype, "videoWidth", { configurable: true, get: () => 0 });
+    mockProbe.mockRejectedValue(new Error(UNSUPPORTED_VIDEO_CODEC_MESSAGE));
     render(<VideoToImagesUI />);
-    const video = await dropAndFindVideo();
+    fireEvent.loadedMetadata(await dropAndFindVideo());
+    expect(await screen.findByRole("alert")).toHaveTextContent(UNSUPPORTED_VIDEO_CODEC_MESSAGE);
+  });
 
-    fireEvent.loadedMetadata(video);
-
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(UNREADABLE_DURATION_MESSAGE);
-    expect(alert).not.toHaveTextContent(UNPLAYABLE_SOURCE_MESSAGE);
+  it("asks the engine when the player has no length, and goes ahead with its answer", async () => {
+    mockResolveDuration.mockResolvedValue(Number.POSITIVE_INFINITY);
+    mockProbe.mockResolvedValue({ durationSeconds: 7, width: 640, height: 360 });
+    render(<VideoToImagesUI />);
+    fireEvent.loadedMetadata(await dropAndFindVideo());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Extract frames" })).toBeEnabled());
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("says nothing once a real duration lands, and enables the run", async () => {

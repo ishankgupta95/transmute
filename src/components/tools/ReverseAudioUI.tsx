@@ -11,7 +11,7 @@ import {
   type ProcessedResult,
 } from "@/hooks/useFileProcessor";
 import { audioMeta } from "@/lib/utils/canvas-meta";
-import { formatFileSize } from "@/lib/utils/file-helpers";
+import { formatClock, formatFileSize } from "@/lib/utils/file-helpers";
 import {
   ToolActions,
   ToolAdvanced,
@@ -32,7 +32,7 @@ import {
 import { computeWaveform } from "@/lib/tools/media-preview";
 import { CANVAS_COLUMN, STAGE_GROW } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 // Leaf types only; the engine stays behind the dynamic import in `processFn`.
 import { DEFAULT_MP3_BITRATE, type AudioOutputFormat } from "@/lib/tools/audio-format";
 
@@ -56,7 +56,7 @@ const FORMAT_NOTE: Record<AudioOutputFormat, string> = {
   flac: "FLAC compresses the reversed samples without discarding any of them, at roughly half the size of WAV. This is the choice that costs nothing beyond the decode itself.",
 };
 
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("reverse-audio")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["reverse-audio"].practicalLimitNote;
 
 export function ReverseAudioUI() {
   const [file, setFile] = useState<File | null>(null);
@@ -142,7 +142,7 @@ export function ReverseAudioUI() {
         accept=".mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.wma"
         practicalLimitNote={PRACTICAL_LIMIT_NOTE}
         onFiles={handleFiles}
-        label="Upload an audio file to reverse"
+        label="Drop an audio file to reverse"
       />
     );
   }
@@ -172,16 +172,16 @@ export function ReverseAudioUI() {
             */
             <Waveform peaks={peaks} startPct={0} endPct={100} />
           ) : waveState === "failed" ? (
-            <div className="flex h-full min-h-[170px] items-center justify-center px-3.5 text-center font-mono text-[10.5px] leading-none text-text-muted">
-              PREVIEW UNAVAILABLE — REVERSING STILL RUNS
+            <div className="flex h-full min-h-[170px] items-center justify-center px-3.5 text-center font-mono text-[12px] leading-none text-text-muted">
+              Preview unavailable — reversing still runs
             </div>
           ) : (
             <WaveformSkeleton />
           )}
-          <span className="absolute bottom-2.5 left-3.5 font-mono text-[9.5px] leading-none text-text-muted">
+          <span className="absolute bottom-2 left-2 rounded-sm bg-[rgba(12,14,23,.72)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300">
             0:00
           </span>
-          <span className="absolute right-3.5 bottom-2.5 font-mono text-[9.5px] leading-none text-text-muted">
+          <span className="absolute right-2 bottom-2 rounded-sm bg-[rgba(12,14,23,.72)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300">
             {duration ? formatClock(duration) : "—"}
           </span>
         </CanvasStage>
@@ -231,7 +231,7 @@ export function ReverseAudioUI() {
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "REVERSE ANOTHER" : "START OVER"}
+                label="Start over"
               />
             )}
           </>
@@ -259,7 +259,7 @@ export function ReverseAudioUI() {
                 disabled={status === "processing"}
                 options={BITRATE_OPTIONS.map((b) => ({ value: b, label: String(b) }))}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">kbps</span>
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">kbps</span>
             </ToolControl>
           )}
         </ToolControlGroup>
@@ -284,7 +284,7 @@ export function ReverseAudioUI() {
         */}
         <ToolAdvanced
           rows={[
-            ["Engine", format === "flac" ? "WEB AUDIO → FFMPEG FLAC" : "WEB AUDIO"],
+            ["Engine", format === "flac" ? "Web audio → FFmpeg FLAC" : "WEB AUDIO"],
             ["Length", "UNCHANGED"],
             [
               "Channels & rate",
@@ -301,14 +301,14 @@ export function ReverseAudioUI() {
               ["Out", result ? formatFileSize(result.newSize) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {FORMAT_NOTE[format]}
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Decoded, reversed and re-encoded in this tab — the audio never leaves your device. Tags
             and cover art do not survive the decode.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Your browser does the decoding where it can. A container it will not read — WMA
             everywhere, AAC and Ogg in some browsers — falls back to the FFmpeg engine, and so does
             FLAC output; that engine is only downloaded if one of those actually happens.
@@ -317,11 +317,4 @@ export function ReverseAudioUI() {
       </ToolAside>
     </>
   );
-}
-
-/** `m:ss`, matching the waveform end-caps everywhere else in this cluster. */
-function formatClock(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins}:${String(secs).padStart(2, "0")}`;
 }

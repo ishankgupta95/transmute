@@ -80,34 +80,27 @@ export async function editGif(file: Blob, options: GifEditOptions = {}): Promise
   */
   const ordered = reverse ? [...decoded.frames].reverse() : decoded.frames;
 
-  const { GIFEncoder, quantize, applyPalette } = await import("gifenc");
-  const encoder = GIFEncoder();
+  const { createGifWriter } = await import("./gif-writer");
+  const writer = createGifWriter(width, height);
 
+  let blob: Blob;
   let durationMs = 0;
   try {
     for (let i = 0; i < ordered.length; i += 1) {
       const frame = ordered[i];
-      const rgba = rasterise(frame, width, height);
-      /*
-        Per-frame palette, not one palette for the whole animation. A shared
-        palette is smaller but bands badly whenever the colours change across
-        the animation — which is the normal case for anything but a logo.
-      */
-      const palette = quantize(rgba, 256);
-      const indexed = applyPalette(rgba, palette);
       const delay = quantiseDelay(frame.delayMs * speed);
       durationMs += delay;
-      encoder.writeFrame(indexed, width, height, { palette, delay });
+      writer.add(rasterise(frame, width, height), delay);
       onProgress?.((i + 1) / ordered.length);
     }
-    encoder.finish();
+    blob = writer.finish();
   } finally {
     // The bitmaps are the expensive part and a thrown run has allocated them.
     closeFrames(decoded.frames);
   }
 
   return {
-    blob: new Blob([encoder.bytes() as BlobPart], { type: "image/gif" }),
+    blob,
     frameCount: ordered.length,
     width,
     height,
@@ -209,8 +202,8 @@ export async function makeGif(
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) throw new Error("This browser would not give the page a 2D canvas to work on.");
 
-    const { GIFEncoder, quantize, applyPalette } = await import("gifenc");
-    const encoder = GIFEncoder();
+    const { createGifWriter } = await import("./gif-writer");
+    const writer = createGifWriter(width, height);
     const delay = quantiseDelay(delayMs);
 
     for (let i = 0; i < bitmaps.length; i += 1) {
@@ -223,15 +216,12 @@ export async function makeGif(
       ctx.clearRect(0, 0, width, height);
       ctx.drawImage(bitmap, (width - w) / 2, (height - h) / 2, w, h);
 
-      const rgba = ctx.getImageData(0, 0, width, height).data;
-      const palette = quantize(rgba, 256);
-      encoder.writeFrame(applyPalette(rgba, palette), width, height, { palette, delay });
+      writer.add(ctx.getImageData(0, 0, width, height).data, delay);
       onProgress?.((i + 1) / bitmaps.length);
     }
-    encoder.finish();
 
     return {
-      blob: new Blob([encoder.bytes() as BlobPart], { type: "image/gif" }),
+      blob: writer.finish(),
       frameCount: bitmaps.length,
       width,
       height,

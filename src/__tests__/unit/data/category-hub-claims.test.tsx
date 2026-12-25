@@ -384,15 +384,10 @@ describe("the I HAVE A… chips", () => {
      under a heading that says "I HAVE A…". Skipping the hub meant a wrong chip
      there was the one wrong chip on the site nothing would catch.
 
-     So the exclusion is now per-CHIP rather than per-CATEGORY, and it is four
-     names long. Each of these four is a real tool reached by pasting rather
-     than by dropping, so there is no `acceptFormats` to check them against —
-     but they are still true things to say you have.
+     So the exclusion is per-CHIP rather than per-CATEGORY, and it is one name
+     long: a JWT is a token you paste, so there is no `acceptFormats` to check.
   */
   const PASTED_TEXT_CHIPS: Record<string, string> = {
-    XML: "/xml-formatter takes pasted XML",
-    SQL: "/sql-formatter takes pasted SQL",
-    HTML: "/html-to-markdown takes pasted HTML",
     JWT: "/jwt-decoder takes a pasted token",
   };
 
@@ -447,7 +442,7 @@ describe("the I HAVE A… chips", () => {
    `WORKSHOPS` in src/app/page.tsx used to carry an `engine` string per card
    beside the one in this file, kept in step by two comments asking the next
    editor to remember. It had already failed: the audio card rendered
-   "WEB AUDIO" while /audio-tools rendered "WEB AUDIO · LAMEJS · FFMPEG" and
+   "WEB AUDIO" while /audio-tools rendered "WEB AUDIO · LAME · FFMPEG" and
    "DOWNLOAD 0–31 MB" — the homepage understating a 31 MB fetch and a 254 KB one
    on the same click — and the developer card's own comment admitted "nothing
    but these two comments enforces it" while adding a third pair to the habit.
@@ -591,7 +586,7 @@ describe("Category.engine names every engine the category runs", () => {
     const audio = categories.find((c) => c.slug === "audio-tools")!;
     // Both are reachable from every audio tool: lamejs writes the MP3s, and
     // `decodeViaFFmpeg` opens what `decodeAudioData` will not.
-    expect(audio.engine).toContain("LAMEJS");
+    expect(audio.engine).toContain("LAME");
     expect(audio.engine).toContain("FFMPEG");
     expect(audio.engine).toContain("WEB AUDIO");
   });
@@ -605,7 +600,7 @@ describe("Category.engine names every engine the category runs", () => {
   clientWidth of 170 px, and font-mono at 11px (IBM Plex Mono) advances
   6.6 px per character. 25 characters measure 165 px and fit; 26 measure 172
   and render ellipsised. That is why the three-engine audio rows use a tight
-  "·" — "WEB AUDIO · LAMEJS · FFMPEG" is 27 characters and would ship the
+  "·" — "WEB AUDIO · LAME · FFMPEG" is 27 characters and would ship the
   claim with its last engine cut off.
 */
 const ENGINE_MAX_CHARS = 25;

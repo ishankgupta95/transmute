@@ -7,7 +7,7 @@ import { OG_LOCALE } from "@/lib/seo/locale";
 const BASE_URL = "https://transmute.tools";
 
 export const DEFAULT_HOW_TO_STEPS = [
-  "Upload your file by dragging it into the drop zone or clicking to browse.",
+  "Drop your file onto the page, or click to choose it.",
   "Adjust the quality slider to balance file size and visual fidelity (optional).",
   "Click Download to save your converted file.",
 ];
@@ -15,18 +15,18 @@ export const DEFAULT_HOW_TO_STEPS = [
 const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
   // ── Image ────────────────────────────────────────────────────────
   "image-convert": [
-    "Upload your image by dragging it into the drop zone or clicking to browse.",
+    "Drop your image onto the page, or click to choose it.",
     // PNG targets render no quality slider, so the step says which ones do.
     "For JPG or WebP output, adjust the quality slider if you want a smaller file. PNG output is lossless, so it has no slider. Then click Convert.",
     "Click Download to save your converted image.",
   ],
   "image-compress": [
-    "Upload your image by dragging it into the drop zone or clicking to browse.",
+    "Drop your image onto the page, or click to choose it.",
     "Adjust the quality slider or target size to control how aggressively to compress.",
     "Click Download to save your compressed image.",
   ],
   "image-resize": [
-    "Upload your image by dragging it into the drop zone or clicking to browse.",
+    "Drop your image onto the page, or click to choose it.",
     "Enter a target width or height — the aspect ratio is preserved automatically.",
     "Click Download to save your resized image.",
   ],
@@ -37,7 +37,7 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
     the edit verbs, so the FORMAT control the step points at now exists.
   */
   "image-crop": [
-    "Upload your image by dragging it into the drop zone or clicking to browse.",
+    "Drop your image onto the page, or click to choose it.",
     "Drag the crop region to select the area you want to keep, then pick PNG, JPG or WEBP under FORMAT.",
     "Click Crop, then Download to save the result.",
   ],
@@ -56,32 +56,32 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
     primary action's label, "Download" is `DownloadButton`'s own text.
   */
   "exif-viewer": [
-    "Upload your image by dragging it into the drop zone or clicking to browse.",
+    "Drop your image onto the page, or click to choose it.",
     "View the extracted EXIF metadata, including camera, lens, and GPS info.",
     "Click Remove EXIF, then Download to save the cleaned copy.",
   ],
   "image-to-base64": [
-    "Upload your image by dragging it into the drop zone or clicking to browse.",
+    "Drop your image onto the page, or click to choose it.",
     "The Base64 string and data URL are generated automatically.",
     "Copy the result and paste it directly into your CSS, HTML, or JSON.",
   ],
   "png-to-ico": [
-    "Upload a PNG image by dragging it into the drop zone or clicking to browse.",
+    "Drop a PNG image onto the page, or click to choose it.",
     "Choose which icon sizes to include (16, 32, 48, 64, 128, 256 px).",
     "Click Download to save the multi-resolution .ico file.",
   ],
   "favicon-generator": [
-    "Upload a square image by dragging it into the drop zone or clicking to browse.",
+    "Drop a square image onto the page, or click to choose it.",
     "Preview how the favicon looks at every standard size.",
     "Click Download to save the complete favicon package.",
   ],
   "color-palette": [
-    "Upload an image by dragging it into the drop zone or clicking to browse.",
+    "Drop an image onto the page, or click to choose it.",
     "The dominant colors are extracted automatically.",
     "Click any swatch to copy its HEX, RGB, or HSL value.",
   ],
   "jfif-to-jpg": [
-    "Upload your JFIF file by dragging it into the drop zone or clicking to browse.",
+    "Drop your JFIF file onto the page, or click to choose it.",
     "The tool verifies the bytes really are JPEG — a .jfif file already is one.",
     "Click Download to save the same bytes under a .jpg name — nothing is re-encoded.",
   ],
@@ -103,17 +103,17 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
     nothing about whether the entry is true.
   */
   "rotate-image": [
-    "Upload your image by dragging it into the drop zone or clicking to browse.",
+    "Drop your image onto the page, or click to choose it.",
     "Pick a turn under ROTATION — 90° right, 180° or 90° left — and an output format under FORMAT.",
     "Click Rotate, then click Download to save the turned image.",
   ],
   "flip-image": [
-    "Upload your image by dragging it into the drop zone or clicking to browse.",
+    "Drop your image onto the page, or click to choose it.",
     "Choose Horizontal or Vertical under AXIS — the canvas mirrors as you pick — and set the output under FORMAT.",
     "Click Flip, then click Download to save the mirrored image.",
   ],
   "add-border": [
-    "Upload your image by dragging it into the drop zone or clicking to browse.",
+    "Drop your image onto the page, or click to choose it.",
     "Set All edges under BORDER, or break the link so Top, Right, Bottom and Left take their own widths, then choose a COLOUR.",
     "Check the size line on the canvas, click Add border, then click Download to save it.",
   ],
@@ -128,19 +128,19 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
     "Choose PNG, JPG or WEBP, click Pixelate (Cover region in Solid), then click Download to save the file.",
   ],
   "crop-circle": [
-    "Drop an image onto the upload area — JPG, PNG, WebP, AVIF, BMP and GIF are accepted, and nothing leaves this tab.",
+    "Drop an image onto the page — JPG, PNG, WebP, AVIF, BMP and GIF are accepted, and nothing leaves this tab.",
     "Set the Diameter slider, then use the Horizontal and Vertical sliders to move the circle over the part of the picture you want to keep.",
     // PNG and WEBP only, and that is the tool rather than the copy: a circular
     // crop is an alpha mask, so a JPG arm would hand back a black box.
     "Choose PNG or WEBP under FORMAT, press Crop circle, and use the Download button to save the result.",
   ],
   "image-splitter": [
-    "Drop an image onto the upload area — JPG, PNG, WebP, AVIF, BMP and GIF are accepted.",
+    "Drop an image onto the page — JPG, PNG, WebP, AVIF, BMP and GIF are accepted.",
     "Type the number of Rows and Columns you want under GRID, up to ten of each, and check the tile sizes printed under the picture.",
     "Press Split, then use the Download … tiles (ZIP) button for the whole grid, or click a single tile to save it on its own.",
   ],
   "social-media-image-resizer": [
-    "Drop an image onto the upload area — JPG, PNG, WebP, AVIF, BMP and GIF are accepted.",
+    "Drop an image onto the page — JPG, PNG, WebP, AVIF, BMP and GIF are accepted.",
     "Click the frames you want in the size grid, then choose Cover or Contain under FIT and, for Contain, a Pad colour.",
     "Press Resize, then use the Download … sizes (ZIP) button, or click one output to save it on its own.",
   ],
@@ -231,17 +231,17 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
 
   // ── PDF ──────────────────────────────────────────────────────────
   "merge-pdf": [
-    "Upload two or more PDFs by dragging them into the drop zone or clicking to browse.",
+    "Drop two or more PDFs onto the page, or click to choose them.",
     "Drag the files to set the order they should appear in the merged PDF.",
     "Click Download to save the combined PDF.",
   ],
   "split-pdf": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Choose which pages or page ranges to extract.",
     "Click Download to save the resulting PDF(s).",
   ],
   "compress-pdf": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     // There is no compression level to pick: CompressPdfUI has no controls at
     // all — it starts on drop, and the pass is lossless, so there is no
     // quality to trade away. The step used to promise a level chooser that has
@@ -256,32 +256,32 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
   // to name, because the target search scales images by a factor rather than
   // to any particular output resolution.
   "recompress-pdf-images": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Choose Quality and one of its three presets, or switch to Target size and type a size in KB — the file stays loaded either way.",
     "Click Recompress images, then Download the result — the canvas reports how many images were re-encoded, how many were skipped, and why.",
   ],
   "pdf-to-jpg": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Pick the output format and scale; a quality slider appears for the lossy formats.",
     "Convert, then download pages individually or all at once as a ZIP.",
   ],
   "images-to-pdf": [
-    "Upload one or more images by dragging them into the drop zone or clicking to browse.",
+    "Drop one or more images onto the page, or click to choose them.",
     "Drag the images to set the page order.",
     "Click Download to save the combined PDF.",
   ],
   "rotate-pdf": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Rotate individual pages or the whole document by 90, 180, or 270 degrees.",
     "Click Download to save your rotated PDF.",
   ],
   "add-page-numbers": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Choose the position, format, and starting number for the page numbers.",
     "Click Download to save your numbered PDF.",
   ],
   "pdf-page-reorder": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Drag the page thumbnails to reorder them.",
     "Click Download to save the rearranged PDF.",
   ],
@@ -290,32 +290,32 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
   // not exist is the failure mode a past review caught here, so these were
   // written from the components rather than from the tool's description.
   "extract-pdf-pages": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Click the page thumbnails to pick pages, or type a range like 1-3, 5, 8-10 in the RANGE field.",
     "Set Output mode to One PDF or One per page, click Extract, and download the result.",
   ],
   "delete-pdf-pages": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Click the pages you want removed, or type them in the RANGE field — the count of pages that will remain updates as you go.",
     "Click Delete and download pages-removed.pdf.",
   ],
   "crop-pdf": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Drag the handles on the rendered first page to set the crop frame, optionally locking it to Free, 1:1, A4, 4:3, or 16:9.",
     "Click Crop to apply that frame to every page, then download the cropped PDF.",
   ],
   "change-pdf-page-size": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Pick a page size (A3, A4, A5, Letter, Legal, or Tabloid) and Portrait or Landscape.",
     "Choose Scale to fit or Box only, click Resize, and download the resized PDF.",
   ],
   "pdf-resizer": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Use the What to resize switch to pick Page size or File size — the same file stays loaded either way.",
     "Page size takes a size, an orientation and Scale to fit or Box only; File size runs one structural pass with no settings. Download the result.",
   ],
   "pdf-to-text": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "The text is extracted as soon as the file lands — there is no OCR, so a scanned page comes back empty and the tool says so.",
     "Toggle 'Mark where each page starts' if you want page separators, then Copy the text or Download it as a .txt file.",
   ],
@@ -327,7 +327,7 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
     change with the count (one image saves bare, several save as a ZIP).
   */
   "extract-images-from-pdf": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Extraction starts as soon as the file lands — the canvas shows how many images the document holds, how many came out, and the reason for each one that did not.",
     "Set MINIMUM SIZE to hide icons and rules, then Download — a single image saves on its own and several save as one ZIP.",
   ],
@@ -338,33 +338,33 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
   // one password field on unlock-pdf; and nothing at all on repair-pdf, where
   // the rewrite IS the repair and there is genuinely nothing to configure.
   "protect-pdf": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Type the password and confirm it, then choose AES-256 or AES-128 — 128 only if a reader too old for AES-256 has to open the file.",
     "Optionally set a separate owner password or tick the restrictions box, then click Protect PDF and download the encrypted copy.",
   ],
   "unlock-pdf": [
-    "Upload the protected PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop the protected PDF onto the page, or click to choose it.",
     "Type the password you already use to open it — this removes a password you know, it does not find one you have forgotten.",
     "Click Remove password and download the copy with the encryption taken off.",
   ],
   "pdf-permissions": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Choose what readers may do with printing, editing and copying — these flags are advisory, so a reader is free to ignore them.",
     "Click Apply restrictions and download the restricted PDF.",
   ],
   "repair-pdf": [
-    "Upload the damaged PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop the damaged PDF onto the page, or click to choose it.",
     "Click Repair PDF — there is nothing to configure, because qpdf re-parses the file and writes a fresh one with a rebuilt cross-reference table.",
     "Download the repaired file, and read the warnings it reports: a file that had to be reconstructed is not the same as one that was fine all along.",
   ],
   "watermark-pdf": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Type the watermark text, or set MARK to Image and choose a PNG or JPEG — then drag the ring on the page, or type exact X and Y percentages.",
     "Pick which pages to stamp. Click Add watermark, then download the watermarked PDF.",
   ],
   "sign-pdf": [
-    "Upload the PDF you want to sign by dragging it into the drop zone or clicking to browse.",
-    "Draw your signature on the pad below the page. Click Upload a signature image instead to place a PNG or JPEG you already have.",
+    "Drop the PDF you want to sign onto the page, or click to choose it.",
+    "Draw your signature on the pad below the page. Click Choose a signature image instead to place a PNG or JPEG you already have.",
     "Drag the signature onto the page, or type its X, Y and Width percentages. Click Sign PDF to download the signed copy.",
   ],
   "add-image-to-pdf": [
@@ -373,7 +373,7 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
     "Press Place image, then download the new PDF.",
   ],
   "redact-pdf": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Drag on the page to cover what must go, or click Add box and place it with the arrow keys. Click Next page to cover other pages.",
     "Click Redact PDF, look through every page of the finished file, then click Download.",
   ],
@@ -383,17 +383,17 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
     "Click Annotate page, then Download to save the marked copy.",
   ],
   "fill-pdf-form": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse — the field list appears as soon as the form has been read.",
+    "Drop your PDF onto the page, or click to choose it — the field list appears as soon as the form has been read.",
     "Edit the fields on the canvas: a box for text, a tick for a check box, buttons for a radio group, a menu for a dropdown. Read-only fields are shown but locked.",
     "Click Fill form to write your answers in, or tick Also flatten the form first to bake them into the pages, then download the filled PDF.",
   ],
   "flatten-pdf": [
-    "Upload your PDF by dragging it into the drop zone or clicking to browse.",
+    "Drop your PDF onto the page, or click to choose it.",
     "Read the field list — every field is shown with its name, its type, the value it holds now, and the page it sits on.",
     "Click Flatten form, then Download the flattened PDF — the fields are gone and their values are part of the page.",
   ],
   "remove-metadata": [
-    "Upload a PDF or a photo by dragging it into the drop zone or clicking to browse.",
+    "Drop a PDF or a photo onto the page, or click to choose it.",
     "Read the list of what the file is carrying: /Info entries and XMP packets for a PDF, or EXIF, IPTC and GPS tags for a photo. A photo that comes out as JPEG or WebP also gets a quality control for the re-encode.",
     "Click Remove metadata and download — the cleaned copy saves itself, and the page re-reads it to report what is left.",
   ],
@@ -403,24 +403,24 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
     "Click Apply edits, then Download to save the edited PDF.",
   ],
   "markdown-to-pdf": [
-    "Paste your Markdown into the editor or upload a .md / .markdown / .txt file.",
+    "Paste your Markdown into the editor or open a .md / .markdown / .txt file.",
     "Tweak the theme (Light / Dark) and font (Serif / Sans) — the live preview updates as you type.",
     "Click Export to PDF and choose 'Save as PDF' as the destination in your browser's print dialog.",
   ],
 
   // ── Audio ────────────────────────────────────────────────────────
   "mp3-to-wav": [
-    "Upload your MP3 by dragging it into the drop zone or clicking to browse.",
+    "Drop your MP3 onto the page, or click to choose it.",
     "Click Convert to decode and re-encode as WAV — everything runs locally.",
     "Click Download to save your WAV file.",
   ],
   "wav-to-mp3": [
-    "Upload your WAV by dragging it into the drop zone or clicking to browse.",
+    "Drop your WAV onto the page, or click to choose it.",
     "Click Convert to encode as MP3 — everything runs locally in your browser.",
     "Click Download to save your MP3 file.",
   ],
   "m4a-to-mp3": [
-    "Upload your M4A by dragging it into the drop zone or clicking to browse.",
+    "Drop your M4A onto the page, or click to choose it.",
     "Click Convert to re-encode as MP3 — everything runs locally in your browser.",
     "Click Download to save your MP3 file.",
   ],
@@ -432,22 +432,22 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
   // Neither middle step promises a stream copy, because on these pages only
   // the extractor's "Keep original" arm is one.
   "audio-convert": [
-    "Upload your audio file by dragging it into the drop zone or clicking to browse.",
+    "Drop your audio file onto the page, or click to choose it.",
     "Pick the output FORMAT — MP3, WAV or FLAC — then click Convert. The file is decoded and encoded again in your browser.",
     "Click Download to save your converted audio file.",
   ],
   "extract-audio": [
-    "Upload your video by dragging it into the drop zone or clicking to browse.",
+    "Drop your video onto the page, or click to choose it.",
     "Choose AUDIO OUT: Keep original lifts the track out without re-encoding it, while MP3 and WAV decode and encode it again. Then click Extract Audio.",
     "Click Download to save the extracted audio track.",
   ],
   "audio-trimmer": [
-    "Upload your audio file by dragging it into the drop zone or clicking to browse.",
+    "Drop your audio file onto the page, or click to choose it.",
     "Drag the start and end handles to set the trim range.",
     "Click Download to save the trimmed clip.",
   ],
   "merge-audio": [
-    "Upload two or more audio files by dragging them into the drop zone or clicking to browse.",
+    "Drop two or more audio files onto the page, or click to choose them.",
     "Drag the tracks to set the order they should play in.",
     "Click Download to save the merged audio file.",
   ],
@@ -463,22 +463,22 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
     Pause / Stop and save, which come from MediaRecorderShell.
   */
   "normalize-audio": [
-    "Upload your audio file by dragging it into the drop zone or clicking to browse.",
+    "Drop your audio file onto the page, or click to choose it.",
     "Pick a TARGET — Streaming, Podcast or Broadcast — choose the output FORMAT, then click Normalise. The file is measured first and the page reports what it found.",
     "Click Download to save the normalised audio.",
   ],
   "change-audio-volume": [
-    "Upload your audio file by dragging it into the drop zone or clicking to browse.",
+    "Drop your audio file onto the page, or click to choose it.",
     "Move the Volume slider to the gain you want in decibels — Apply stays off at 0 dB, because that is no change — then click Apply.",
     "Check the measured Peak out and Clipping rows, then click Download to save the file.",
   ],
   "reverse-audio": [
-    "Upload your audio file by dragging it into the drop zone or clicking to browse.",
+    "Drop your audio file onto the page, or click to choose it.",
     "Choose the output FORMAT — MP3, WAV or FLAC — then click Reverse.",
     "Click Download to save the reversed audio.",
   ],
   "remove-silence": [
-    "Upload your audio file by dragging it into the drop zone or clicking to browse.",
+    "Drop your audio file onto the page, or click to choose it.",
     "Choose Ends only or Every gap under WHAT TO CUT, set how quiet counts with the Silence below slider, then click Remove silence.",
     "Check how many seconds went, then click Download to save the trimmed audio.",
   ],
@@ -490,32 +490,32 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
 
   // ── Video ────────────────────────────────────────────────────────
   "video-to-gif": [
-    "Upload your video by dragging it into the drop zone or clicking to browse.",
+    "Drop your video onto the page, or click to choose it.",
     "Choose the start time, duration, frame rate, and resolution for the GIF.",
     "Click Download to save your animated GIF.",
   ],
   "gif-to-mp4": [
-    "Upload your animated GIF by dragging it into the drop zone or clicking to browse.",
+    "Drop your animated GIF onto the page, or click to choose it.",
     "Choose how many Loops to write and a Background colour for transparent areas, then click Convert to MP4.",
     "Play the result, compare the two sizes, then click Download to save the MP4.",
   ],
   "video-trimmer": [
-    "Upload your video by dragging it into the drop zone or clicking to browse.",
+    "Drop your video onto the page, or click to choose it.",
     "Set the clip start and end times, then click Trim.",
     "Click Download to save the trimmed video.",
   ],
   "mp4-to-mp3": [
-    "Upload your video by dragging it into the drop zone or clicking to browse.",
+    "Drop your video onto the page, or click to choose it.",
     "The audio track is extracted and encoded as MP3 in your browser.",
     "Click Download to save the resulting MP3.",
   ],
   "webm-to-mp4": [
-    "Upload your WebM video by dragging it into the drop zone or clicking to browse.",
+    "Drop your WebM video onto the page, or click to choose it.",
     "Click Convert to MP4 — the video is re-encoded to H.264 so it plays anywhere.",
     "Click Download to save your MP4.",
   ],
   "compress-video": [
-    "Upload your video by dragging it into the drop zone or clicking to browse.",
+    "Drop your video onto the page, or click to choose it.",
     "Pick a preset — WhatsApp, Email, or Web — then click Compress.",
     "Click Download to save your compressed video.",
   ],
@@ -528,7 +528,7 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
     exists, so the step says the tool reports it rather than that it hits it.
   */
   "compress-video-to-size": [
-    "Upload your video by dragging it into the drop zone or clicking to browse.",
+    "Drop your video onto the page, or click to choose it.",
     "Click Email, WhatsApp or Discord to fill in TARGET SIZE, or type your own number of MB — the field stays editable either way.",
     "Click Compress, then Download — the canvas shows the size actually produced beside the target, and says so when the target was not reached.",
   ],
@@ -547,17 +547,17 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
   // user pictures rather than by the 270 clockwise degrees it passes to the
   // engine, so a step offering "270°" would name a control that is not there.
   "video-remux": [
-    "Upload your video by dragging it into the drop zone or clicking to browse.",
+    "Drop your video onto the page, or click to choose it.",
     "Check the detected codec, then click Convert — a compatible stream is copied across without re-encoding.",
     "Click Download to save the converted file.",
   ],
   "mute-video": [
-    "Upload your video by dragging it into the drop zone or clicking to browse.",
+    "Drop your video onto the page, or click to choose it.",
     "Click Remove audio — the audio track is dropped and the video stream is copied untouched.",
     "Click Download to save the silent video.",
   ],
   "rotate-video": [
-    "Upload your video by dragging it into the drop zone or clicking to browse.",
+    "Drop your video onto the page, or click to choose it.",
     "Choose 90° right, 180° or 90° left, then click Rotate to rewrite the container's rotation flag.",
     "Click Download to save the rotated video.",
   ],
@@ -574,17 +574,17 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
     / Stop and save.
   */
   "video-to-images": [
-    "Upload your video by dragging it into the drop zone or clicking to browse.",
+    "Drop your video onto the page, or click to choose it.",
     "Choose SAMPLING — Every N sec or Fixed count — pick the image FORMAT, then click Extract frames. The rail says how many frames the settings ask for before you click.",
     "Click Download to save every frame in one ZIP.",
   ],
   "video-thumbnail": [
-    "Upload your video by dragging it into the drop zone or clicking to browse.",
+    "Drop your video onto the page, or click to choose it.",
     "Scrub the player and click Use the player’s position, or drag the Time slider, then pick a WIDTH and FORMAT and click Capture frame.",
     "Click Download to save the still — the filename carries the moment the frame really came from.",
   ],
   "split-video": [
-    "Upload your video by dragging it into the drop zone or clicking to browse.",
+    "Drop your video onto the page, or click to choose it.",
     "Choose HOW TO CUT — Equal parts, Every N sec or At times — set the number or the times, then click Cut into N parts.",
     "Compare the ASKED and ACTUAL lengths in the table, then click Download to save every part in one ZIP.",
   ],
@@ -880,6 +880,86 @@ const HOW_TO_STEPS_BY_TOOL_TYPE: Record<ToolType, string[]> = {
     "Drop a Word .docx onto the drop zone, or click it to browse.",
     "Set IMAGES to Link, Embed or Drop, and TABLES to Pipe table or Keep HTML.",
     "Click Download — the .md on its own, or a ZIP holding the .md and its images.",
+  ],
+  "crop-video": [
+    "Drop your video onto the page, or click to choose it.",
+    "Pick a SHAPE or drag the corners of the frame, and move the Picture shown slider to check other moments.",
+    "Click Crop video, then click Download to save the MP4.",
+  ],
+  "resize-video": [
+    "Drop your video onto the page, or click to choose it.",
+    "Pick a SIZE such as 720p, or type the Width or Height under EXACT SIZE.",
+    "Click Resize video, then click Download to save the MP4.",
+  ],
+  "video-speed-changer": [
+    "Drop your video onto the page, or click to choose it.",
+    "Pick a SPEED or set it with the Exact speed slider, and choose what happens to the SOUND.",
+    "Click Change speed, then click Download to save the MP4.",
+  ],
+  "add-subtitles-to-video": [
+    "Drop your video onto the page, or click to choose it.",
+    "Add the subtitle file, then set the PLACE, Letter size and LOOK while you watch the preview.",
+    "Click Add subtitles, then click Download to save the MP4.",
+  ],
+  "audio-speed-changer": [
+    "Drop your audio file onto the page, or click to choose it.",
+    "Set the Speed slider, and under PITCH shift it by hand or let it follow the speed.",
+    "Click Change speed, then click Download to save the new file.",
+  ],
+  "fade-audio": [
+    "Drop your audio file onto the page, or click to choose it.",
+    "Set the Fade in and Fade out sliders and watch the waveform change.",
+    "Click Add fades, then click Download to save the new file.",
+  ],
+  "mp3-tag-editor": [
+    "Drop your MP3 onto the page, or click to choose it.",
+    "Edit the fields, and click Add picture or Change picture to set the cover.",
+    "Click Save tags, then click Download to save the MP3.",
+  ],
+  "combine-images": [
+    "Drop two or more pictures onto the page, or click to choose them.",
+    "Pick a LAYOUT, put the pictures in order, and set the Gap.",
+    "Click Combine images, then click Download to save the picture.",
+  ],
+  "pdf-pages-per-sheet": [
+    "Drop your PDF onto the page, or click to choose it.",
+    "Pick the PAGES PER SHEET, the PAPER and the ORDER, and check the first sheet.",
+    "Click Create sheets, then click Download to save the new PDF.",
+  ],
+  "grayscale-pdf": [
+    "Drop your PDF onto the page, or click to choose it.",
+    "Pick a METHOD: keep the text, or turn the pages into pictures.",
+    "Click Make grayscale, then click Download to save the new PDF.",
+  ],
+  "compare-pdf": [
+    "Drop the first PDF onto the page, then drop the one to compare it with.",
+    "Click Compare and wait while every page is checked.",
+    "Choose a page from the list to see both versions, or click Save the list to keep it.",
+  ],
+  "encrypt-file": [
+    "Drop any file onto the page, or a .locked file to open it again.",
+    "Type a password, and type it again if you are locking the file.",
+    "Click Encrypt file or Decrypt file, then click Download to save the result.",
+  ],
+  "csv-to-excel": [
+    "Paste your CSV, or open a file.",
+    "Check the sheet beside it, and change the SEPARATOR or VALUES if something looks wrong.",
+    "Click Create Excel file, then click Download to save the workbook.",
+  ],
+  "json-to-excel": [
+    "Paste a JSON list, or open a file.",
+    "Check the sheet beside it, and choose under VALUES whether dates and numbers are read.",
+    "Click Create Excel file, then click Download to save the workbook.",
+  ],
+  "json-compare": [
+    "Paste the first JSON under Before and the second under After, or open two files.",
+    "Choose under LISTS whether the order of items matters.",
+    "Read the differences, and click Download to keep them as text.",
+  ],
+  "xml-to-json": [
+    "Paste your XML, or open a file.",
+    "Choose under VALUES whether numbers are read, and under ATTRIBUTES whether they are kept.",
+    "Click Save JSON, or copy the result from the output pane.",
   ],
 };
 

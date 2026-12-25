@@ -11,7 +11,7 @@ import {
   type ProcessedResult,
 } from "@/hooks/useFileProcessor";
 import { audioMeta } from "@/lib/utils/canvas-meta";
-import { formatFileSize } from "@/lib/utils/file-helpers";
+import { formatClock, formatFileSize } from "@/lib/utils/file-helpers";
 import {
   ToolActions,
   ToolAdvanced,
@@ -32,7 +32,7 @@ import {
 import { computeWaveform } from "@/lib/tools/media-preview";
 import { CANVAS_COLUMN, STAGE_GROW } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 /*
   Types and the bitrate default come from the LEAF (`audio-format.ts`), not
   from the engine — the same rule `AudioConverterUI` follows and for the same
@@ -104,7 +104,7 @@ const FORMAT_NOTE: Record<AudioOutputFormat, string> = {
   flac: "FLAC compresses the normalised samples without discarding any of them, at roughly half the size of WAV.",
 };
 
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("normalize-audio")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["normalize-audio"].practicalLimitNote;
 
 export function NormalizeAudioUI() {
   const [file, setFile] = useState<File | null>(null);
@@ -216,7 +216,7 @@ export function NormalizeAudioUI() {
         accept=".mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.wma"
         practicalLimitNote={PRACTICAL_LIMIT_NOTE}
         onFiles={handleFiles}
-        label="Upload an audio file to normalise"
+        label="Drop an audio file to normalise"
       />
     );
   }
@@ -252,16 +252,16 @@ export function NormalizeAudioUI() {
               Firefox and WMA anywhere draw nothing — while the normalise
               itself, which runs entirely inside FFmpeg, still works.
             */
-            <div className="flex h-full min-h-[170px] items-center justify-center px-3.5 text-center font-mono text-[10.5px] leading-none text-text-muted">
-              PREVIEW UNAVAILABLE — NORMALISING STILL RUNS
+            <div className="flex h-full min-h-[170px] items-center justify-center px-3.5 text-center font-mono text-[12px] leading-none text-text-muted">
+              Preview unavailable — normalising still runs
             </div>
           ) : (
             <WaveformSkeleton />
           )}
-          <span className="absolute bottom-2.5 left-3.5 font-mono text-[9.5px] leading-none text-text-muted">
+          <span className="absolute bottom-2 left-2 rounded-sm bg-[rgba(12,14,23,.72)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300">
             0:00
           </span>
-          <span className="absolute right-3.5 bottom-2.5 font-mono text-[9.5px] leading-none text-text-muted">
+          <span className="absolute right-2 bottom-2 rounded-sm bg-[rgba(12,14,23,.72)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300">
             {duration ? formatClock(duration) : "—"}
           </span>
         </CanvasStage>
@@ -319,7 +319,7 @@ export function NormalizeAudioUI() {
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "NORMALISE ANOTHER" : "START OVER"}
+                label="Start over"
               />
             )}
           </>
@@ -335,7 +335,7 @@ export function NormalizeAudioUI() {
               disabled={status === "processing"}
               options={TARGET_OPTIONS}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {selected.note}
             </span>
           </ToolControl>
@@ -361,42 +361,27 @@ export function NormalizeAudioUI() {
                 disabled={status === "processing"}
                 options={BITRATE_OPTIONS.map((b) => ({ value: b, label: String(b) }))}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 kbps. 192 is transparent for most material; 320 is the MP3 ceiling.
               </span>
             </ToolControl>
           )}
         </ToolControlGroup>
 
-        {/*
-          WHAT THE RUN ACTUALLY DID — every line here is read off
-          `NormalizeAudioResult`, which derives `twoPass` from the argv that
-          executed and `normalizationType` from what loudnorm printed in pass 2.
-          Nothing on this page asserts either on its own.
-
-          THE GAIN ROW IS NOT THE PASS ROW, and conflating them is what this
-          section used to get wrong. Two passes running proves the file was
-          measured; it does not prove the measurement was applied as ONE gain.
-          `linear=true` is a request loudnorm refuses whenever the linear offset
-          would breach the target's true-peak ceiling — measured, that is most
-          unmastered speech and music — and it refuses silently, with no log
-          line at any level. `print_format=json` on pass 2 is the only way to
-          see it, so pass 2 carries it and the answer is printed here. When
-          loudnorm reported nothing readable the row says so instead of
-          assuming the better of the two.
-        */}
+        {/* Every line here is read off the result; the page asserts nothing on its own. */}
         <ToolAsideSection label="ANALYSIS">
           <ToolOutput
             rows={[
-              ["Mode", detail ? (detail.twoPass ? "Two passes" : "One pass") : "—"],
               [
                 "Gain applied",
                 detail
                   ? detail.normalizationType === "linear"
-                    ? "One linear gain"
-                    : detail.normalizationType === "dynamic"
-                      ? "Dynamic — ridden across the file"
-                      : "Not reported"
+                    ? "One gain, whole file"
+                    : detail.normalizationType === "limited"
+                      ? "One gain, peaks held"
+                      : detail.normalizationType === "dynamic"
+                        ? "Varies across the file"
+                        : "Adjusted as it was read"
                   : "—",
               ],
               ["Measured", measured ? `${measured.input_i.toFixed(1)} LUFS` : "—"],
@@ -408,27 +393,22 @@ export function NormalizeAudioUI() {
               ],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
-            {detail && detail.twoPass && measured
-              ? detail.normalizationType === "linear"
-                ? `Analysed in two passes: this file measured ${measured.input_i.toFixed(1)} LUFS, and one measured gain was applied to bring it to ${detail.target.I} LUFS. Loudnorm reported that correction as linear, so the dynamics inside the file were left alone.`
-                : detail.normalizationType === "dynamic"
-                  ? `Analysed in two passes: this file measured ${measured.input_i.toFixed(1)} LUFS, and loudnorm then reported that it rode the gain across the file rather than applying one. A single gain large enough to reach ${detail.target.I} LUFS would have pushed the true peak past the ${detail.target.TP} dBTP ceiling, so the dynamics were changed and the result lands near the target rather than exactly on it.`
-                  : `Analysed in two passes: this file measured ${measured.input_i.toFixed(1)} LUFS and was corrected against that measurement toward ${detail.target.I} LUFS. Loudnorm did not report which of its two gain modes it used on this run, so this page will not name one.`
-              : detail
-                ? "Normalised in a single pass — see the note beside the waveform for why."
-                : "FFmpeg's loudnorm filter measures the whole file first, then re-encodes it against that measurement. It applies one linear gain where the file allows it and rides the gain where a single one would break the true-peak ceiling; it does not announce which, so this page asks it directly and prints the answer. If the measurement comes back unusable — a digitally silent file is the case that does it — the run falls back to loudnorm's one-pass mode and says so here rather than claiming a precision it did not have."}
-          </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
-            The measuring pass costs about 22 milliseconds per second of audio, so a five-minute
-            file spends roughly seven seconds being measured before anything is written.
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
+            {!detail
+              ? "The whole file is measured first. If one gain reaches the target without clipping, that is all that changes. If a few peaks are in the way, they are held down. If that is not enough, the level is adjusted across the file, and this panel says so."
+              : detail.normalizationType === "linear"
+                ? `This file measured ${measured?.input_i.toFixed(1)} LUFS. One gain brought it to ${detail.target.I} LUFS, so quiet and loud passages keep their distance.`
+                : detail.normalizationType === "limited"
+                  ? `This file measured ${measured?.input_i.toFixed(1)} LUFS. One gain was applied for ${detail.target.I} LUFS, and the peaks that would have passed ${detail.target.TP} dBTP were held down. The result can land slightly under the target.`
+                  : detail.normalizationType === "dynamic"
+                    ? `This file measured ${measured?.input_i.toFixed(1)} LUFS. One gain to ${detail.target.I} LUFS would have pushed the peaks past ${detail.target.TP} dBTP, so the level was adjusted across the file.`
+                    : "This file could not be measured, so it was adjusted as it was read."}
           </span>
         </ToolAsideSection>
 
         {/*
           Engine facts, each true of `audio-effects.ts` as written.
-          "SOURCE RATE PINNED" is the 192 kHz trap: loudnorm negotiates a
-          192 kHz output link, and `-ar` puts it back.
+          "SOURCE RATE PINNED": loudnorm works at 192 kHz and `-ar` puts it back.
 
           The MP3 row does NOT say "SOURCE": that arm can only write one of the
           nine rates MPEG layer III defines, and `mp3SafeSampleRate` rounds a
@@ -443,12 +423,12 @@ export function NormalizeAudioUI() {
         */}
         <ToolAdvanced
           rows={[
-            ["Filter", "FFMPEG LOUDNORM"],
+            ["Filter", "EBU R128 · FFmpeg"],
             [
               "Sample rate",
-              format === "mp3" ? "MP3 RATES ONLY, 48 kHz CEILING" : "SOURCE RATE PINNED",
+              format === "mp3" ? "MP3 RATES ONLY, 48 kHz CEILING" : "Source rate pinned",
             ],
-            ["Tags & cover art", "NOT CARRIED OVER"],
+            ["Tags & cover art", "Not carried over"],
           ]}
         />
 
@@ -460,21 +440,14 @@ export function NormalizeAudioUI() {
               ["Out", result ? formatFileSize(result.newSize) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {FORMAT_NOTE[format]}
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Measured and re-encoded in this tab — the audio never leaves your device.
           </span>
         </ToolAsideSection>
       </ToolAside>
     </>
   );
-}
-
-/** `m:ss`, matching the waveform end-caps everywhere else in this cluster. */
-function formatClock(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins}:${String(secs).padStart(2, "0")}`;
 }

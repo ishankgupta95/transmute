@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils/cn";
+import { plainError } from "@/lib/utils/plain-error";
 
 interface ErrorMessageProps {
   message: string | null | undefined;
@@ -15,7 +16,7 @@ export function ErrorMessage({ message, className }: ErrorMessageProps) {
         className,
       )}
     >
-      {message}
+      {plainError(message)}
     </div>
   );
 }

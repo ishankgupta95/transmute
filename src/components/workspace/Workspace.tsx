@@ -4,22 +4,20 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 import { getToolBySlug } from "@/data/tools";
 import {
   getWorkspaceTool,
-  pipelineByArchetype,
   workspaceTools,
   type WorkspaceFilter,
 } from "@/data/workspace";
 import { ToolClient } from "@/components/tools/ToolClient";
 import { TopBar } from "@/components/workspace/TopBar";
 import { ToolRail } from "@/components/workspace/ToolRail";
-import { PipelineBar } from "@/components/workspace/PipelineBar";
-import { StatusBar } from "@/components/workspace/StatusBar";
+import Link from "next/link";
 import { SCROLL_CLASS, TOOL_SURFACE } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
 
 /**
  * The workspace shell — Phase 4: every canvas is the REAL tool.
  *
- * The rail, filters, pipeline strip and status bar stay; the seeded
+ * The rail and filters stay; the seeded
  * Canvas/Sidebar simulator (fake progress timer, estimated sizes, sample
  * rows) is gone. Whatever you pick mounts the same `*UI.tsx` component the
  * tool's own page renders, through the same `ToolClient` switch — one
@@ -76,11 +74,10 @@ export function Workspace() {
 
   return (
     /*
-      Height model (doc: `<div style="display:flex;height:770px">` between a
-      52px top bar and a 30px status bar). From `lg` the shell takes the
+      Height model (doc: `<div style="display:flex;height:770px">` under a
+      52px top bar). From `lg` the shell takes the
       viewport column its parent bounds and refuses to grow past it, so the
-      rail's `overflow-y-auto` finally engages and the status bar stays on
-      screen. Below `lg` the columns stack and the minimum is all that
+      rail's `overflow-y-auto` finally engages. Below `lg` the columns stack and the minimum is all that
       applies — a phone is meant to scroll.
     */
     <div className="flex min-h-[calc(100vh-58px)] w-full flex-col border-b border-nocturne-divider bg-nocturne-bg lg:min-h-0 lg:flex-1 lg:overflow-hidden">
@@ -102,11 +99,17 @@ export function Workspace() {
           aria-label="Tool canvas"
           className="relative flex min-w-0 flex-1 flex-col"
         >
-          <PipelineBar
-            steps={pipelineByArchetype[ws.kind] ?? []}
-            engine={ws.engine}
-            accept={ws.accept}
-          />
+          <header className="flex flex-none flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-nocturne-divider px-4 py-3 md:px-6">
+            <h2 className="m-0 font-nocturne text-lg leading-[1.3] font-medium text-nocturne-text">
+              {ws.name}
+            </h2>
+            <Link
+              href={`/${ws.slug}`}
+              className="font-nocturne text-[13px] text-nocturne-accent-300 underline-offset-4 hover:underline"
+            >
+              How it works
+            </Link>
+          </header>
 
           {/* The canvas — the real, working tool (same backdrop treatment as
               the tool pages). Inset is the doc's `padding:20px 24px`, which
@@ -154,12 +157,6 @@ export function Workspace() {
           </div>
         </section>
       </div>
-
-      <StatusBar
-        engine={ws.engine}
-        index={workspaceTools.indexOf(ws) + 1}
-        total={workspaceTools.length}
-      />
     </div>
   );
 }

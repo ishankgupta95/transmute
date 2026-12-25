@@ -23,12 +23,12 @@ import {
 import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { useFileProcessor, type FileProcessorContext } from "@/hooks/useFileProcessor";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { videoMeta, type Dimensions } from "@/lib/utils/canvas-meta";
 import { CANVAS_COLUMN, STAGE_GROW, STAGE_MEDIA } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { resolveDuration } from "@/lib/tools/video-utils";
+import { readClip } from "@/lib/tools/clip-info";
 import {
   DEFAULT_MAX_FRAMES,
   extractVideoFrames,
@@ -36,8 +36,6 @@ import {
   formatFrameTimestamp,
   framesZipName,
   planFrameTimes,
-  UNPLAYABLE_SOURCE_MESSAGE,
-  UNREADABLE_DURATION_MESSAGE,
   type ExtractedFrame,
   type ExtractFramesResult,
   type FrameImageFormat,
@@ -47,7 +45,7 @@ import {
 /*
   video-to-images: every frame this page hands back is a real decoded picture
   from the clip, drawn onto a canvas and encoded by the browser itself. No
-  FFmpeg is downloaded — the decode is the one the <video> element does anyway.
+  FFmpeg is downloaded: the browser's own codecs do the decoding, in a worker.
 
   THE ONE THING THIS PAGE MUST NEVER DO is come back with fewer frames than the
   settings asked for without saying so. There are three ways that can happen and
@@ -57,7 +55,7 @@ import {
        AFTER it (from `ExtractFramesResult.capped`), with the numbers.
     2. An interval finer than the video's own frame rate, so several planned
        moments land inside one picture — the engine reports it as a warning.
-    3. A clip that stops presenting frames early — likewise a warning.
+    3. A clip whose sound outlasts its pictures — likewise a warning.
 
   Both sentences about the cap are computed from `planFrameTimes` /
   `frameCapNotice` in the engine, never written out by hand here, so the page
@@ -69,19 +67,19 @@ import {
   costs the page nothing it was not going to load.
 */
 
-const ACCEPT = getToolBySlug("video-to-images")?.acceptFormats ?? ".mp4,.webm,.mov,.avi,.mkv";
+const ACCEPT = toolLimits["video-to-images"].acceptFormats;
 /**
  * Looked up here rather than passed in, matching `CompressVideoUI`: the sentence
  * belongs to the registry so the drop zone and the page header cannot disagree.
  *
  * The slug is spelled out as a LITERAL, not read from a constant, on purpose.
  * `size-claims.test.ts` scans this file's raw source for
- * `getToolBySlug("…")?.practicalLimitNote` and checks the registry really
+ * `toolLimits["…"].practicalLimitNote` and checks the registry really
  * carries a note for that slug — the gate that stops this line silently
- * rendering "NO SIZE CAP" if the registry entry ever loses its note. Hiding the
+ * rendering "No size limit" if the registry entry ever loses its note. Hiding the
  * slug behind a constant would slip past the scan.
  */
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("video-to-images")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["video-to-images"].practicalLimitNote;
 
 /** How many frames are painted into the deck. The ZIP always carries all of them. */
 const PREVIEW_LIMIT = 24;
@@ -134,6 +132,8 @@ function plannedCapNotice(plan: FramePlan): string {
 
 export function VideoToImagesUI() {
   const [file, setFile] = useState<File | null>(null);
+  /** The file on screen, so a slow answer about an earlier one is dropped. */
+  const currentFileRef = useRef<File | null>(null);
   // The hook revokes on unmount and on swap, so navigating away cannot pin the
   // source blob for the tab.
   const videoUrl = useObjectUrl(file);
@@ -153,7 +153,6 @@ export function VideoToImagesUI() {
   const [frameCount, setFrameCount] = useState(12);
   const [format, setFormat] = useState<FrameImageFormat>("png");
   const [quality, setQuality] = useState(0.85);
-  const videoRef = useRef<HTMLVideoElement>(null);
 
   const processFn = useCallback(
     async (f: File, _options: void, ctx: FileProcessorContext) =>
@@ -202,6 +201,7 @@ export function VideoToImagesUI() {
       if (!f) return;
       reset();
       setFile(f);
+      currentFileRef.current = f;
       setDuration(0);
       setVideoDims(null);
       setLoadError(null);
@@ -209,38 +209,18 @@ export function VideoToImagesUI() {
     [reset],
   );
 
-  /*
-    Duration comes off the <video> already on screen. A screen recording made
-    by this site's own /screen-recorder declares no duration at all, so the
-    shared `resolveDuration` probe (not `v.duration`) is what makes those files
-    plannable.
-  */
-  const handleVideoLoadedMetadata = useCallback(async () => {
-    const v = videoRef.current;
-    if (!v) return;
-    if (v.videoWidth > 0 && v.videoHeight > 0) {
-      setVideoDims({ w: v.videoWidth, h: v.videoHeight });
+  const readSource = useCallback(async (player: HTMLVideoElement | null) => {
+    const f = currentFileRef.current;
+    if (!f) return;
+    try {
+      const { seconds, dims } = await readClip(f, player);
+      if (currentFileRef.current !== f) return;
+      setLoadError(null);
+      setVideoDims(dims);
+      setDuration(seconds);
+    } catch (err) {
+      if (currentFileRef.current === f) setLoadError(err instanceof Error ? err.message : "Couldn't read this video.");
     }
-    const seconds = await resolveDuration(v);
-    if (!Number.isFinite(seconds) || seconds <= 0) {
-      // The metadata arrived but the length did not, so the plan cannot be
-      // built. This is the case UNREADABLE_DURATION_MESSAGE was written for,
-      // and until now it could only be thrown where nobody could see it.
-      setLoadError(UNREADABLE_DURATION_MESSAGE);
-      return;
-    }
-    setLoadError(null);
-    setDuration(seconds);
-  }, []);
-
-  /*
-    The element refused the file outright — no `loadedmetadata`, so
-    `handleVideoLoadedMetadata` never runs and nothing else would ever speak.
-  */
-  const handleVideoError = useCallback(() => {
-    setDuration(0);
-    setVideoDims(null);
-    setLoadError(UNPLAYABLE_SOURCE_MESSAGE);
   }, []);
 
   /*
@@ -269,6 +249,7 @@ export function VideoToImagesUI() {
   const handleReset = useCallback(() => {
     reset();
     setFile(null);
+    currentFileRef.current = null;
     setDuration(0);
     setVideoDims(null);
     setLoadError(null);
@@ -315,11 +296,10 @@ export function VideoToImagesUI() {
           videoUrl && (
             <CanvasStage className={cn(STAGE_GROW, "flex items-center justify-center bg-black")}>
               <video
-                ref={videoRef}
                 src={videoUrl}
                 controls
-                onLoadedMetadata={handleVideoLoadedMetadata}
-                onError={handleVideoError}
+                onLoadedMetadata={(e) => readSource(e.currentTarget)}
+                onError={() => readSource(null)}
                 className={cn(STAGE_MEDIA, "bg-black")}
               />
             </CanvasStage>
@@ -344,8 +324,8 @@ export function VideoToImagesUI() {
 
         {frames && frames.frames.length > PREVIEW_LIMIT && (
           <CanvasFootnote>
-            SHOWING THE FIRST {PREVIEW_LIMIT} OF {frames.frames.length}{" "}
-            FRAMES — THE ZIP CARRIES ALL OF THEM
+            Showing the first {PREVIEW_LIMIT} of {frames.frames.length}{" "}
+            frames — the ZIP carries all of them
           </CanvasFootnote>
         )}
 
@@ -398,7 +378,7 @@ export function VideoToImagesUI() {
             {!busy && (
               <ToolResetLink
                 onClick={handleReset}
-                label={frames ? "EXTRACT FROM ANOTHER" : "CHANGE FILE"}
+                label="Start over"
               />
             )}
           </>
@@ -424,7 +404,7 @@ export function VideoToImagesUI() {
                 onChange={touch(setIntervalSeconds)}
                 options={INTERVALS}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 The first frame is taken at the very start of the clip, then one
                 every {intervalSeconds} s until the end.
               </span>
@@ -438,7 +418,7 @@ export function VideoToImagesUI() {
                 onChange={touch(setFrameCount)}
                 options={COUNTS}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 Evenly spaced, each taken from the middle of its slice — so the
                 first one is a picture rather than the black leader most clips
                 open on.
@@ -454,7 +434,7 @@ export function VideoToImagesUI() {
               onChange={touch(setFormat)}
               options={FORMATS}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {FORMAT_NOTE[format]}
             </span>
           </ToolControl>
@@ -484,7 +464,7 @@ export function VideoToImagesUI() {
               ["Size", frames ? formatFileSize(frames.newSize) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Always a ZIP, even for a single frame, so the name above is what the
             download is called either way. Each file inside is named with its
             position in the run and the exact moment it came from — {" "}
@@ -494,7 +474,7 @@ export function VideoToImagesUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label={`THE ${DEFAULT_MAX_FRAMES}-FRAME CEILING`}>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {/*
               `{DEFAULT_MAX_FRAMES}{" "}frames` and not `{DEFAULT_MAX_FRAMES} frames`.
               MEASURED 2026-09-05 in the running app: the second form rendered
@@ -513,7 +493,7 @@ export function VideoToImagesUI() {
             ceiling is there to stop a long run exhausting the tab&rsquo;s
             memory.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Time is the other cost, and it does not track the number of frames.
             The clip is played through the decoder up to the last moment in the
             plan, near enough to normal speed, so a run takes about as long as
@@ -521,7 +501,7 @@ export function VideoToImagesUI() {
             lecture walk nearly the whole lecture, while 300 frames one second
             apart walk only the first five minutes.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             When the ceiling bites, the run stops there and says so on this page
             — with the number it asked for and the point in the clip it reached.
             It never quietly hands back a shorter set.
@@ -529,13 +509,13 @@ export function VideoToImagesUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="HOW THE FRAMES ARE TAKEN">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The clip is played through the browser&rsquo;s own video decoder and
             each presented frame is drawn onto a canvas — the same walk this
             site&rsquo;s GIF and compression tools use. Nothing is uploaded, and
             no conversion engine is downloaded for it.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             A video only has frames where it has frames. Asking for one every
             0.5 s from a clip shot at 1 fps cannot invent the ones in between,
             so the saved frame carries the time it really came from and the run
@@ -573,12 +553,12 @@ function FrameTile({ frame }: { frame: ExtractedFrame }) {
         )}
       </div>
       <figcaption className="flex flex-col gap-1">
-        <span className="truncate font-mono text-[9.5px] leading-none text-text-muted">
+        <span className="truncate font-mono text-[11px] leading-[1.4] text-text-muted">
           {frame.fileName}
         </span>
         {/* The time the picture REALLY came from, which is what the filename
             carries — not the moment the plan asked for. */}
-        <span className="font-mono text-[9.5px] leading-none text-accent-300">
+        <span className="font-mono text-[11px] leading-none text-accent-300">
           {formatTime(frame.timeSeconds)} · {formatFileSize(frame.blob.size)}
         </span>
       </figcaption>

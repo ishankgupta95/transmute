@@ -49,7 +49,7 @@ describe("JsonMinifyUI line counts", () => {
     await dropFile('{\n  "a": 1\n}\n');
     // Three lines of JSON, terminated by a break. A split on "\n" says four.
     expect(paneHeader("Source JSON")).toContain("3 LINES");
-    expect(paneHeader("Minified JSON")).toContain("1 LINES");
+    expect(paneHeader("Minified JSON")).toContain("1 LINE");
   });
 
   it("counts CRLF breaks, and the CRLF that terminates the file is not a line", async () => {
@@ -77,15 +77,15 @@ describe("JsonMinifyUI truncation notice", () => {
     const shown = screen.getByLabelText("Minified JSON").textContent ?? "";
     expect(shown.length).toBe(40_000);
 
-    const footnote = screen.getByText(/SHOWS THE FIRST/);
-    expect(footnote.textContent).toContain("MINIFIED SHOWS THE FIRST 40,000 OF");
+    const footnote = screen.getByText(/SHOWS THE FIRST/i);
+    expect(footnote.textContent).toContain("Minified shows the first 40,000 of");
     expect(footnote.textContent).toContain(full.length.toLocaleString());
-    expect(footnote.textContent).toContain("COPY AND DOWNLOAD CARRY ALL OF IT");
+    expect(footnote.textContent).toContain("copy and download carry all of it");
   });
 
   it("says nothing when the whole result fits", async () => {
     await dropFile('{"a":1}');
-    expect(screen.queryByText(/SHOWS THE FIRST/)).toBeNull();
+    expect(screen.queryByText(/SHOWS THE FIRST/i)).toBeNull();
   });
 });
 

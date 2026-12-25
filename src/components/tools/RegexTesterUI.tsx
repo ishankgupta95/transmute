@@ -17,6 +17,7 @@ import {
 import {
   GenList,
   lineCount,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
@@ -25,16 +26,6 @@ import { evalRegexSync, type RegexMatch } from "@/lib/tools/regex-eval";
 import { evalRegexGuarded, regexRunsInline } from "@/lib/workers/regex-client";
 import { useCopied } from "@/hooks/useCopied";
 import { formatFileSize } from "@/lib/utils/file-helpers";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 /** What each flag letter does, for the rail's hint line. */
 const FLAGS: readonly { flag: string; hint: string }[] = [
@@ -241,7 +232,7 @@ export function RegexTesterUI() {
               </button>
             ))}
           </div>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {FLAGS.filter(({ flag }) => flagSet.has(flag))
               .map(({ flag, hint }) => `${flag} — ${hint}`)
               .join(" · ") || "No flags: first match only, case sensitive."}

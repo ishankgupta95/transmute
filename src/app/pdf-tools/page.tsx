@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   // does not get cut off mid-word: "extract pages, text and images" is three
   // tools, "restrict" is the permissions page.
   description:
-    "Free browser-based PDF tools. Merge, split, compress, crop, rotate, resize, extract pages, text and images, password-protect, unlock, restrict and repair — nothing is uploaded.",
+    "Free browser-based PDF tools. Merge, split, compress, crop, rotate, resize, extract pages, text and images, password-protect, unlock, repair and compare — nothing is uploaded.",
   keywords: [
     "pdf merge",
     "pdf split",
@@ -49,7 +49,7 @@ export default function PdfToolsPage() {
       breadcrumbName="PDF Tools"
       breadcrumbHref="/pdf-tools"
       title="PDF tools"
-      intro="Merge, split, compress, convert, rotate and reshape PDF files — pull out the pages, the text or the images the document already holds — and add, remove or restrict a password, or repair a damaged one. All entirely in your browser. No files are uploaded to any server."
+      intro="Merge, split, compress, convert, rotate and reshape PDF files — pull out the pages, the text or the images the document already holds — and add, remove or restrict a password, or repair a damaged one. Put several pages on a sheet, take the color out, or see what changed between two versions. All entirely in your browser. No files are uploaded to any server."
       sections={[
         { title: "Utilities", caption: "CHANGE THE FILE, KEEP THE FORMAT", tools: utilities },
         { title: "Format converters", caption: "ONE FORMAT IN, ANOTHER OUT", tools: converters },

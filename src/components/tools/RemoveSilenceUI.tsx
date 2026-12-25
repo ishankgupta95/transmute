@@ -11,7 +11,7 @@ import {
   type ProcessedResult,
 } from "@/hooks/useFileProcessor";
 import { audioMeta } from "@/lib/utils/canvas-meta";
-import { formatFileSize } from "@/lib/utils/file-helpers";
+import { formatClock, formatFileSize } from "@/lib/utils/file-helpers";
 import {
   ToolActions,
   ToolAdvanced,
@@ -33,7 +33,7 @@ import {
 import { computeWaveform } from "@/lib/tools/media-preview";
 import { CANVAS_COLUMN, STAGE_GROW } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 // Leaf types only; the engine stays behind the dynamic import in `processFn`.
 import { DEFAULT_MP3_BITRATE, type AudioOutputFormat } from "@/lib/tools/audio-format";
 import type { RemoveSilenceResult } from "@/lib/tools/audio-effects";
@@ -62,7 +62,7 @@ const MODE_NOTE: Record<SilenceMode, string> = {
   all: "Removes every quiet stretch longer than the minimum gap, wherever it falls. This shortens the file and changes its rhythm: pauses between sentences close up, which is what you want for a rough cut and not what you want for music.",
 };
 
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("remove-silence")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["remove-silence"].practicalLimitNote;
 
 export function RemoveSilenceUI() {
   const [file, setFile] = useState<File | null>(null);
@@ -166,7 +166,7 @@ export function RemoveSilenceUI() {
         accept=".mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.wma"
         practicalLimitNote={PRACTICAL_LIMIT_NOTE}
         onFiles={handleFiles}
-        label="Upload an audio file to trim silence from"
+        label="Drop an audio file to trim silence from"
       />
     );
   }
@@ -193,16 +193,16 @@ export function RemoveSilenceUI() {
           {peaks ? (
             <Waveform peaks={peaks} startPct={0} endPct={100} />
           ) : waveState === "failed" ? (
-            <div className="flex h-full min-h-[170px] items-center justify-center px-3.5 text-center font-mono text-[10.5px] leading-none text-text-muted">
-              PREVIEW UNAVAILABLE — TRIMMING STILL RUNS
+            <div className="flex h-full min-h-[170px] items-center justify-center px-3.5 text-center font-mono text-[12px] leading-none text-text-muted">
+              Preview unavailable — trimming still runs
             </div>
           ) : (
             <WaveformSkeleton />
           )}
-          <span className="absolute bottom-2.5 left-3.5 font-mono text-[9.5px] leading-none text-text-muted">
+          <span className="absolute bottom-2 left-2 rounded-sm bg-[rgba(12,14,23,.72)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300">
             0:00
           </span>
-          <span className="absolute right-3.5 bottom-2.5 font-mono text-[9.5px] leading-none text-text-muted">
+          <span className="absolute right-2 bottom-2 rounded-sm bg-[rgba(12,14,23,.72)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300">
             {duration ? formatClock(duration) : "—"}
           </span>
         </CanvasStage>
@@ -258,7 +258,7 @@ export function RemoveSilenceUI() {
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "TRIM ANOTHER" : "START OVER"}
+                label="Start over"
               />
             )}
           </>
@@ -277,7 +277,7 @@ export function RemoveSilenceUI() {
                 { value: "all" as const, label: "Every gap" },
               ]}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {MODE_NOTE[mode]}
             </span>
           </ToolControl>
@@ -329,7 +329,7 @@ export function RemoveSilenceUI() {
                 disabled={status === "processing"}
                 options={BITRATE_OPTIONS.map((b) => ({ value: b, label: String(b) }))}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">kbps</span>
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">kbps</span>
             </ToolControl>
           )}
         </ToolControlGroup>
@@ -343,8 +343,8 @@ export function RemoveSilenceUI() {
         <ToolAdvanced
           rows={[
             ["Filter", "FFMPEG SILENCEREMOVE"],
-            ["Sample rate", format === "mp3" ? "SOURCE, MP3 CEILING 48 kHz" : "SOURCE RATE KEPT"],
-            ["Tags & cover art", "NOT CARRIED OVER"],
+            ["Sample rate", format === "mp3" ? "SOURCE, MP3 CEILING 48 kHz" : "Source rate kept"],
+            ["Tags & cover art", "Not carried over"],
           ]}
         />
 
@@ -357,23 +357,16 @@ export function RemoveSilenceUI() {
               ["Out", result ? formatFileSize(result.newSize) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {detail && detail.removedSeconds > 0
               ? `${detail.originalSeconds.toFixed(1)} s in, ${detail.newSeconds.toFixed(1)} s out — ${detail.removedSeconds.toFixed(1)} s of silence gone.`
               : "The three durations are FFmpeg's own report of what it read and what it wrote. They carry its hundredth-of-a-second resolution, so treat them as accurate to about a twentieth of a second, not to the millisecond."}
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Trimmed and re-encoded in this tab — the audio never leaves your device.
           </span>
         </ToolAsideSection>
       </ToolAside>
     </>
   );
-}
-
-/** `m:ss`, matching the waveform end-caps everywhere else in this cluster. */
-function formatClock(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins}:${String(secs).padStart(2, "0")}`;
 }

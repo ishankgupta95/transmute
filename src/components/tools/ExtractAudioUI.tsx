@@ -31,7 +31,7 @@ import { cn } from "@/lib/utils/cn";
   From the LEAF, never from `audio-convert.ts`. That module reaches
   `decodeAudioFile`, and a static edge to it from this file would put a Web
   Audio decoder in the extractor's chunk and put this page's drop zone in the
-  set `size-claims.test.ts` forbids from printing "NO SIZE CAP" — a claim that
+  set `size-claims.test.ts` forbids from printing "No size limit" — a claim that
   is TRUE here, because the source is mounted into FFmpeg and never decoded in
   the tab. See the header of `audio-format.ts`.
 */
@@ -70,15 +70,15 @@ import type { ExtractAudioFormat, ExtractAudioResult } from "@/lib/tools/extract
  * are about to ask for, and it must not be mistakable for the post-run claim.
  */
 const COPY_PLAN_NOTE =
-  "NOTHING WILL BE RE-ENCODED — THE AUDIO TRACK IS LIFTED OUT OF THE CONTAINER BIT FOR BIT, WHICH TAKES MILLISECONDS.";
+  "Nothing will be re-encoded — the audio track is lifted out of the container bit for bit, which takes milliseconds.";
 
 /** Said AFTER a run, and ONLY when `ExtractAudioResult.streamCopied` is true. */
 const COPIED_RESULT_NOTE =
-  "NOTHING WAS RE-ENCODED — THE AUDIO TRACK IN THE DOWNLOAD IS THE ONE THAT WAS INSIDE YOUR FILE, BIT FOR BIT.";
+  "Nothing was re-encoded — the audio track in the download is the one that was inside your file, bit for bit.";
 
 /** The other half of the same fact, for a run that really did re-encode. */
 const REENCODED_RESULT_NOTE =
-  "THIS RUN DECODED AND RE-ENCODED THE AUDIO — THE DOWNLOAD IS A NEW ENCODE, NOT THE TRACK THAT WAS INSIDE YOUR FILE.";
+  "This run decoded and re-encoded the audio — the download is a new encode, not the track that was inside your file.";
 
 /** Frame count the doc's strip draws. */
 const FILMSTRIP_FRAMES = 16;
@@ -117,13 +117,13 @@ export interface ExtractAudioUIProps {
   defaultFormat?: ExtractAudioFormat;
   /**
    * `Tool.maxSizeMB` — the cap `validateFFmpegInput` really enforces. Absent
-   * renders "NO SIZE CAP" in the zone, which is honest here: the source is
+   * renders "No size limit" in the zone, which is honest here: the source is
    * MOUNTED into FFmpeg rather than copied into the tab.
    */
   sizeCapMB?: number;
   /**
    * `Tool.practicalLimitNote` — the ceiling a tool HAS but does not ENFORCE.
-   * None of the three slugs sets one today, and "NO SIZE CAP" is honest for all
+   * None of the three slugs sets one today, and "No size limit" is honest for all
    * three. It is passed through anyway because the alternative fails SILENTLY:
    * a registry entry that grows a note would keep printing the absolute claim,
    * and nothing would say so.
@@ -340,7 +340,7 @@ export function ExtractAudioUI({
         {videoUrl && (
           <CanvasStage className={cn(STAGE_GROW, "flex items-center justify-center bg-black")}>
             <video src={videoUrl} controls className={cn(STAGE_MEDIA, "bg-black")} />
-            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] text-accent-300">
+            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300">
               {outLabel}
             </span>
           </CanvasStage>
@@ -416,7 +416,7 @@ export function ExtractAudioUI({
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "EXTRACT ANOTHER" : "CHANGE FILE"}
+                label="Start over"
               />
             )}
           </>
@@ -432,7 +432,7 @@ export function ExtractAudioUI({
               disabled={status === "processing"}
               options={FORMAT_OPTIONS}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {QUALITY_NOTE[format]}
             </span>
           </ToolControl>
@@ -447,7 +447,7 @@ export function ExtractAudioUI({
                 disabled={status === "processing"}
                 options={BITRATE_OPTIONS.map((b) => ({ value: b, label: String(b) }))}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 kbps. Higher than the video&rsquo;s own audio track buys nothing.
               </span>
             </ToolControl>
@@ -471,13 +471,13 @@ export function ExtractAudioUI({
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT THIS DOES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             A video file is a container holding a picture track and a sound track side by side.
             Extracting the audio drops the picture and keeps the sound — on the &ldquo;Keep
             original&rdquo; setting the sound is moved across without being decoded, so the download
             holds the same bytes the video did and the run takes milliseconds rather than minutes.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Nothing is uploaded. FFmpeg runs inside this page, and the page reports what the run
             actually did rather than what it set out to do.
           </span>

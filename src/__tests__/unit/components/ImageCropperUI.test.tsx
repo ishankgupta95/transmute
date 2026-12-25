@@ -9,7 +9,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
   Three claims this file exists to keep honest:
 
-  1. The picker's choice actually reaches `cropImage`. A format toggle that
+  1. The picker's choice actually reaches `editImage`. A format toggle that
      changes a chip and nothing else is the worst version of this feature.
   2. The alpha warning is shown for a reason the tool can name. It is a "may",
      so it is gated on the two things that put transparency into a crop — a
@@ -24,12 +24,14 @@ const hoisted = vi.hoisted(() => {
   class FakeCropper {
     static last: FakeCropper | null = null;
     static rotations: number[] = [];
-    canvas = { width: 100, height: 80 } as unknown as HTMLCanvasElement;
     constructor() {
       FakeCropper.last = this;
     }
-    getCroppedCanvas() {
-      return this.canvas;
+    getData() {
+      return {
+        x: 10.4, y: 20, width: 100, height: 80, scaleX: 1, scaleY: 1,
+        rotate: FakeCropper.rotations.reduce((sum, delta) => sum + delta, 0),
+      };
     }
     setAspectRatio() {}
     rotate(delta: number) {
@@ -43,9 +45,9 @@ const hoisted = vi.hoisted(() => {
 vi.mock("cropperjs", () => ({ default: hoisted.FakeCropper }));
 vi.mock("cropperjs/dist/cropper.css", () => ({}));
 
-const cropImage = vi.fn();
-vi.mock("@/lib/tools/image-crop", () => ({
-  cropImage: (...args: unknown[]) => cropImage(...args),
+const editImage = vi.fn();
+vi.mock("@/lib/workers/image-client", () => ({
+  editImage: (...args: unknown[]) => editImage(...args),
 }));
 
 vi.mock("@/components/tools/DropZone", () => ({
@@ -84,12 +86,11 @@ beforeEach(() => {
   // jsdom implements neither, and both hooks in this component allocate one.
   URL.createObjectURL = vi.fn(() => "blob:crop");
   URL.revokeObjectURL = vi.fn();
-  cropImage.mockResolvedValue({
+  editImage.mockResolvedValue({
     blob: new Blob([new Uint8Array(64)]),
     fileName: "logo-cropped.png",
     originalSize: 3,
     newSize: 64,
-    format: "png",
   });
 });
 
@@ -102,8 +103,8 @@ describe("ImageCropperUI — the format picker reaches the encoder", () => {
     expect(formatChip("WEBP")).toHaveAttribute("aria-pressed", "false");
 
     fireEvent.click(screen.getByRole("button", { name: "Crop" }));
-    await waitFor(() => expect(cropImage).toHaveBeenCalled());
-    expect(cropImage.mock.calls[0][2]).toEqual({ format: "png", quality: 0.92 });
+    await waitFor(() => expect(editImage).toHaveBeenCalled());
+    expect(editImage.mock.calls[0][1]).toMatchObject({ format: "png", quality: 0.92 });
   });
 
   it("sends the chosen format and quality, not the defaults", async () => {
@@ -114,8 +115,21 @@ describe("ImageCropperUI — the format picker reaches the encoder", () => {
     fireEvent.change(screen.getByLabelText("Quality"), { target: { value: "0.5" } });
     fireEvent.click(screen.getByRole("button", { name: "Crop" }));
 
-    await waitFor(() => expect(cropImage).toHaveBeenCalled());
-    expect(cropImage.mock.calls[0][2]).toEqual({ format: "jpeg", quality: 0.5 });
+    await waitFor(() => expect(editImage).toHaveBeenCalled());
+    expect(editImage.mock.calls[0][1]).toMatchObject({ format: "jpeg", quality: 0.5 });
+  });
+
+  it("sends the frame and the turn cropperjs reports, not the picker's own idea of them", async () => {
+    await load();
+    fireEvent.change(screen.getByLabelText("Rotation"), { target: { value: "30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Crop" }));
+
+    await waitFor(() => expect(editImage).toHaveBeenCalled());
+    expect(editImage.mock.calls[0][1].edit).toEqual({
+      kind: "crop",
+      region: { x: 10.4, y: 20, width: 100, height: 80 },
+      degrees: 30,
+    });
   });
 
   it("keeps the format choice when a second image is dropped", async () => {
@@ -125,7 +139,7 @@ describe("ImageCropperUI — the format picker reaches the encoder", () => {
 
     // Rotation and aspect belong to the crop frame and reset with it; the
     // saved-file format is a preference about the download and must survive.
-    fireEvent.click(screen.getByRole("button", { name: "CANCEL" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start over" }));
     fireEvent.click(screen.getByText("drop jpg"));
     await screen.findByAltText("Crop preview");
 
@@ -158,12 +172,11 @@ describe("ImageCropperUI — the format picker reaches the encoder", () => {
 
 describe("ImageCropperUI — the readout describes the run", () => {
   it("names the extension that was written, not the format that was asked for", async () => {
-    cropImage.mockResolvedValue({
+    editImage.mockResolvedValue({
       blob: new Blob([new Uint8Array(64)]),
       fileName: "logo-cropped.jpg",
       originalSize: 3,
       newSize: 64,
-      format: "jpeg",
     });
 
     await load();
@@ -179,12 +192,11 @@ describe("ImageCropperUI — the readout describes the run", () => {
 
   it("shows the flatten notice the run reported, and nothing when it reported none", async () => {
     const notice = "Transparent areas were filled with white — JPG carries no alpha channel.";
-    cropImage.mockResolvedValue({
+    editImage.mockResolvedValue({
       blob: new Blob([new Uint8Array(64)]),
       fileName: "logo-cropped.jpg",
       originalSize: 3,
       newSize: 64,
-      format: "jpeg",
       warnings: [notice],
     });
 

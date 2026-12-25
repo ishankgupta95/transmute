@@ -112,7 +112,8 @@ function reachableSource(file: string): string {
   // "./X" in the barrels and as "@/components/tools/X" from the tool UIs.
   // Matching only the first found nothing for ScreenRecorderUI and reported
   // its shell's buttons missing.
-  for (const match of own.matchAll(/from\s+"(?:\.\/|@\/components\/tools\/)(\w+)"/g)) {
+  // "pdf-editor/PdfEditorPage": a tool big enough to be split has its own folder.
+  for (const match of own.matchAll(/from\s+"(?:\.\/|@\/components\/tools\/)((?:[\w-]+\/)?\w+)"/g)) {
     const sibling = readComponent(match[1]);
     if (sibling !== null) combined += `\n${sibling}`;
   }

@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils/cn";
 const FIELD_CLASS =
   "h-[30px] rounded-[7px] border border-border bg-bg-elevated px-2.5 font-mono text-xs leading-none text-text-primary focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-const NOTE_CLASS = "font-body text-[10.5px] leading-[1.5] text-text-muted";
+const NOTE_CLASS = "font-body text-[12px] leading-[1.5] text-text-muted";
 
 /*
   VP9 first, then VP8, then the bare container, and MP4 as the last resort —
@@ -214,10 +214,10 @@ export function WebcamRecorderUI() {
                 className="mt-0.5 rounded border-border accent-accent"
               />
               <span>
-                <span className="block text-[12.5px] leading-[1.2] text-neutral-300">
+                <span className="block text-[13px] leading-[1.2] text-neutral-300">
                   Include microphone audio
                 </span>
-                <span className="mt-1 block font-body text-[10.5px] leading-[1.5] text-text-muted">
+                <span className="mt-1 block font-body text-[12px] leading-[1.5] text-text-muted">
                   The camera and the microphone are asked for together, so turning this off means
                   the browser never requests the microphone at all
                 </span>

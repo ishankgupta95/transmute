@@ -13,35 +13,15 @@ vi.mock("@/lib/workers/audio-client", () => ({
 }));
 
 vi.mock("@/lib/tools/audio-encode-mp3", () => ({
+  MAX_MP3_SAMPLE_RATE: 48000,
   // Pass-through: rate handling has its own coverage.
   resampleForMp3: vi.fn(async (buffer: AudioBuffer) => buffer),
 }));
 
-// Must mock OfflineAudioContext since jsdom doesn't have it
-const mockCreateBuffer = vi.fn();
-
-function MockOfflineAudioContext(channels: number, length: number, sampleRate: number) {
-  return {
-    createBuffer: mockCreateBuffer.mockImplementation(() => {
-      const channelData: Float32Array[] = [];
-      for (let i = 0; i < channels; i++) {
-        channelData.push(new Float32Array(length));
-      }
-      return {
-        numberOfChannels: channels,
-        length,
-        sampleRate,
-        duration: length / sampleRate,
-        getChannelData: (ch: number) => channelData[ch],
-      };
-    }),
-  };
-}
-vi.stubGlobal("OfflineAudioContext", MockOfflineAudioContext);
-
 import { trimAudio } from "@/lib/tools/audio-trim";
 import { decodeAudioFile } from "@/lib/tools/audio-decode";
-import { encodeWav, encodeMp3 } from "@/lib/workers/audio-client";
+import { resampleForMp3 } from "@/lib/tools/audio-encode-mp3";
+import { encodeWav, encodeMp3, type PcmAudio } from "@/lib/workers/audio-client";
 
 function createMockAudioBuffer(
   channels: number,
@@ -103,15 +83,14 @@ describe("trimAudio", () => {
     expect(decodeAudioFile).toHaveBeenCalledWith(mockFile, expect.objectContaining({ signal }));
   });
 
-  it("creates OfflineAudioContext with correct trimmed length", async () => {
-    await trimAudio(mockFile, { startTime: 2, endTime: 5, outputFormat: "wav" });
-
-    const expectedLength = Math.floor(3 * 44100); // 3 seconds
-    // OfflineAudioContext is a plain function mock, verify via mockCreateBuffer calls
-    expect(mockCreateBuffer).toHaveBeenCalled();
-    const bufferResult = mockCreateBuffer.mock.results[0]?.value;
-    expect(bufferResult.numberOfChannels).toBe(2);
-    expect(bufferResult.length).toBe(expectedLength);
+  it("brings a 96 kHz trim down before the MP3 encoder sees it", async () => {
+    const copyToChannel = vi.fn();
+    vi.stubGlobal("AudioBuffer", vi.fn(function (this: object, o: object) { Object.assign(this, o, { copyToChannel }); }));
+    vi.mocked(decodeAudioFile).mockResolvedValue(createMockAudioBuffer(2, 10, 96000));
+    await trimAudio(mockFile, { startTime: 2, endTime: 5, outputFormat: "mp3" });
+    expect(resampleForMp3).toHaveBeenCalledWith(expect.objectContaining({ numberOfChannels: 2, length: 3 * 96000, sampleRate: 96000 }));
+    expect(copyToChannel).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
   });
 
   it("outputs WAV when outputFormat is wav", async () => {
@@ -144,7 +123,7 @@ describe("trimAudio", () => {
     expect(result.originalSize).toBe(mockFile.size);
   });
 
-  it("copies the correct slice of samples from source to trimmed buffer", async () => {
+  it("copies the correct slice of samples from the source", async () => {
     // Use sampleRate=10 for simplicity: 10 samples per second, 100 samples for 10s
     const sampleRate = 10;
     const totalSamples = 100; // 10 seconds * 10 samples/sec
@@ -163,20 +142,18 @@ describe("trimAudio", () => {
     const sourceBuffer = createMockAudioBuffer(2, 10, sampleRate, [ch0Data, ch1Data]);
     vi.mocked(decodeAudioFile).mockReset().mockResolvedValue(sourceBuffer);
 
-    let capturedBuffer: AudioBuffer | null = null;
-    vi.mocked(encodeWav).mockImplementation(async (buf: AudioBuffer) => {
-      capturedBuffer = buf;
+    let captured: PcmAudio | null = null;
+    vi.mocked(encodeWav).mockImplementation(async (audio) => {
+      captured = audio as PcmAudio;
       return new Blob(["wav-data"], { type: "audio/wav" });
     });
 
     // Trim from 2s to 5s: startSample=20, endSample=50, length=30
     await trimAudio(mockFile, { startTime: 2, endTime: 5, outputFormat: "wav" });
 
-    expect(capturedBuffer).not.toBeNull();
-    expect(capturedBuffer!.length).toBe(30);
-
-    const trimmedCh0 = capturedBuffer!.getChannelData(0);
-    const trimmedCh1 = capturedBuffer!.getChannelData(1);
+    expect(captured).not.toBeNull();
+    const [trimmedCh0, trimmedCh1] = captured!.channels;
+    expect(trimmedCh0).toHaveLength(30);
 
     // Verify channel 0 contains samples[20..49] from source
     const expectedCh0 = Array.from(ch0Data.slice(20, 50));

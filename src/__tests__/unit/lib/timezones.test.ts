@@ -9,6 +9,7 @@ import {
   isoTime,
   listTimeZones,
   localZone,
+  modernZone,
   parseUnixTimestamp,
   readZone,
   readZones,
@@ -18,7 +19,6 @@ import {
   zoneAbbreviation,
   zoneCity,
   zoneOffsetMinutes,
-  zoneRegion,
 } from "@/lib/tools/timezones";
 
 /**
@@ -346,12 +346,10 @@ describe("localZone", () => {
   });
 });
 
-describe("zoneCity / zoneRegion", () => {
+describe("zoneCity", () => {
   it("splits a multi-part identifier", () => {
     expect(zoneCity("America/Argentina/Buenos_Aires")).toBe("Buenos Aires");
-    expect(zoneRegion("America/Argentina/Buenos_Aires")).toBe("America/Argentina");
     expect(zoneCity("UTC")).toBe("UTC");
-    expect(zoneRegion("UTC")).toBe("");
   });
 });
 
@@ -402,5 +400,21 @@ describe("parseUnixTimestamp", () => {
 
   it("floors rather than rounds when converting back", () => {
     expect(unixSeconds(new Date("2023-11-14T22:13:20.999Z"))).toBe(1700000000);
+  });
+});
+
+describe("renamed zones", () => {
+  it("uses the current name for a city this engine still lists under its old one", () => {
+    expect(modernZone("Asia/Calcutta")).toBe("Asia/Kolkata");
+    expect(modernZone("Europe/Kiev")).toBe("Europe/Kyiv");
+    expect(modernZone("Europe/London")).toBe("Europe/London");
+  });
+
+  it("lists each renamed city once, so a search for its current name finds it", () => {
+    const { zones } = listTimeZones();
+    expect(zones).toContain("Asia/Kolkata");
+    expect(zones).not.toContain("Asia/Calcutta");
+    expect(filterZones(zones, "kyiv")).toEqual(["Europe/Kyiv"]);
+    expect(new Set(zones).size).toBe(zones.length);
   });
 });

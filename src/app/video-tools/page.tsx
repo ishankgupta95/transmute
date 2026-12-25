@@ -12,7 +12,7 @@ import { OG_LOCALE } from "@/lib/seo/locale";
 export const metadata: Metadata = {
   title: "Video Tools — Convert, Split, Merge, Compress & Record",
   description:
-    "Free browser-based video tools. Rewrap MOV, MKV and AVI as MP4 without re-encoding, split or join clips losslessly, save frames as images, trim, mute, rotate, compress, and record your screen or camera. No uploads.",
+    "Free browser-based video tools. Rewrap MOV, MKV and AVI as MP4, trim, split, join, crop, resize, speed up, add subtitles, compress, and record your screen or camera. No uploads.",
   keywords: [
     "video to mp4",
     "mov to mp4",
@@ -20,6 +20,10 @@ export const metadata: Metadata = {
     "avi to mp4",
     "mute video",
     "rotate video",
+    "crop video",
+    "resize video",
+    "speed up video",
+    "add subtitles to video",
     "split video",
     "merge video",
     "video to images",
@@ -51,7 +55,7 @@ export default function VideoToolsPage() {
       breadcrumbName="Video Tools"
       breadcrumbHref="/video-tools"
       title="Video tools"
-      intro="Swap containers without re-encoding where the codec allows, cut a clip into parts or join matching clips back together the same way, save frames as images, mute or rotate, trim, compress by preset or to a size limit, pull the audio out, or record your screen or camera — all entirely in your browser. No files are uploaded to any server."
+      intro="Swap containers without re-encoding where the codec allows, cut a clip into parts or join matching clips back together the same way, save frames as images, mute or rotate, crop, resize, change the speed, burn in subtitles, trim, compress by preset or to a size limit, pull the audio out, or record your screen or camera — all entirely in your browser. No files are uploaded to any server."
       sections={[
         { title: "Utilities", caption: "CHANGE THE FILE, KEEP THE FORMAT", tools: utilities },
         { title: "Format converters", caption: "ONE FORMAT IN, ANOTHER OUT", tools: converters },

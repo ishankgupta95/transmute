@@ -4,6 +4,13 @@ import { useCallback, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import TurndownService from "turndown";
 import {
+  CutNote,
+  cutPreview,
+  ResultActions,
+  useOpenTextFile,
+  TextInput,
+} from "@/components/tools/OpenTextFile";
+import {
   ToolActions,
   ToolAside,
   ToolAsideSection,
@@ -11,24 +18,14 @@ import {
 } from "@/components/tools/ToolAside";
 import {
   lineCount,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
-import { useCopied } from "@/hooks/useCopied";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { cn } from "@/lib/utils/cn";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 const turndown = new TurndownService({ headingStyle: "atx", codeBlockStyle: "fenced" });
 
@@ -36,7 +33,14 @@ export function HtmlToMarkdownUI() {
   const [input, setInput] = useState("");
   const [output, setOutput] = useState("");
   const [error, setError] = useState("");
-  const { copied, copy } = useCopied();
+  const [name, setName] = useState("page");
+  const open = useOpenTextFile(
+    (text, fileName) => {
+      setInput(text);
+      setName(fileName.replace(/\.[^.]+$/, ""));
+    },
+    { accept: ".html,.htm,.txt,text/html" },
+  );
 
   const handleConvert = useCallback(() => {
     setError("");
@@ -49,10 +53,6 @@ export function HtmlToMarkdownUI() {
     }
   }, [input]);
 
-  const handleCopy = useCallback(() => {
-    void copy(output);
-  }, [copy, output]);
-
   return (
     <>
       {/* ── Canvas: the doc's two-up IN / OUT panes ────────── */}
@@ -62,10 +62,12 @@ export function HtmlToMarkdownUI() {
             label="Input HTML"
             lines={lineCount(input)}
             size={formatFileSize(new Blob([input]).size)}
+            action={open.button}
           >
-            <textarea
+            <TextInput
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              {...open.dropProps}
+              onValue={setInput}
               placeholder={"<h1>Hello World</h1>\n<p>This is <strong>bold</strong> and <em>italic</em>.</p>"}
               aria-label="Input HTML"
               className={TEXT_PANE_BODY}
@@ -78,14 +80,7 @@ export function HtmlToMarkdownUI() {
               label="Markdown Output"
               lines={lineCount(output)}
               size={formatFileSize(new Blob([output]).size)}
-              action={
-                <button
-                  onClick={handleCopy}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
-                >
-                  {copied ? "Copied!" : "Copy"}
-                </button>
-              }
+              action={<ResultActions text={output} fileName={`${name}.md`} type="text/markdown" />}
             >
               <pre
                 tabIndex={0}
@@ -93,13 +88,14 @@ export function HtmlToMarkdownUI() {
                 className={cn(TEXT_PANE_BODY, PANE_FOCUS)}
                 aria-label="Markdown output"
               >
-                {output}
+                {cutPreview(output)}
               </pre>
             </TextPane>
           )}
         </TextPanes>
 
-        {error && <ErrorMessage message={error} />}
+        <CutNote shown={cutPreview(output).length} total={output.length} />
+        {(open.error || error) && <ErrorMessage message={open.error || error} />}
       </div>
 
       <ToolAside
@@ -118,7 +114,7 @@ export function HtmlToMarkdownUI() {
               ["Out", output ? `${output.length} chars` : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Links, images, headings and lists are preserved; inline styles are dropped.
           </span>
         </ToolAsideSection>

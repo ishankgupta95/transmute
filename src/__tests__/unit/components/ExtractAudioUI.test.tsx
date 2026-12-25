@@ -20,13 +20,13 @@ import type { ExtractAudioFormat, ExtractAudioResult } from "@/lib/tools/extract
 
 /** Rendered from the PICKER, before a run. Future tense. */
 const COPY_PLAN_NOTE =
-  "NOTHING WILL BE RE-ENCODED — THE AUDIO TRACK IS LIFTED OUT OF THE CONTAINER BIT FOR BIT, WHICH TAKES MILLISECONDS.";
+  "Nothing will be re-encoded — the audio track is lifted out of the container bit for bit, which takes milliseconds.";
 /** Rendered from `ExtractAudioResult.streamCopied === true`, after a run. */
 const COPIED_RESULT_NOTE =
-  "NOTHING WAS RE-ENCODED — THE AUDIO TRACK IN THE DOWNLOAD IS THE ONE THAT WAS INSIDE YOUR FILE, BIT FOR BIT.";
+  "Nothing was re-encoded — the audio track in the download is the one that was inside your file, bit for bit.";
 /** Rendered from `ExtractAudioResult.streamCopied === false`. */
 const REENCODED_RESULT_NOTE =
-  "THIS RUN DECODED AND RE-ENCODED THE AUDIO — THE DOWNLOAD IS A NEW ENCODE, NOT THE TRACK THAT WAS INSIDE YOUR FILE.";
+  "This run decoded and re-encoded the audio — the download is a new encode, not the track that was inside your file.";
 
 const deferred = <T,>() => {
   let resolve!: (v: T) => void;
@@ -287,7 +287,7 @@ describe("ExtractAudioUI — a superseded run binds nothing", () => {
     await waitFor(() => expect(extractAudio).toHaveBeenCalledTimes(1));
 
     fireEvent.click(chip("Cancel"));
-    fireEvent.click(chip("CHANGE FILE"));
+    fireEvent.click(chip("Start over"));
     fireEvent.click(screen.getByText("drop second"));
     fireEvent.click(chip("Extract Audio"));
     await screen.findByRole("button", { name: "Download lecture.mp3" });

@@ -32,7 +32,7 @@ import {
   WEBCODECS_UNSUPPORTED_MESSAGE,
 } from "@/lib/utils/webcodecs-support";
 import { StatusMessage } from "@/components/tools/StatusMessage";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import type { VideoTrimResult } from "@/lib/tools/video-trim";
 
 type CutMode = "fast" | "exact";
@@ -60,10 +60,12 @@ const FILMSTRIP_FRAMES = 16;
 */
 const STALL_MS = 20_000;
 
-const SIZE_CAP_MB = getToolBySlug("video-trimmer")?.maxSizeMB;
+const SIZE_CAP_MB = toolLimits["video-trimmer"].maxSizeMB;
 
 export function VideoTrimmerUI() {
   const [file, setFile] = useState<File | null>(null);
+  /** The file on screen, so a slow answer about an earlier one is dropped. */
+  const currentFileRef = useRef<File | null>(null);
   // The hook revokes on unmount and on swap; the hand-rolled version only
   // revoked on swap, so navigating away pinned the source blob for the tab.
   const videoUrl = useObjectUrl(file);
@@ -98,11 +100,12 @@ export function VideoTrimmerUI() {
       live = false;
     };
   }, []);
+  /** Why this browser can't decode the clip. It can still be cut in Fast mode. */
+  const [undecodable, setUndecodable] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const exactRefusal = undecodable ? "It needs to decode the video." : exactProblem;
   // A refusal that lands after Exact was clicked still wins.
-  const cutMode: CutMode = exactProblem ? "fast" : chosenCutMode;
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  /** One duration probe per loaded file (see `handleVideoLoadedMetadata`). */
-  const probedRef = useRef(false);
+  const cutMode: CutMode = exactRefusal ? "fast" : chosenCutMode;
 
   const processFn = useCallback(
     async (f: File, _options: void, ctx: FileProcessorContext) => {
@@ -131,7 +134,12 @@ export function VideoTrimmerUI() {
       const f = files[0];
       if (!f) return;
       setFile(f);
-      probedRef.current = false;
+      currentFileRef.current = f;
+      setUndecodable(null);
+      setLoadError(null);
+      setDuration(0);
+      setStartTime(0);
+      setEndTime(0);
       reset();
       setFrames([]);
 
@@ -150,32 +158,38 @@ export function VideoTrimmerUI() {
     setEndTime(d);
   }, []);
 
-  // Duration comes off the <video> we already render. The previous detached
-  // metadata element was never revoked or released, so every file loaded here
-  // leaked one video element plus its object URL.
-  const handleVideoLoadedMetadata = useCallback(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    if (Number.isFinite(v.duration) && v.duration > 0) {
-      applyDuration(v.duration);
-      return;
-    }
-    // A MediaRecorder WebM written with a timeslice — what this site's own
-    // /screen-recorder produces — carries no Duration element, so the browser
-    // reports Infinity. Seeking past the end forces the demuxer to resolve it.
-    // Without this the sliders stayed dead at max=0 and Trim wrote an empty clip.
-    if (probedRef.current) return;
-    probedRef.current = true;
-    const onDurationChange = () => {
-      if (!Number.isFinite(v.duration) || v.duration <= 0) return;
-      v.removeEventListener("durationchange", onDurationChange);
-      const d = v.duration;
-      v.currentTime = 0;
-      applyDuration(d);
-    };
-    v.addEventListener("durationchange", onDurationChange);
-    v.currentTime = 1e101;
-  }, [applyDuration]);
+  /*
+    The player on the page is the quick way to learn a clip's length, but it
+    opens fewer files than a trim can cut: a Fast cut copies the picture without
+    decoding it, so HEVC, DivX and AVI trim fine unseen. Ask the video engine
+    next, then FFmpeg, which the trim loads anyway.
+  */
+  const measure = useCallback(
+    async (player: HTMLVideoElement | null) => {
+      const f = currentFileRef.current;
+      if (!f) return;
+      const current = () => currentFileRef.current === f;
+      try {
+        const { readClip } = await import("@/lib/tools/clip-info");
+        const { seconds } = await readClip(f, player);
+        if (current()) applyDuration(seconds);
+        return;
+      } catch (err) {
+        if (!current()) return;
+        setUndecodable(err instanceof Error ? err.message : "This browser can't decode this video.");
+      }
+      try {
+        const { probeMedia } = await import("@/lib/tools/video-probe");
+        const { durationSeconds, video } = await probeMedia(f);
+        if (!current()) return;
+        if (video && durationSeconds) applyDuration(durationSeconds);
+        else setLoadError("Couldn't find a video in this file.");
+      } catch (err) {
+        if (current()) setLoadError(err instanceof Error ? err.message : "Couldn't read this video.");
+      }
+    },
+    [applyDuration],
+  );
 
   const handleTrim = useCallback(() => {
     if (!file) return;
@@ -214,6 +228,7 @@ export function VideoTrimmerUI() {
 
   const handleReset = useCallback(() => {
     setFile(null);
+    currentFileRef.current = null;
     setDuration(0);
     setStartTime(0);
     setEndTime(0);
@@ -250,7 +265,7 @@ export function VideoTrimmerUI() {
         `A fast trim copies the video without re-encoding it, and a copy can only begin on a keyframe — ` +
         `the nearest one before your start is at ${formatTime(trim.actualStart)}, so the clip runs ` +
         `${formatTime(clipSeconds)}. Choose Exact frame to start at ${formatTime(trim.requestedStart)}: ` +
-        `it re-encodes to MP4, takes about as long as the clip plays, and re-compresses the picture.`
+        `it re-encodes to MP4, takes longer, and re-compresses the picture.`
       : null;
 
   // The filmstrip overlay works in percentages of the clip.
@@ -270,10 +285,10 @@ export function VideoTrimmerUI() {
         {videoUrl && (
           <CanvasStage className={cn(STAGE_GROW, "flex items-center justify-center bg-black")}>
             <video
-              ref={videoRef}
               src={videoUrl}
               controls
-              onLoadedMetadata={handleVideoLoadedMetadata}
+              onLoadedMetadata={(e) => measure(e.currentTarget)}
+              onError={() => measure(null)}
               className={cn(STAGE_MEDIA, "bg-black")}
             />
           </CanvasStage>
@@ -309,9 +324,22 @@ export function VideoTrimmerUI() {
           />
         )}
 
+        {undecodable && !loadError && (
+          <WarningMessage
+            message={
+              duration > 0
+                ? "This browser can't show this video, so there is no preview. You can still trim it: set the start and end times below."
+                : "This browser can't show this video. Checking whether it can still be trimmed…"
+            }
+          />
+        )}
+        {loadError && <ErrorMessage message={loadError} />}
         {status === "error" && (
           <ErrorMessage message={error} />
         )}
+        {result?.warnings?.map((warning) => (
+          <WarningMessage key={warning} message={warning} />
+        ))}
 
         {status === "done" && <WarningMessage message={snapNotice} />}
 
@@ -356,7 +384,7 @@ export function VideoTrimmerUI() {
               />
             )}
             {status !== "processing" && (
-              <ToolResetLink onClick={handleReset} label={result ? "TRIM ANOTHER" : "CANCEL"} />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             )}
           </>
         }
@@ -367,17 +395,17 @@ export function VideoTrimmerUI() {
             disabled={status === "processing"}
             value={cutMode}
             onChange={handleCutModeChange}
-            options={exactProblem ? CUT_MODES.filter((m) => m.value === "fast") : CUT_MODES}
+            options={exactRefusal ? CUT_MODES.filter((m) => m.value === "fast") : CUT_MODES}
           />
-          {exactProblem && (
-            <span className="font-body text-[10.5px] leading-[1.5] text-warning">
-              Exact frame is not available here. {exactProblem}
+          {exactRefusal && (
+            <span className="font-body text-[12px] leading-[1.5] text-warning">
+              Exact frame is not available here. {exactRefusal}
             </span>
           )}
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {cutMode === "fast"
               ? "Copies the video without re-encoding: near-instant and lossless, but it can only start on a keyframe, so it may begin a little before your start. If it does, you will be told where."
-              : "Re-encodes from exactly your start frame to an MP4. Slower — about as long as the clip plays — and the picture is compressed again. The whole soundtrack is decoded in this tab, so a very long video can run out of memory; use Fast for those."}
+              : "Re-encodes from exactly your start frame to an MP4. Slower, and the picture is compressed again. The finished MP4 is held in this tab, so use Fast for a selection of an hour or more."}
           </span>
         </ToolAsideSection>
 

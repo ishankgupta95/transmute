@@ -242,8 +242,8 @@ export function ProtectPdfUI() {
       canvas={({ output }) => (
         <CanvasFootnote>
           {output
-            ? "THE PASSWORD HAS BEEN CLEARED FROM THIS PAGE. THERE IS NO RECOVERY — LOSE IT AND THE FILE STAYS SHUT."
-            : "THE PASSWORD NEVER LEAVES THIS DEVICE, AND THERE IS NO RECOVERY — LOSE IT AND THE FILE STAYS SHUT."}
+            ? "The password has been cleared from this page. There is no recovery — lose it and the file stays shut."
+            : "The password never leaves this device, and there is no recovery — lose it and the file stays shut."}
         </CanvasFootnote>
       )}
       controls={({ busy, blocked, output, invalidate }: QpdfShellState) => {
@@ -284,13 +284,13 @@ export function ProtectPdfUI() {
                   drift apart — and so the limit tracks the ENCRYPTION buttons
                   below, which move it between 127 and 32.
                 */}
-                <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                   {`Up to ${maxBytes} bytes at AES-${bits}${
                     password === "" ? "" : ` — this one is ${passwordBytes}`
                   }. Bytes, not characters: an accented letter costs 2, most CJK characters 3, an emoji 4.`}
                 </span>
                 {output && (
-                  <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                  <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                     The password was cleared from this page the moment the encrypted file was
                     written, so nothing here is still holding it. Type it again to run once more.
                   </span>
@@ -309,7 +309,7 @@ export function ProtectPdfUI() {
                   }}
                   options={BITS_OPTIONS}
                 />
-                <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                   AES-256 is the stronger of the two and what current readers expect. AES-128
                   opens in more places; pick it only if something cannot open an AES-256 file.
                   The old RC4 modes are not offered at all — they are broken.
@@ -319,7 +319,7 @@ export function ProtectPdfUI() {
               <ToolControl label="OWNER PASSWORD">
                 <label
                   className={cn(
-                    "flex items-center gap-2.5 font-body text-[12.5px] text-neutral-300",
+                    "flex items-center gap-2.5 font-body text-[13px] text-neutral-300",
                     disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer",
                   )}
                 >
@@ -348,7 +348,7 @@ export function ProtectPdfUI() {
                     disabled={disabled}
                   />
                 )}
-                <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                   {separateOwner
                     ? "The owner password is the one a reader asks for before letting someone change the restrictions. It does not open the document — the password above does that."
                     : "Not set, so the owner password will be the same as the password above. qpdf refuses to encrypt with an open password and no owner password, so one is always written."}
@@ -358,7 +358,7 @@ export function ProtectPdfUI() {
               <ToolControl label="RESTRICTIONS">
                 <label
                   className={cn(
-                    "flex items-center gap-2.5 font-body text-[12.5px] text-neutral-300",
+                    "flex items-center gap-2.5 font-body text-[13px] text-neutral-300",
                     disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer",
                   )}
                 >
@@ -374,7 +374,7 @@ export function ProtectPdfUI() {
                   />
                   Also restrict what readers can do
                 </label>
-                <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                   Off, the file is unrestricted once the password has opened it — print, edit and
                   copy as normal.
                 </span>
@@ -419,15 +419,15 @@ export function ProtectPdfUI() {
             </ToolAsideSection>
 
             <ToolAsideSection label="WHAT THIS DOES">
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 qpdf writes an encrypted copy of your PDF in this tab. Neither the file nor the
                 password is uploaded anywhere.
               </span>
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 The pages, text, images and form fields are written straight back out — the only
                 thing that changes is that the file is now encrypted.
               </span>
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 <strong>There is no recovery.</strong> Nothing on this site can reopen the file
                 without the password, and nor can anyone else. Keep it somewhere you will still
                 have it.
@@ -441,7 +441,7 @@ export function ProtectPdfUI() {
                 `"Passwords stop at ",i.QPDF_MAX_PASSWORD_BYTES,"bytes beca`.
                 Inside a template literal the spacing is data, not layout.
               */}
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 {`Passwords stop at ${maxBytes} bytes because that is qpdf's limit at AES-${bits}: AES-256 carries up to ${QPDF_MAX_PASSWORD_BYTES}, AES-128 only 32. Past the limit qpdf encrypts anyway and reports success — at AES-256 the password is then refused for ever, at AES-128 everything past byte 32 is quietly ignored — so this tool blocks the run rather than letting either happen.`}
               </span>
             </ToolAsideSection>

@@ -6,10 +6,11 @@ import {
   downloadAffordance,
   captureDownload,
   probeImageInPage,
+  sample,
   toolError,
 } from "./support";
 import { assertJpeg, assertPng, assertWebp, hasExifSegment } from "./validators";
-import { IMAGE_MAE, compareImages, expectSameImage } from "./fidelity";
+import { IMAGE_MAE, compareImages, expectSameImage, regionMeanInPage } from "./fidelity";
 
 /** The fixture as a comparison source. */
 async function photo() {
@@ -32,6 +33,43 @@ function centredCrop(out: { width: number; height: number }) {
  */
 
 test.describe("image conversions — real output", () => {
+  test("resize-image shrinks an over-large result whole instead of squashing it", async ({ page }) => {
+    // 5000 × 500 at 200% asks for 10000 × 1000. The longest edge a canvas is
+    // given is 8192, and clamping each side on its own made 8192 × 1000.
+    await page.goto("/resize-image");
+    const png = Buffer.from(
+      await page.evaluate(() => {
+        const c = document.createElement("canvas");
+        c.width = 5000;
+        c.height = 500;
+        const ctx = c.getContext("2d")!;
+        for (let i = 0; i < 20; i++) {
+          ctx.fillStyle = `hsl(${i * 47} 70% ${30 + (i % 5) * 10}%)`;
+          ctx.fillRect(i * 250, 0, 250, 250 + (i % 3) * 80);
+        }
+        return c.toDataURL("image/png").split(",")[1];
+      }),
+      "base64",
+    );
+    await uploadFixture(page, { name: "wide.png", mimeType: "image/png", buffer: png });
+    const surface = page.locator("[data-tool-surface]");
+    await surface.getByRole("button", { name: "Percent", exact: true }).click();
+    await surface.getByRole("button", { name: "200%", exact: true }).click();
+    // The page must promise the size it will really write.
+    await expect(surface.getByText("8192×819", { exact: true }).or(surface.getByText("8192 × 819", { exact: true })).first()).toBeVisible();
+    await primaryAction(page, /^Resize$/).click();
+    const dl = downloadAffordance(page);
+    await expect(dl, `resize failed: ${await toolError(page)}`).toBeVisible({ timeout: 60_000 });
+    await expect(surface.getByRole("status").filter({ hasText: "Scaled to 8192 × 819" })).toBeVisible();
+    const { name, bytes } = await captureDownload(page, dl);
+    expect(name).toBe("wide-8192x819.png");
+    expect({ w: bytes.readUInt32BE(16), h: bytes.readUInt32BE(20) }).toEqual({ w: 8192, h: 819 });
+    expectSameImage(
+      await compareImages(page, { bytes: png, mime: "image/png" }, { bytes, mime: "image/png" }),
+      { label: "over-large resize" },
+    );
+  });
+
   test("resize-image produces an image at the requested width", async ({ page }) => {
     const { file, ref } = await photo();
     await page.goto("/resize-image");
@@ -57,6 +95,26 @@ test.describe("image conversions — real output", () => {
     // The right picture, the right way up, without a colour cast.
     expectSameImage(await compareImages(page, ref, { bytes, mime: "image/jpeg" }), { label: "resize-image" });
   });
+
+  for (const fit of ["Crop edges", "Stretch"] as const) {
+    test(`resize-image to another shape: ${fit}`, async ({ page }) => {
+      const { file, ref } = await photo();
+      await page.goto("/resize-image");
+      await uploadFixture(page, file);
+      const surface = page.locator("[data-tool-surface]");
+      await surface.getByRole("button", { name: "Presets", exact: true }).click();
+      await surface.getByRole("button", { name: /Passport Photo/ }).click();
+      await surface.getByRole("button", { name: fit, exact: true }).click();
+      await primaryAction(page, /^Resize$/).click();
+      const dl = downloadAffordance(page);
+      await expect(dl, `resize failed: ${await toolError(page)}`).toBeVisible({ timeout: 60_000 });
+      const { bytes } = await captureDownload(page, dl);
+      expect(await probeImageInPage(page, bytes, "image/jpeg")).toEqual({ width: 600, height: 600 });
+      // 800 × 600 to a square: the middle 600 × 600, or all of it squeezed.
+      const crop = fit === "Crop edges" ? { crop: { x: 100, y: 0, width: 600, height: 600 } } : {};
+      expectSameImage(await compareImages(page, ref, { bytes, mime: "image/jpeg" }, crop), { label: fit });
+    });
+  }
 
   test("compress-image returns a smaller, still-decodable image", async ({ page }) => {
     const jpg = await SAMPLES.jpg();
@@ -258,6 +316,65 @@ test.describe("image conversions — real output", () => {
     );
   });
 
+  test("crop-image cuts a turned picture where the frame showed it", async ({ page }) => {
+    const { file, ref } = await photo();
+    await page.goto("/crop-image");
+    await uploadFixture(page, file);
+    await expect(page.getByLabel("Crop width in image pixels")).toBeEnabled({ timeout: 60_000 });
+    await page.getByLabel("Rotation").fill("90");
+    const read = async (name: string) =>
+      Number(await page.getByLabel(`Crop ${name} in image pixels`).inputValue());
+    const [x, y, width, height] = [await read("x"), await read("y"), await read("width"), await read("height")];
+    await primaryAction(page, /^Crop$/).click();
+
+    const { bytes } = await captureDownload(page, downloadAffordance(page));
+    expect(await probeImageInPage(page, bytes, "image/png")).toEqual({ width, height });
+    // The frame is measured in the turned picture. Turn it back to find it in the photo.
+    const crop = { x: y, y: 600 - x - width, width: height, height: width };
+    expectSameImage(
+      await compareImages(page, ref, { bytes, mime: "image/png" }, { crop, transform: "rot90" }),
+      { label: "crop-image at 90°" },
+    );
+  });
+
+  test("crop-image cuts a sideways phone photo the way up it is shown", async ({ page }) => {
+    const portrait = await sample("sample-photo-portrait.jpg", "image/jpeg");
+    await page.goto("/crop-image");
+    await uploadFixture(page, portrait);
+    await primaryAction(page, /^Crop$/).click();
+
+    const { bytes } = await captureDownload(page, downloadAffordance(page));
+    const dims = await probeImageInPage(page, bytes, "image/png");
+    // Stored 800 × 600 with an EXIF turn; shown, and cropped, 600 × 800.
+    const crop = { ...dims, x: (600 - dims.width) / 2, y: (800 - dims.height) / 2 };
+    const ref = { bytes: portrait.buffer, mime: portrait.mimeType };
+    expectSameImage(await compareImages(page, ref, { bytes, mime: "image/png" }, { crop }), {
+      label: "crop-image (EXIF portrait)",
+    });
+  });
+
+  test("crop-image fills what a turned picture leaves bare with white, and says so", async ({
+    page,
+  }) => {
+    await page.goto("/crop-image");
+    await uploadFixture(page, (await photo()).file);
+    const field = (name: string) => page.getByLabel(`Crop ${name} in image pixels`);
+    await expect(field("width")).toBeEnabled({ timeout: 60_000 });
+    await page.getByLabel("Rotation").fill("45");
+    // The top-left corner of a picture turned 45° has no picture in it.
+    for (const [name, value] of [["width", "200"], ["height", "200"], ["x", "0"], ["y", "0"]]) {
+      await field(name).fill(value);
+    }
+    await page.getByRole("button", { name: "JPG", exact: true }).click();
+    await primaryAction(page, /^Crop$/).click();
+
+    const { bytes } = await captureDownload(page, downloadAffordance(page));
+    await expect(page.getByText(/Transparent areas were filled with white/)).toBeVisible();
+    // Read as stored: the helper lays images over white, which a JPEG cannot show through.
+    const corner = await regionMeanInPage(page, { bytes, mime: "image/jpeg" }, { x0: 0, x1: 0.3, y0: 0, y1: 0.3 });
+    for (const channel of [corner.r, corner.g, corner.b]) expect(channel).toBeGreaterThan(250);
+  });
+
   test("crop-image never saves PNG bytes under a .webp name", async ({ page }) => {
     await page.goto("/crop-image");
     await uploadFixture(page, await SAMPLES.jpg());
@@ -269,11 +386,11 @@ test.describe("image conversions — real output", () => {
       Two correct outcomes, and this spec runs in a browser for each: a real
       RIFF/WEBP container, or the named refusal. `canvas.toBlob` substitutes
       PNG for a type it cannot encode (image-convert.ts:5-9), which is why
-      image-crop.ts sniffs the container rather than trusting the request — the
+      the worker checks the type it got rather than trusting the request — the
       third outcome, PNG bytes saved as `.webp`, is what this test forbids.
     */
     const dl = downloadAffordance(page);
-    const refusal = page.locator('[role="alert"]').filter({ hasText: /can't encode WebP/i });
+    const refusal = page.locator('[role="alert"]').filter({ hasText: /cannot write WEBP/i });
     await expect(dl.or(refusal).first()).toBeVisible({ timeout: 60_000 });
 
     if ((await refusal.count()) > 0) {

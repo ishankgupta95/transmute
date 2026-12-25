@@ -53,10 +53,10 @@ const CHECKBOX_CLASS = "size-4 cursor-pointer rounded-sm border-border accent-ac
 const CUSTOM = "custom";
 
 /** Body text for every note in the rail — one class so the drawers stay uniform. */
-const NOTE_CLASS = "font-body text-[10.5px] leading-[1.5] text-text-muted";
+const NOTE_CLASS = "font-body text-[12px] leading-[1.5] text-text-muted";
 
 /** Inline code inside a note. */
-const NOTE_CODE = "font-mono text-[10.5px] text-neutral-300";
+const NOTE_CODE = "font-mono text-[12px] text-neutral-300";
 
 /**
  * A folded reference note in the rail.
@@ -80,7 +80,7 @@ function RailNote({ summary, children }: { summary: string; children: ReactNode 
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         )}
       >
-        <span className="font-body text-[10.5px] leading-none text-accent">{summary}</span>
+        <span className="font-body text-[12px] leading-none text-accent">{summary}</span>
         <span
           aria-hidden="true"
           className="ml-auto font-mono text-[13px] leading-none text-text-muted opacity-60 transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none"
@@ -184,7 +184,7 @@ export function ChmodCalculatorUI() {
           <TextPane
             label={kind === "directory" ? "Directory permissions" : "File permissions"}
             action={
-              <span className="font-mono text-[11px] text-accent-300">{octalShort}</span>
+              <span className="font-mono text-[12px] text-accent-300">{octalShort}</span>
             }
           >
             <div className="flex flex-col">
@@ -192,7 +192,7 @@ export function ChmodCalculatorUI() {
               <div className="flex flex-wrap items-center gap-3 border-b border-border px-3.5 py-3">
                 <label
                   htmlFor="chmod-octal"
-                  className="w-20 shrink-0 font-body text-[11.5px] leading-none text-text-muted"
+                  className="w-20 shrink-0 font-body text-[12.5px] leading-none text-text-muted"
                 >
                   Octal
                 </label>
@@ -208,7 +208,7 @@ export function ChmodCalculatorUI() {
                 />
                 <label
                   htmlFor="chmod-symbolic"
-                  className="shrink-0 font-body text-[11.5px] leading-none text-text-muted"
+                  className="shrink-0 font-body text-[12.5px] leading-none text-text-muted"
                 >
                   Symbolic
                 </label>
@@ -226,13 +226,13 @@ export function ChmodCalculatorUI() {
 
               {/* The 3×3 grid. Header row, then one row per class. */}
               <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,3.75rem)] items-center gap-y-1 px-3.5 py-3">
-                <span className="font-mono text-[9.5px] leading-none tracking-[0.12em] text-text-muted">
+                <span className="font-mono text-[11px] leading-none tracking-[0.06em] text-text-muted">
                   WHO
                 </span>
                 {PERMS.map((perm) => (
                   <span
                     key={perm.id}
-                    className="text-center font-mono text-[9.5px] leading-none tracking-[0.12em] text-text-muted"
+                    className="text-center font-mono text-[11px] leading-none tracking-[0.06em] text-text-muted"
                   >
                     {perm.label.toUpperCase()}
                   </span>
@@ -252,13 +252,13 @@ export function ChmodCalculatorUI() {
 
               {/* Special bits, kept apart because they are not part of the grid. */}
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border px-3.5 py-3">
-                <span className="font-mono text-[9.5px] leading-none tracking-[0.12em] text-text-muted">
+                <span className="font-mono text-[11px] leading-none tracking-[0.06em] text-text-muted">
                   SPECIAL
                 </span>
                 {SPECIALS.map((special) => (
                   <label
                     key={special.id}
-                    className="flex cursor-pointer items-center gap-2 font-body text-[12.5px] leading-none text-neutral-300"
+                    className="flex cursor-pointer items-center gap-2 font-body text-[13px] leading-none text-neutral-300"
                   >
                     <input
                       type="checkbox"
@@ -277,7 +277,7 @@ export function ChmodCalculatorUI() {
                 {sentences.map((sentence) => (
                   <span
                     key={sentence}
-                    className="font-body text-[11.5px] leading-[1.55] text-neutral-300"
+                    className="font-body text-[12.5px] leading-[1.55] text-neutral-300"
                   >
                     {sentence}
                   </span>
@@ -313,7 +313,7 @@ export function ChmodCalculatorUI() {
             <button
               onClick={() => void copy(octalCmd, "octal")}
               aria-label={copied === "octal" ? "Copied the octal command" : "Copy the octal command"}
-              className="cursor-pointer font-body text-[10.5px] leading-none text-accent transition-colors hover:text-accent-hover"
+              className="cursor-pointer font-body text-[12px] leading-none text-accent transition-colors hover:text-accent-hover"
             >
               {copied === "octal" ? "Copied!" : "Copy"}
             </button>
@@ -330,7 +330,7 @@ export function ChmodCalculatorUI() {
               aria-label={
                 copied === "symbolic" ? "Copied the symbolic command" : "Copy the symbolic command"
               }
-              className="cursor-pointer font-body text-[10.5px] leading-none text-accent transition-colors hover:text-accent-hover"
+              className="cursor-pointer font-body text-[12px] leading-none text-accent transition-colors hover:text-accent-hover"
             >
               {copied === "symbolic" ? "Copied!" : "Copy"}
             </button>
@@ -340,7 +340,7 @@ export function ChmodCalculatorUI() {
         </CodeBlock>
 
         <CanvasFootnote>
-          TICK A BOX, TYPE AN OCTAL, OR TYPE A SYMBOLIC STRING — ALL THREE STAY IN STEP
+          Tick a box, type an octal, or type a symbolic string — all three stay in step
         </CanvasFootnote>
       </div>
 
@@ -351,7 +351,7 @@ export function ChmodCalculatorUI() {
             primaryLabel={copied === "octal" ? "Copied to clipboard" : "Copy chmod command"}
             onPrimary={() => void copy(octalCmd, "octal")}
             onReset={handleReset}
-            resetLabel="RESET TO 644"
+            resetLabel="Reset to 644"
           />
         }
       >
@@ -471,9 +471,9 @@ function Row({
 }) {
   return (
     <>
-      <span className="font-body text-[12.5px] leading-none text-neutral-300">
+      <span className="font-body text-[13px] leading-none text-neutral-300">
         {label}{" "}
-        <code className="font-mono text-[10.5px] text-text-muted">({letter})</code>
+        <code className="font-mono text-[12px] text-text-muted">({letter})</code>
       </span>
       {PERMS.map((perm) => (
         <span key={perm.id} className="flex justify-center py-1.5">

@@ -144,7 +144,7 @@ describe("SocialMediaImageResizerUI — the numbers are the claim", () => {
     drop();
     expect(
       screen.getByText(
-        "THE PIXEL SIZES ARE THE FACT HERE — THE PLATFORM NAMES ARE WHAT EACH SIZE IS COMMONLY USED FOR, NOT A READING OF ANY PLATFORM’S CURRENT SPEC",
+        "The pixel sizes are the fact here — the platform names are what each size is commonly used for, not a reading of any platform’s current spec",
       ),
     ).toBeInTheDocument();
   });
@@ -213,7 +213,7 @@ describe("SocialMediaImageResizerUI — the selection is what runs", () => {
     fireEvent.click(card("Link preview", 1200, 630));
 
     expect(screen.getByRole("button", { name: /^Resize$/ })).toBeDisabled();
-    expect(screen.getByText("PICK AT LEAST ONE SIZE — NOTHING IS SELECTED")).toBeInTheDocument();
+    expect(screen.getByText("Pick at least one size — nothing is selected")).toBeInTheDocument();
   });
 
   it("counts the files that came back, not the frames that were asked for", async () => {
@@ -230,7 +230,7 @@ describe("SocialMediaImageResizerUI — enlargement is measured, not assumed", (
   it("says nothing when the picture is bigger than every frame chosen", () => {
     // 2400 × 1600 covers a 1080 square and a 1200 × 630 card with room over.
     drop();
-    expect(screen.queryByText(/WILL LOOK\s+SOFTER/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/WILL LOOK\s+SOFTER/i)).not.toBeInTheDocument();
   });
 
   it("names the frames this particular picture is too small for", () => {
@@ -245,12 +245,12 @@ describe("SocialMediaImageResizerUI — enlargement is measured, not assumed", (
     fireEvent.click(card("Link preview", 1200, 630));
     fireEvent.click(card("Avatar", 400, 400));
 
-    expect(screen.queryByText(/BIGGER THAN THAT/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/BIGGER THAN THAT/i)).not.toBeInTheDocument();
 
     fireEvent.click(card("Profile header", 1500, 500));
     expect(
       screen.getByText(
-        "THIS PICTURE IS 800 × 600 — 1 OF THE SELECTED FRAMES IS BIGGER THAN THAT (PROFILE HEADER), SO THAT FILE IS ENLARGED AND WILL LOOK SOFTER",
+        "This picture is 800 × 600 — 1 of the selected frames is bigger than that (Profile header), so that file is enlarged and will look softer",
       ),
     ).toBeInTheDocument();
   });
@@ -271,7 +271,7 @@ describe("SocialMediaImageResizerUI — enlargement is measured, not assumed", (
 
     expect(
       screen.getByText(
-        "THIS PICTURE IS 800 × 600 — 2 OF THE SELECTED FRAMES ARE BIGGER THAN THAT (STORY AND PROFILE HEADER), SO THOSE FILES ARE ENLARGED AND WILL LOOK SOFTER",
+        "This picture is 800 × 600 — 2 of the selected frames are bigger than that (Story and Profile header), so those files are enlarged and will look softer",
       ),
     ).toBeInTheDocument();
   });
@@ -354,7 +354,7 @@ describe("SocialMediaImageResizerUI — the download matches the deck", () => {
     await screen.findByText("2 SIZES");
     expect(screen.queryByRole("button", { name: /Story/ })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("CHANGE THE SIZES"));
+    fireEvent.click(screen.getByText("Change the sizes"));
 
     expect(card("Story", 1080, 1920)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Download / })).not.toBeInTheDocument();
@@ -398,7 +398,7 @@ describe("SocialMediaImageResizerUI — the format control cannot flatten in sil
     fireEvent.click(screen.getByRole("button", { name: "JPG" }));
 
     expect(screen.getByText(ALPHA)).toBeInTheDocument();
-    expect(screen.getByText(/PNG and WEBP keep the transparency/)).toBeInTheDocument();
+    expect(screen.getByText(/PNG and WEBP keep the transparency/i)).toBeInTheDocument();
   });
 
   it("sends the format the chips are showing", async () => {

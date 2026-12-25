@@ -66,6 +66,7 @@ const COMPRESS_VIDEO_UI = readSrc("src/components/tools/CompressVideoUI.tsx");
 const EXTRACT_PDF_IMAGES_UI = readSrc("src/components/tools/ExtractPdfImagesUI.tsx");
 const SUBTITLE_UI = readSrc("src/components/tools/SubtitleConverterUI.tsx");
 const VIDEO_COMPRESS = codeOnly(readSrc("src/lib/tools/video-compress.ts"));
+const VIDEO_ENGINE = codeOnly(readSrc("src/lib/tools/video-engine.ts"));
 const PDF_EXTRACT_IMAGES = codeOnly(readSrc("src/lib/tools/pdf-extract-images.ts"));
 const SUBTITLES = codeOnly(readSrc("src/lib/tools/subtitles.ts"));
 
@@ -114,10 +115,13 @@ describe("compress-video-to-size says what the engine does", () => {
       The single most likely lie on this page. Every other compressor-shaped
       tool on the site runs FFmpeg.wasm, so "powered by FFmpeg" is the sentence
       that writes itself — and it would be false AND would advertise a 31 MB
-      download this page never makes. `video-compress.ts` imports mp4-muxer and
-      calls VideoEncoder; it does not import the FFmpeg loader.
+      download this page never makes. `video-compress.ts` hands the job to
+      the video worker, whose engine calls VideoEncoder; neither imports the
+      FFmpeg loader.
     */
-    expect(VIDEO_COMPRESS).toContain("mp4-muxer");
+    expect(VIDEO_COMPRESS).toContain("@/lib/workers/video-client");
+    expect(VIDEO_ENGINE).toContain("new VideoEncoder(");
+    expect(VIDEO_ENGINE).not.toContain("ffmpeg-loader");
     expect(VIDEO_COMPRESS).not.toContain("ffmpeg-loader");
     expect(copy, "the copy never names the encoder it actually uses").toContain("webcodecs");
     /*
@@ -151,7 +155,7 @@ describe("compress-video-to-size says what the engine does", () => {
       bug.
 
       (a) There is no pass-through anywhere in `compressVideo`. Every run
-          constructs a `VideoEncoder` and re-encodes, so the answer is never
+          goes through `transcodeVideo` and re-encodes, so the answer is never
           the clip you handed it — the component even carries a branch for
           `result.newSize >= file.size` telling the user to keep the original.
           No fix to the bitrate solver changes this, which is why the sentence
@@ -167,19 +171,18 @@ describe("compress-video-to-size says what the engine does", () => {
       that it does not drift back into a guarantee.
     */
     expect(VIDEO_COMPRESS, "the encode path is gone; re-check the copy").toContain(
-      "new VideoEncoder(",
+      "const { blob, warnings } = await transcodeVideo(",
     );
     /*
       "There is no pass-through here" is a claim about the module, and the
       obvious future fix for the inflate bug is to add one — hand the original
       back when it already fits. That would be a fine engine change and would
       make this sentence false, so it fails here rather than on the page: the
-      only Blob this module returns is built from the muxer's own buffer.
+      only Blob this module returns is the one the encoder made.
     */
     expect(VIDEO_COMPRESS, "a pass-through arrived; the copy denies there is one").not.toMatch(
       /blob:\s*file\b/,
     );
-    expect(VIDEO_COMPRESS).toContain("const blob = new Blob([muxer.target.buffer]");
     expect(copy, "the copy promises the original clip back from a re-encoder").not.toMatch(
       /will not .{0,40}inflate|does not inflate|never inflates|the answer is the 4 mb clip/,
     );
@@ -233,10 +236,10 @@ describe("compress-video-to-size says what the engine does", () => {
 
   it("discloses the memory ceiling it shares with compress-video", () => {
     // Both slugs mount CompressVideoUI, which reads the note per slug; the
-    // absent field would print "NO SIZE CAP" over a whole-file decode.
+    // absent field would print "No size limit" over a whole-file decode.
     expect(t.practicalLimitNote).toBeTruthy();
     expect(t.maxSizeMB).toBeUndefined();
-    expect(COMPRESS_VIDEO_UI).toContain('getToolBySlug("compress-video-to-size")');
+    expect(COMPRESS_VIDEO_UI).toContain('toolLimits["compress-video-to-size"].practicalLimitNote');
   });
 });
 

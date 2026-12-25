@@ -35,10 +35,13 @@ const VIEWPORTS = [
 
 const browser = await chromium.launch();
 const results = {};
-for (const vp of VIEWPORTS) {
+/** Tabs per width. Heights do not depend on timing, so the tabs only save time. */
+const TABS = 4;
+
+async function measure(vp, queue) {
   const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
   const page = await ctx.newPage();
-  for (const slug of slugs) {
+  for (let slug = queue.shift(); slug; slug = queue.shift()) {
     await page.goto(`http://localhost:3000/${slug}`, { waitUntil: "domcontentloaded", timeout: 30000 });
     /*
       Neutralise the reservation THIS FILE's previous output is already making.
@@ -67,6 +70,12 @@ for (const vp of VIEWPORTS) {
   }
   await ctx.close();
 }
+await Promise.all(
+  VIEWPORTS.flatMap((vp) => {
+    const queue = [...slugs];
+    return Array.from({ length: TABS }, () => measure(vp, queue));
+  }),
+);
 await browser.close();
 
 const lines = slugs.map((s) => `  "${s}": { sm: ${results[s].sm}, md: ${results[s].md} },`);

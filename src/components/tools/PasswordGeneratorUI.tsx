@@ -145,11 +145,11 @@ export function PasswordGeneratorUI() {
               onCopy={(_, i) => handleCopy(i)}
             />
             <CanvasFootnote>
-              GENERATED LOCALLY · CRYPTO.GETRANDOMVALUES · NOTHING LOGGED
+              Generated locally · crypto.getRandomValues · nothing logged
             </CanvasFootnote>
           </>
         ) : (
-          <p className="py-10 text-center font-body text-[12.5px] leading-[1.5] text-text-muted">
+          <p className="py-10 text-center font-body text-[13px] leading-[1.5] text-text-muted">
             Set the length and character types, then generate.
           </p>
         )}
@@ -179,7 +179,7 @@ export function PasswordGeneratorUI() {
               {(["uppercase", "lowercase", "numbers", "symbols"] as const).map((key) => (
                 <label
                   key={key}
-                  className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300"
+                  className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300"
                 >
                   <input
                     type="checkbox"

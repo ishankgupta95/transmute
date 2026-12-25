@@ -103,10 +103,10 @@ const setAxis = (label: "Rows" | "Columns", value: number) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value: String(value) } });
 
 /** The printed addition, as one string. */
-const sums = () => screen.getByText(/^ACROSS:/).textContent ?? "";
+const sums = () => screen.getByText(/^ACROSS:/i).textContent ?? "";
 
 /** Read the terms of one printed axis back out of it. */
-function terms(axis: "ACROSS" | "DOWN"): { parts: number[]; total: number } {
+function terms(axis: "Across" | "down"): { parts: number[]; total: number } {
   const m = new RegExp(`${axis}: ([0-9 +]+) = (\\d+)`).exec(sums());
   if (!m) throw new Error(`no ${axis} sum in ${JSON.stringify(sums())}`);
   return { parts: m[1].split(" + ").map(Number), total: Number(m[2]) };
@@ -150,7 +150,7 @@ describe("ImageSplitterUI — the tiles add up to the picture", () => {
     // pixel, and not three 334s and an overhang.
     drop();
     setAxis("Columns", 3);
-    expect(sums()).toBe("ACROSS: 333 + 334 + 333 = 1000 PX · DOWN: 500 + 500 = 1000 PX");
+    expect(sums()).toBe("Across: 333 + 334 + 333 = 1000 px · down: 500 + 500 = 1000 px");
   });
 
   it("sums to the source's own dimensions at every grid it will accept", () => {
@@ -178,8 +178,8 @@ describe("ImageSplitterUI — the tiles add up to the picture", () => {
         setAxis("Rows", rows);
         setAxis("Columns", cols);
 
-        const across = terms("ACROSS");
-        const down = terms("DOWN");
+        const across = terms("Across");
+        const down = terms("down");
         expect(across.parts.reduce((a, b) => a + b, 0)).toBe(across.total);
         expect(down.parts.reduce((a, b) => a + b, 0)).toBe(down.total);
         expect(across.total, `${w}×${h} at ${rows}×${cols} across`).toBe(w);
@@ -201,10 +201,10 @@ describe("ImageSplitterUI — the tiles add up to the picture", () => {
 
     expect(
       screen.getByText(
-        "THIS PICTURE HAS TOO FEW PIXELS FOR 10 × 2 — IT IS BEING CUT INTO 4 × 2 INSTEAD, ONE TILE PER PIXEL AT MOST",
+        "This picture has too few pixels for 10 × 2 — it is being cut into 4 × 2 instead, one tile per pixel at most",
       ),
     ).toBeInTheDocument();
-    expect(sums()).toBe("ACROSS: 2 + 2 = 4 PX · DOWN: 1 + 1 + 1 + 1 = 4 PX");
+    expect(sums()).toBe("Across: 2 + 2 = 4 px · down: 1 + 1 + 1 + 1 = 4 px");
   });
 });
 
@@ -230,7 +230,7 @@ describe("ImageSplitterUI — the count is what came back", () => {
 
     expect(screen.getByRole("button", { name: "Split" })).toBeDisabled();
     expect(
-      screen.getByText("A 1 × 1 GRID IS THE PICTURE YOU ALREADY HAVE — RAISE THE ROWS OR THE COLUMNS"),
+      screen.getByText("A 1 × 1 grid is the picture you already have — raise the rows or the columns"),
     ).toBeInTheDocument();
   });
 
@@ -318,7 +318,7 @@ describe("ImageSplitterUI — the download matches the deck", () => {
     // is still loading the URL the deck has swapped away from.
     vi.useFakeTimers();
     try {
-      fireEvent.click(screen.getByText("CHANGE THE GRID"));
+      fireEvent.click(screen.getByText("Change the grid"));
       vi.advanceTimersByTime(1500);
     } finally {
       vi.useRealTimers();
@@ -351,7 +351,7 @@ describe("ImageSplitterUI — the flatten a JPG grid would do is disclosed", () 
 
     expect(screen.getByText(ALPHA)).toBeInTheDocument();
     // The escape hatch is named from the picker's own format list.
-    expect(screen.getByText(/PNG and WEBP keep the transparency/)).toBeInTheDocument();
+    expect(screen.getByText(/PNG and WEBP keep the transparency/i)).toBeInTheDocument();
   });
 
   it("stays quiet for a JPEG source, which had no transparency to lose", () => {

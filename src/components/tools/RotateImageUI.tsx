@@ -92,8 +92,8 @@ function turnLabel(degrees: number): string {
  */
 function encodeNote(format: EditOutputFormat): string {
   return format === "png"
-    ? "PNG OUTPUT IS A LOSSLESS RE-ENCODE OF THE DECODED PIXELS — NO NEW COMPRESSION ARTEFACTS ARE ADDED, BUT THE ORIGINAL'S EXIF DOES NOT COME THROUGH."
-    : `${format.toUpperCase()} OUTPUT RE-ENCODES EVERY PIXEL — THE DOWNLOAD IS ONE COMPRESSION GENERATION FURTHER ON THAN THE FILE YOU DROPPED.`;
+    ? "PNG output is a lossless re-encode of the decoded pixels — no new compression artefacts are added, but the original's EXIF does not come through."
+    : `${format.toUpperCase()} output re-encodes every pixel — the download is one compression generation further on than the file you dropped.`;
 }
 
 interface RotateImageUIProps {
@@ -169,7 +169,7 @@ export function RotateImageUI({ acceptFormats }: RotateImageUIProps) {
 
   if (!file) {
     return (
-      <DropZone accept={acceptFormats} onFiles={handleFiles} label="Upload an image to rotate" />
+      <DropZone accept={acceptFormats} onFiles={handleFiles} label="Drop an image to rotate" />
     );
   }
 
@@ -214,7 +214,7 @@ export function RotateImageUI({ acceptFormats }: RotateImageUIProps) {
               className={STAGE_MEDIA}
             />
           )}
-          <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] text-accent-300">
+          <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300">
             {result ? "ROTATED" : `WILL TURN ${turnLabel(degrees)}`}
           </span>
         </CanvasStage>
@@ -250,7 +250,7 @@ export function RotateImageUI({ acceptFormats }: RotateImageUIProps) {
             existed, which is the half of this the user cannot check. */}
         {plan?.scaled && !result && (
           <CanvasFootnote>
-            {`A BROWSER CANVAS CANNOT HOLD AN EDGE LONGER THAN ${MAX_CANVAS_DIMENSION} PIXELS, SO THE TURNED PICTURE IS REDUCED WHOLE TO ${plan.width} × ${plan.height} RATHER THAN SQUASHED`}
+            {`A browser canvas cannot hold an edge longer than ${MAX_CANVAS_DIMENSION} pixels, so the turned picture is reduced whole to ${plan.width} × ${plan.height} rather than squashed`}
           </CanvasFootnote>
         )}
 
@@ -281,7 +281,7 @@ export function RotateImageUI({ acceptFormats }: RotateImageUIProps) {
             )}
             <ToolResetLink
               onClick={handleReset}
-              label={result ? "ROTATE ANOTHER" : "CLEAR"}
+              label="Start over"
             />
           </>
         }
@@ -296,7 +296,7 @@ export function RotateImageUI({ acceptFormats }: RotateImageUIProps) {
               onChange={handleDegrees}
               options={ROTATIONS}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {EXIF_NOTE}
             </span>
           </ToolControl>
@@ -332,7 +332,7 @@ export function RotateImageUI({ acceptFormats }: RotateImageUIProps) {
         {/* Engine facts, stated only where true. */}
         <ToolAdvanced
           rows={[
-            ["EXIF orientation", "APPLIED BEFORE THE TURN"],
+            ["EXIF orientation", "Applied before the turn"],
             ["EXIF + GPS", "STRIPPED"],
             ["Colour space", "sRGB"],
             ["Transparency", format === "jpeg" ? "WHITE FILL" : "PRESERVED"],

@@ -5,6 +5,7 @@ import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { WarningMessage } from "@/components/tools/WarningMessage";
 import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { imagesToPdf, type PageSize } from "@/lib/tools/pdf-engine";
 import { prepareForPdf, type PreparedPage } from "@/lib/tools/images-to-pdf-prep";
 import {
@@ -53,6 +54,8 @@ interface ImagesToPdfUIProps {
 }
 
 export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
+  const latest = useLatestRun();
+  const adds = useLatestRun();
   const [entries, setEntries] = useState<ImageEntry[]>([]);
   const [pageSize, setPageSize] = useState<PageSize>("a4");
   const [status, setStatus] = useState<"idle" | "processing" | "done" | "error">("idle");
@@ -83,13 +86,14 @@ export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
   const disposedRef = useRef(false);
 
   const prepareAndAdd = useCallback(async (files: File[]) => {
+    const wanted = adds.join();
     setError(null);
     const added: ImageEntry[] = [];
     const failures: string[] = [];
     for (const file of files) {
       // Prep is async, so the component can unmount mid-batch; the setEntries
       // below would then no-op and every URL created here would leak.
-      if (disposedRef.current) break;
+      if (disposedRef.current || !wanted()) break;
       try {
         const prepared = await prepareForPdf(file);
         const first = prepared.pages[0];
@@ -112,11 +116,12 @@ export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
       invalidation still runs here (not just up front) so a built PDF cannot
       survive a batch that lands after a slow decode.
     */
-    if (disposedRef.current) {
+    if (disposedRef.current || !wanted()) {
       added.forEach((e) => URL.revokeObjectURL(e.url));
       return;
     }
     if (added.length > 0) {
+      latest.cancel();
       setEntries((prev) => [...prev, ...added]);
       setResult(null);
       setElapsed(null);
@@ -130,7 +135,7 @@ export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
           : failures[0],
       );
     }
-  }, []);
+  }, [adds, latest]);
 
   const handleFiles = useCallback(
     (files: File[]) => {
@@ -140,6 +145,7 @@ export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
   );
 
   const removeEntry = useCallback((idx: number) => {
+    latest.cancel();
     setEntries((prev) => {
       URL.revokeObjectURL(prev[idx].url);
       return prev.filter((_, i) => i !== idx);
@@ -150,7 +156,7 @@ export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
     // The Move buttons would otherwise keep pointing at a slot that now holds
     // a different image.
     setFocusedIdx(null);
-  }, []);
+  }, [latest]);
 
   /*
     One mover for all three input paths — drag, ← / →, and the Move buttons.
@@ -226,6 +232,7 @@ export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
 
   const handleConvert = useCallback(async () => {
     if (entries.length === 0) return;
+    const isCurrent = latest.start();
     setStatus("processing");
     setError(null);
     setElapsed(null);
@@ -236,6 +243,7 @@ export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
         e.pages.map((p) => ({ bytes: p.bytes, type: p.type })),
       );
       const pdfBytes = await imagesToPdf(images, pageSize);
+      if (!isCurrent()) return;
       setResult(new Blob([pdfBytes as BlobPart], { type: "application/pdf" }));
       // A tiny PDF finishes in tens of milliseconds; "Done in 0.0 s" reads
       // like a stopwatch that never started. Sub-second runs report ms.
@@ -243,12 +251,15 @@ export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
       setElapsed(ms < 950 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
       setStatus("done");
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Failed to create PDF");
       setStatus("error");
     }
-  }, [entries, pageSize]);
+  }, [entries, pageSize, latest]);
 
   const handleReset = useCallback(() => {
+    latest.cancel();
+    adds.cancel();
     entries.forEach((e) => URL.revokeObjectURL(e.url));
     setEntries([]);
     setResult(null);
@@ -257,7 +268,7 @@ export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
     setError(null);
     setFocusedIdx(null);
     setAnnouncement("");
-  }, [entries]);
+  }, [entries, adds, latest]);
 
   /*
     The thumbnails' object URLs outlive a client-side navigation otherwise:
@@ -289,7 +300,14 @@ export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
   return (
     <>
       <div className={CANVAS_COLUMN}>
-        <DropZone accept={acceptFormats} multiple onFiles={handleFiles} disabled={status === "processing"} />
+        <DropZone
+          accept={acceptFormats}
+          multiple
+          onFiles={handleFiles}
+          disabled={status === "processing"}
+          compact={entries.length > 0}
+          label={entries.length > 0 ? "Add more images" : undefined}
+        />
 
         {entries.length > 0 && (
           <>
@@ -365,7 +383,7 @@ export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
                 <span aria-hidden="true" className="text-[20px] leading-none font-light">
                   +
                 </span>
-                <span className="font-body text-[11px] leading-none">Add image</span>
+                <span className="font-body text-[12px] leading-none">Add image</span>
               </button>
               <input
                 ref={addInputRef}
@@ -434,7 +452,7 @@ export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
                 primaryDisabled={entries.length === 0 || status === "processing"}
               />
             )}
-            {entries.length > 0 && <ToolResetLink onClick={handleReset} label="START OVER" />}
+            {entries.length > 0 && <ToolResetLink onClick={handleReset} label="Start over" />}
           </>
         }
       >
@@ -447,6 +465,7 @@ export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
               // The stat strip reads the live page size, so leaving the old
               // PDF downloadable would label A4 bytes as LETTER. Dropping it
               // also brings the Create PDF action back through the ternary.
+              latest.cancel();
               setPageSize(v);
               setResult(null);
               setElapsed(null);
@@ -472,7 +491,7 @@ export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
                 disabled={focusedIdx === null || focusedIdx === 0}
                 className={chipClass(
                   false,
-                  "flex-1 rounded-[6px] px-2 py-[7px] text-[11.5px] disabled:cursor-not-allowed disabled:opacity-45",
+                  "flex-1 rounded-[6px] px-2 py-[7px] text-[12.5px] disabled:cursor-not-allowed disabled:opacity-45",
                 )}
               >
                 Move left
@@ -483,13 +502,13 @@ export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
                 disabled={focusedIdx === null || focusedIdx >= entries.length - 1}
                 className={chipClass(
                   false,
-                  "flex-1 rounded-[6px] px-2 py-[7px] text-[11.5px] disabled:cursor-not-allowed disabled:opacity-45",
+                  "flex-1 rounded-[6px] px-2 py-[7px] text-[12.5px] disabled:cursor-not-allowed disabled:opacity-45",
                 )}
               >
                 Move right
               </button>
             </div>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {focusedIdx === null
                 ? "Tap or focus an image to move it, or drag it with a mouse."
                 : `Moving ${entries[focusedIdx].file.name} (position ${focusedIdx + 1} of ${entries.length}).`}
@@ -504,7 +523,7 @@ export function ImagesToPdfUI({ acceptFormats }: ImagesToPdfUIProps) {
               ["Pages", String(totalPages)],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {entries.length === 0
               ? "Add images to build a PDF."
               : "Drag the thumbnails to set page order, or focus one and use ← / →."}

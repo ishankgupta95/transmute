@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
+import { WarningMessage } from "@/components/tools/WarningMessage";
 import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
 import { useFileProcessor, type FileProcessorContext } from "@/hooks/useFileProcessor";
@@ -30,13 +31,13 @@ import {
 import { extractFilmstrip } from "@/lib/tools/media-preview";
 import { CANVAS_COLUMN, STAGE_GROW, STAGE_MEDIA } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 
 /** Frame count the doc's strip draws. */
 const FILMSTRIP_FRAMES = 16;
 
 /* Same registry read as CompressVideoUI — see the note there. */
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("webm-to-mp4")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["webm-to-mp4"].practicalLimitNote;
 
 export function WebmToMp4UI() {
   // Read only after mount so the static export can't bake the build
@@ -141,7 +142,7 @@ export function WebmToMp4UI() {
               onLoadedMetadata={readSourceMeta}
               className={cn(STAGE_MEDIA, "bg-black")}
             />
-            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] text-accent-300">
+            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300">
               MP4
             </span>
           </CanvasStage>
@@ -176,6 +177,9 @@ export function WebmToMp4UI() {
         {status === "error" && (
           <ErrorMessage message={error} />
         )}
+        {result?.warnings?.map((warning) => (
+          <WarningMessage key={warning} message={warning} />
+        ))}
         {/* The same pre-flight banner as the drop state — it is what explains
             the disabled primary once a file is already loaded. */}
         {unsupported && status !== "error" && (
@@ -220,7 +224,7 @@ export function WebmToMp4UI() {
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "CONVERT ANOTHER" : "CANCEL"}
+                label="Start over"
               />
             )}
           </>
@@ -234,7 +238,7 @@ export function WebmToMp4UI() {
               ["Progress", status === "processing" ? `${progress}%` : status === "done" ? "100%" : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Video is re-encoded to H.264 and audio to AAC so the file plays anywhere.
           </span>
         </ToolAsideSection>

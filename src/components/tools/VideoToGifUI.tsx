@@ -45,6 +45,8 @@ const FILMSTRIP_FRAMES = 16;
 
 export function VideoToGifUI() {
   const [file, setFile] = useState<File | null>(null);
+  /** The file on screen, so a slow answer about an earlier one is dropped. */
+  const currentFileRef = useRef<File | null>(null);
   // The hook revokes on unmount and on swap; the hand-rolled version only
   // revoked on swap, so navigating away pinned the source blob for the tab.
   const videoUrl = useObjectUrl(file);
@@ -58,7 +60,7 @@ export function VideoToGifUI() {
   const [fps, setFps] = useState(10);
   const [width, setWidth] = useState(320);
   const [preset, setPreset] = useState<string>("custom");
-  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const processFn = useCallback(
     async (f: File, _options: void, ctx: FileProcessorContext) => {
@@ -137,9 +139,12 @@ export function VideoToGifUI() {
       const f = files[0];
       if (!f) return;
       setFile(f);
+      currentFileRef.current = f;
       reset();
       setFrames([]);
       setVideoDims(null);
+      setDuration(0);
+      setLoadError(null);
 
       // Decoration only — see VideoTrimmerUI.
       extractFilmstrip(f, FILMSTRIP_FRAMES)
@@ -149,23 +154,21 @@ export function VideoToGifUI() {
     [reset],
   );
 
-  // Reading metadata: wire to the rendered <video> element via onLoadedMetadata
-  // (no need for a hidden video element). `resolveDuration` covers the
-  // MediaRecorder WebM case, where the container declares no duration and the
-  // element reports Infinity — that used to leave the sliders dead at max=0 and
-  // the conversion produced a 1-byte "GIF".
-  const handleVideoLoadedMetadata = useCallback(async () => {
-    const v = videoRef.current;
-    if (!v) return;
-    if (v.videoWidth > 0 && v.videoHeight > 0) {
-      setVideoDims({ w: v.videoWidth, h: v.videoHeight });
+  const readSource = useCallback(async (player: HTMLVideoElement | null) => {
+    const f = currentFileRef.current;
+    if (!f) return;
+    try {
+      const { readClip } = await import("@/lib/tools/clip-info");
+      const { seconds, dims } = await readClip(f, player);
+      if (currentFileRef.current !== f) return;
+      setLoadError(null);
+      setVideoDims(dims);
+      setDuration(seconds);
+      setStartTime(0);
+      setEndTime(Math.min(seconds, 10));
+    } catch (err) {
+      if (currentFileRef.current === f) setLoadError(err instanceof Error ? err.message : "Couldn't read this video.");
     }
-    const { resolveDuration } = await import("@/lib/tools/video-utils");
-    const dur = await resolveDuration(v);
-    if (!Number.isFinite(dur) || dur <= 0) return;
-    setDuration(dur);
-    setStartTime(0);
-    setEndTime(Math.min(dur, 10));
   }, []);
 
   const handleConvert = useCallback(() => {
@@ -175,6 +178,8 @@ export function VideoToGifUI() {
 
   const handleReset = useCallback(() => {
     setFile(null);
+    currentFileRef.current = null;
+    setLoadError(null);
     setDuration(0);
     setVideoDims(null);
     setStartTime(0);
@@ -183,7 +188,7 @@ export function VideoToGifUI() {
   }, [reset]);
 
   if (!file) {
-    return <DropZone accept=".mp4,.webm,.mov" onFiles={handleFiles} />;
+    return <DropZone accept=".mp4,.webm,.mov,.m4v,.mkv" onFiles={handleFiles} />;
   }
 
   // The filmstrip overlay works in percentages of the clip.
@@ -203,13 +208,13 @@ export function VideoToGifUI() {
         {videoUrl && (
           <CanvasStage className={cn(STAGE_GROW, "flex items-center justify-center bg-black")}>
             <video
-              ref={videoRef}
               src={videoUrl}
               controls
-              onLoadedMetadata={handleVideoLoadedMetadata}
+              onLoadedMetadata={(e) => readSource(e.currentTarget)}
+              onError={() => readSource(null)}
               className={cn(STAGE_MEDIA, "bg-black")}
             />
-            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] text-accent-300">
+            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300">
               GIF
             </span>
           </CanvasStage>
@@ -230,6 +235,7 @@ export function VideoToGifUI() {
           disabled={status === "processing"}
         />
 
+        {loadError && <ErrorMessage message={loadError} />}
         {status === "error" && error && <ErrorMessage message={error} />}
 
         <StatStrip
@@ -301,7 +307,7 @@ export function VideoToGifUI() {
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "CONVERT ANOTHER" : "CANCEL"}
+                label="Start over"
               />
             )}
           </>
@@ -324,7 +330,7 @@ export function VideoToGifUI() {
               disabled={status === "processing"}
               options={FPS_OPTIONS.map((f) => ({ value: f, label: String(f) }))}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               fps. Every frame is stored whole in a GIF, so this drives the file size hardest.
             </span>
           </ToolControl>
@@ -338,7 +344,7 @@ export function VideoToGifUI() {
               disabled={status === "processing"}
               options={WIDTH_OPTIONS.map((w) => ({ value: w, label: String(w) }))}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               px — height follows the source aspect ratio.
             </span>
           </ToolControl>
@@ -348,7 +354,7 @@ export function VideoToGifUI() {
         <ToolAdvanced
           rows={[
             ["Palette", "256 / FRAME (RGB444)"],
-            ["Dither", "NONE — NEAREST MATCH"],
+            ["Dither", "None — nearest match"],
             ["Loop", "INFINITE"],
           ]}
         />

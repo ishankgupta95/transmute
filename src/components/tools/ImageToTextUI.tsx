@@ -17,6 +17,7 @@ import {
   CanvasFootnote,
   CanvasHeader,
   lineCount,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
@@ -28,10 +29,6 @@ import { triggerDownload } from "@/lib/utils/download";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import type { OcrResult } from "@/lib/tools/ocr";
 import { cn } from "@/lib/utils/cn";
-
-/** Matches PdfToTextUI's pane ring; see the note there for why it needs `outline-solid`. */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 /** As in PdfToTextUI: a `<pre>` lays out every character it is handed. */
 const PREVIEW_LIMIT = 20_000;
@@ -177,13 +174,13 @@ export function ImageToTextUI({ acceptFormats }: { acceptFormats: string }) {
                 <>
                   <button
                     onClick={handleCopy}
-                    className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                    className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                   >
                     {copied ? "Copied!" : "Copy"}
                   </button>
                   <button
                     onClick={handleDownload}
-                    className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                    className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                   >
                     Download
                   </button>
@@ -204,13 +201,13 @@ export function ImageToTextUI({ acceptFormats }: { acceptFormats: string }) {
 
         {text.length > PREVIEW_LIMIT && (
           <CanvasFootnote>
-            PREVIEWING THE FIRST {PREVIEW_LIMIT.toLocaleString()} OF {text.length.toLocaleString()}{" "}
-            CHARACTERS — COPY AND DOWNLOAD CARRY ALL OF IT
+            Previewing the first {PREVIEW_LIMIT.toLocaleString()} of {text.length.toLocaleString()}{" "}
+            characters — copy and download carry all of it
           </CanvasFootnote>
         )}
 
         <CanvasFootnote>
-          OCR IS A GUESS, NOT A TRANSCRIPT — CHECK ANYTHING THAT MATTERS AGAINST THE PICTURE
+          OCR is a guess, not a transcript — check anything that matters against the picture
         </CanvasFootnote>
 
         {error && <ErrorMessage message={error} />}
@@ -239,7 +236,7 @@ export function ImageToTextUI({ acceptFormats }: { acceptFormats: string }) {
                 <ToolActions primaryLabel="Try again" onPrimary={() => void handleFiles([file])} />
               )
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE IMAGE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -261,7 +258,7 @@ export function ImageToTextUI({ acceptFormats }: { acceptFormats: string }) {
         </ToolAsideSection>
 
         <ToolAsideSection label="LANGUAGE">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             English, using the Latin alphabet. Other languages each need their own model file, and
             only the English one is served here.
           </span>
@@ -276,14 +273,14 @@ export function ImageToTextUI({ acceptFormats }: { acceptFormats: string }) {
             needs a Cache API lookup this component does not make, and
             eviction is per-origin, total and silent.
           */}
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Tesseract, compiled to WebAssembly — 4.9 MB, fetched from this site the first time you
             read an image and never before. The picture is not uploaded: the engine comes to it.
           </span>
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT YOU GET">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Printed text, in reading order down the page. Columns come out one after another rather
             than side by side, and a table loses its rows and columns — the cells arrive as separate
             lines. Handwriting is not supported at all.

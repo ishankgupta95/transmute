@@ -101,8 +101,8 @@ const MAX_EDGE = MAX_BORDER_PX;
  */
 function encodeNote(format: EditOutputFormat): string {
   return format === "png"
-    ? "PNG OUTPUT IS A LOSSLESS RE-ENCODE OF THE DECODED PIXELS — NO NEW COMPRESSION ARTEFACTS ARE ADDED, BUT THE ORIGINAL'S EXIF DOES NOT COME THROUGH."
-    : `${format.toUpperCase()} OUTPUT RE-ENCODES EVERY PIXEL — THE DOWNLOAD IS ONE COMPRESSION GENERATION FURTHER ON THAN THE FILE YOU DROPPED.`;
+    ? "PNG output is a lossless re-encode of the decoded pixels — no new compression artefacts are added, but the original's EXIF does not come through."
+    : `${format.toUpperCase()} output re-encodes every pixel — the download is one compression generation further on than the file you dropped.`;
 }
 
 /** `#RRGGBB` is what `<input type="color">` emits and what the engine reads. */
@@ -207,7 +207,7 @@ export function AddBorderUI({ acceptFormats }: AddBorderUIProps) {
       <DropZone
         accept={acceptFormats}
         onFiles={handleFiles}
-        label="Upload an image to add a border to"
+        label="Drop an image to add a border to"
       />
     );
   }
@@ -256,7 +256,7 @@ export function AddBorderUI({ acceptFormats }: AddBorderUIProps) {
               className={STAGE_MEDIA}
             />
           )}
-          <span className="absolute top-3 right-3.5 flex items-center gap-1.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] text-accent-300">
+          <span className="absolute top-3 right-3.5 flex items-center gap-1.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300">
             <span
               aria-hidden="true"
               className="size-2.5 rounded-[2px] border border-neutral-700"
@@ -299,7 +299,7 @@ export function AddBorderUI({ acceptFormats }: AddBorderUIProps) {
             until the download existed. */}
         {plan?.scaled && !result && (
           <CanvasFootnote>
-            {`A BROWSER CANVAS CANNOT HOLD AN EDGE LONGER THAN ${MAX_CANVAS_DIMENSION} PIXELS, SO THE FRAMED PICTURE IS REDUCED WHOLE TO ${plan.width} × ${plan.height} RATHER THAN SQUASHED`}
+            {`A browser canvas cannot hold an edge longer than ${MAX_CANVAS_DIMENSION} pixels, so the framed picture is reduced whole to ${plan.width} × ${plan.height} rather than squashed`}
           </CanvasFootnote>
         )}
 
@@ -328,14 +328,14 @@ export function AddBorderUI({ acceptFormats }: AddBorderUIProps) {
                 primaryDisabled={isProcessing}
               />
             )}
-            <ToolResetLink onClick={handleReset} label={result ? "BORDER ANOTHER" : "CLEAR"} />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
         <ToolControlGroup>
           <ToolControl label="BORDER">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-body text-[11px] text-text-muted">
+              <span className="font-body text-[12px] text-text-muted">
                 {linked ? "One width on every edge" : "A width per edge"}
               </span>
               <button
@@ -375,7 +375,7 @@ export function AddBorderUI({ acceptFormats }: AddBorderUIProps) {
 
             {linked ? (
               <label className="flex flex-col gap-1">
-                <span className="font-body text-[11px] text-text-muted">All edges</span>
+                <span className="font-body text-[12px] text-text-muted">All edges</span>
                 <input
                   type="number"
                   min={0}
@@ -391,7 +391,7 @@ export function AddBorderUI({ acceptFormats }: AddBorderUIProps) {
               <div className="grid grid-cols-2 gap-2">
                 {EDGES.map((edge) => (
                   <label key={edge.key} className="flex min-w-0 flex-col gap-1">
-                    <span className="font-body text-[11px] text-text-muted">{edge.label}</span>
+                    <span className="font-body text-[12px] text-text-muted">{edge.label}</span>
                     <input
                       type="number"
                       min={0}
@@ -431,7 +431,7 @@ export function AddBorderUI({ acceptFormats }: AddBorderUIProps) {
               />
             </div>
             {!HEX.test(colour) && (
-              <span className="font-body text-[10.5px] leading-[1.5] text-warning">
+              <span className="font-body text-[12px] leading-[1.5] text-warning">
                 That is not a six-digit hex colour, so the border would not be the colour you
                 asked for. Write it as #rrggbb.
               </span>
@@ -474,7 +474,7 @@ export function AddBorderUI({ acceptFormats }: AddBorderUIProps) {
             // ceiling, and the plan is what knows whether it did.
             [
               "Source pixels",
-              plan?.scaled ? "NOT CROPPED — SCALED TO FIT THE CANVAS" : "NOT CROPPED OR SCALED",
+              plan?.scaled ? "Not cropped — scaled to fit the canvas" : "Not cropped or scaled",
             ],
             ["EXIF + GPS", "STRIPPED"],
             ["Colour space", "sRGB"],

@@ -5,6 +5,7 @@ import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
 import { RotateCw } from "lucide-react";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { rotatePdfPages, getPageCount, loadPdfjsDocument, renderPageFromDoc } from "@/lib/tools/pdf-engine";
 import {
   ToolActions,
@@ -20,6 +21,8 @@ import { formatFileSize } from "@/lib/utils/file-helpers";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 
 export function RotatePdfUI() {
+  const latest = useLatestRun();
+  const loads = useLatestRun();
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState(0);
   const [selectedPages, setSelectedPages] = useState<Set<number>>(new Set());
@@ -36,6 +39,8 @@ export function RotatePdfUI() {
   const handleFiles = useCallback(async (files: File[]) => {
     const f = files[0];
     if (!f) return;
+    latest.cancel();
+    const isCurrent = loads.start();
     setFile(f);
     setResult(null);
     setStatus("loading");
@@ -46,14 +51,16 @@ export function RotatePdfUI() {
     try {
       const buf = await f.arrayBuffer();
       const count = await getPageCount(buf);
+      if (!isCurrent()) return;
       setPageCount(count);
       setSelectedPages(new Set(Array.from({ length: count }, (_, i) => i)));
       setStatus("idle");
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Failed to load PDF");
       setStatus("error");
     }
-  }, []);
+  }, [latest, loads]);
 
   useEffect(() => {
     if (!file || pageCount === 0 || thumbsLoadedRef.current) return;
@@ -81,16 +88,18 @@ export function RotatePdfUI() {
         }
         if (!cancelled) setThumbnails(thumbs);
       } finally {
-        await doc.destroy();
+        await doc.loadingTask.destroy();
         doc = null;
       }
-    })();
+    })().catch(() => {
+      // No previews: the page numbers on the tiles are enough to work with.
+    });
     return () => {
       cancelled = true;
       // Cleared on teardown, not only in handleFiles / handleReset — see the
       // note on the identical effect in SplitPdfUI.
       thumbsLoadedRef.current = false;
-      void doc?.destroy();
+      void doc?.loadingTask.destroy();
     };
   }, [file, pageCount]);
 
@@ -101,10 +110,11 @@ export function RotatePdfUI() {
     previous selection with no way to re-run short of re-uploading.
   */
   const invalidate = useCallback(() => {
+    latest.cancel();
     setResult(null);
     setElapsed(null);
-    setStatus((s) => (s === "done" ? "idle" : s));
-  }, []);
+    setStatus((s) => (s === "loading" ? s : "idle"));
+  }, [latest]);
 
   const togglePage = useCallback((idx: number) => {
     setSelectedPages((prev) => {
@@ -128,6 +138,7 @@ export function RotatePdfUI() {
 
   const handleRotate = useCallback(async () => {
     if (!file || selectedPages.size === 0) return;
+    const isCurrent = latest.start();
     setStatus("processing");
     setError(null);
     setElapsed(null);
@@ -136,6 +147,7 @@ export function RotatePdfUI() {
       const freshData = new Uint8Array(await file.arrayBuffer());
       const indices = Array.from(selectedPages).sort((a, b) => a - b);
       const bytes = await rotatePdfPages(freshData, indices, angle);
+      if (!isCurrent()) return;
       setResult(new Blob([bytes as BlobPart], { type: "application/pdf" }));
       // A tiny PDF finishes in tens of milliseconds; "Done in 0.0 s" reads
       // like a stopwatch that never started. Sub-second runs report ms.
@@ -143,12 +155,15 @@ export function RotatePdfUI() {
       setElapsed(ms < 950 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
       setStatus("done");
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Failed to rotate PDF");
       setStatus("error");
     }
-  }, [file, selectedPages, angle]);
+  }, [file, selectedPages, angle, latest]);
 
   const handleReset = useCallback(() => {
+    latest.cancel();
+    loads.cancel();
     setFile(null);
     setPageCount(0);
     setSelectedPages(new Set());
@@ -158,7 +173,7 @@ export function RotatePdfUI() {
     setElapsed(null);
     setStatus("idle");
     setError(null);
-  }, []);
+  }, [latest, loads]);
 
   if (!file) return <DropZone accept=".pdf" onFiles={handleFiles} />;
 
@@ -170,7 +185,7 @@ export function RotatePdfUI() {
           // The doc's document-branch readout is a technical line, not prose:
           // "24 PAGES · 12.4 MB". The size was the fact the header was missing.
           meta={`${pageCount} PAGE${pageCount !== 1 ? "S" : ""} · ${formatFileSize(file.size)}`}
-          trailing={`${selectedPages.size} PAGES SELECTED`}
+          trailing={`${selectedPages.size} PAGE${selectedPages.size === 1 ? "" : "S"} SELECTED`}
         />
 
         <PageDeck>
@@ -197,8 +212,8 @@ export function RotatePdfUI() {
           ))}
         </PageDeck>
         {pageCount > 50 && (
-          <p className="m-0 font-mono text-[9.5px] leading-none tracking-[0.06em] text-text-muted">
-            THUMBNAILS RENDERED FOR THE FIRST 50 OF {pageCount} PAGES — EVERY PAGE STAYS SELECTABLE
+          <p className="m-0 font-mono text-[11px] leading-none tracking-[0.06em] text-text-muted">
+            Thumbnails rendered for the first 50 of {pageCount} pages — every page stays selectable
           </p>
         )}
 
@@ -233,7 +248,7 @@ export function RotatePdfUI() {
                 primaryDisabled={selectedPages.size === 0 || status === "processing"}
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -255,7 +270,7 @@ export function RotatePdfUI() {
                 { value: 270, label: "270°" },
               ]}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Clockwise. 270° is the same as 90° counter-clockwise.
             </span>
           </ToolControl>

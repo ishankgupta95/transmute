@@ -251,7 +251,7 @@ test.describe("PDF golden paths", () => {
     await expect(page.getByText("0 PAGES WILL BE REMOVED")).toBeVisible({ timeout: 15_000 });
     await page.getByLabel("Page range").fill("2");
     await page.getByLabel("Page range").press("Enter");
-    await expect(page.getByText("1 PAGES WILL BE REMOVED")).toBeVisible();
+    await expect(page.getByText("1 PAGE WILL BE REMOVED")).toBeVisible();
 
     await page.getByRole("button", { name: /^Delete 1 page$/ }).click();
     const { suggestedFilename, download } = await waitForDownload(page, downloadButton(page));
@@ -413,7 +413,7 @@ test.describe("PDF stale-result invalidation", () => {
     await page.getByRole("button", { name: /Add page numbers/i }).click();
     await expect(downloadButton(page)).toBeVisible({ timeout: 30_000 });
 
-    await page.getByRole("button", { name: "TR", exact: true }).click();
+    await page.getByRole("button", { name: "Top right", exact: true }).click();
     await downloadGone(page);
     await expect(page.getByRole("button", { name: /Add page numbers/i })).toBeVisible();
   });

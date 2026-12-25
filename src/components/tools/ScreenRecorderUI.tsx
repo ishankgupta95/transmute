@@ -89,10 +89,10 @@ export function ScreenRecorderUI() {
               className="mt-0.5 rounded border-border accent-accent"
             />
             <span>
-              <span className="block text-[12.5px] leading-[1.2] text-neutral-300">
+              <span className="block text-[13px] leading-[1.2] text-neutral-300">
                 Include microphone audio
               </span>
-              <span className="mt-1 block font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="mt-1 block font-body text-[12px] leading-[1.5] text-text-muted">
                 Record narration along with screen capture
               </span>
             </span>

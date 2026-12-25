@@ -99,4 +99,36 @@ describe("CsvToJsonUI", () => {
     expect(parsed[0].b).toBe("");
     expect(parsed[0].c).toBe("");
   });
+
+  describe("data that used to be dropped without a word", () => {
+    function convert(csv: string): unknown {
+      render(<CsvToJsonUI />);
+      fireEvent.change(screen.getByLabelText("Input CSV"), { target: { value: csv } });
+      fireEvent.click(screen.getByText("Convert to JSON"));
+      return JSON.parse(screen.getByLabelText("JSON output").textContent!);
+    }
+
+    it("keeps both columns when two headers share a name, and says so", () => {
+      expect(convert("name,email,email\nAda,home@x,work@x")).toEqual([
+        { name: "Ada", email: "home@x", email_2: "work@x" },
+      ]);
+      expect(screen.getByRole("status")).toHaveTextContent("email_2");
+    });
+
+    it("keeps cells beyond the header, and says so", () => {
+      expect(convert("a,b\n1,2,3\n4,5")).toEqual([
+        { a: "1", b: "2", column_3: "3" },
+        { a: "4", b: "5", column_3: "" },
+      ]);
+      expect(screen.getByRole("status")).toHaveTextContent("column_3");
+    });
+
+    it.each([
+      ["tab", "name\tcity\nAda\tParis, France"],
+      ["semicolon", "name;city\nAda;Paris, France"],
+    ])("splits %s-separated data into its columns", (_label, csv) => {
+      expect(convert(csv)).toEqual([{ name: "Ada", city: "Paris, France" }]);
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+  });
 });

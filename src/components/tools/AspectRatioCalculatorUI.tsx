@@ -41,7 +41,7 @@ type SolveFor = "width" | "height" | "ratio";
 
 const ROW =
   "flex flex-wrap items-center gap-3 border-b border-border px-3.5 py-3 last:border-b-0";
-const ROW_LABEL = "w-28 shrink-0 font-body text-[11.5px] leading-none text-text-muted";
+const ROW_LABEL = "w-28 shrink-0 font-body text-[12.5px] leading-none text-text-muted";
 
 /** Rounded to at most 4 decimals, with no trailing zeroes. */
 function decimals(n: number, places = 4): string {
@@ -235,7 +235,7 @@ export function AspectRatioCalculatorUI() {
                 <button
                   onClick={handleCopy}
                   aria-label={copied ? "Copied the result" : "Copy the result"}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                  className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                 >
                   {copied ? "Copied!" : "Copy"}
                 </button>
@@ -266,7 +266,7 @@ export function AspectRatioCalculatorUI() {
                   )}
                 />
                 {solveFor === "width" && (
-                  <span className="font-mono text-[10px] leading-none tracking-[0.08em] text-accent-300">
+                  <span className="font-mono text-[11px] leading-none tracking-[0.08em] text-accent-300">
                     SOLVED
                   </span>
                 )}
@@ -295,7 +295,7 @@ export function AspectRatioCalculatorUI() {
                   )}
                 />
                 {solveFor === "height" && (
-                  <span className="font-mono text-[10px] leading-none tracking-[0.08em] text-accent-300">
+                  <span className="font-mono text-[11px] leading-none tracking-[0.08em] text-accent-300">
                     SOLVED
                   </span>
                 )}
@@ -322,7 +322,7 @@ export function AspectRatioCalculatorUI() {
                     solveFor === "ratio" && "border-accent/40 text-accent-300",
                   )}
                 />
-                <span className="font-body text-[10.5px] leading-[1.4] text-text-muted">
+                <span className="font-body text-[12px] leading-[1.4] text-text-muted">
                   {solveFor === "ratio"
                     ? "Reduced with a GCD from the two sides above."
                     : "16:9, 16/9, 2.39:1 or a bare decimal like 1.7778."}
@@ -351,7 +351,7 @@ export function AspectRatioCalculatorUI() {
                     placeholder="1080"
                     className={cn(FIELD_CLASS, "w-[140px]")}
                   />
-                  <label htmlFor="ar-box-h" className="font-body text-[11.5px] leading-none text-text-muted">
+                  <label htmlFor="ar-box-h" className="font-body text-[12.5px] leading-none text-text-muted">
                     Frame height
                   </label>
                   <input
@@ -372,7 +372,7 @@ export function AspectRatioCalculatorUI() {
                       <span className="font-mono text-[15px] leading-none font-medium text-accent-300">
                         {fit.width} × {fit.height}
                       </span>
-                      <span className="font-mono text-[10.5px] leading-none text-text-muted">
+                      <span className="font-mono text-[12px] leading-none text-text-muted">
                         SCALE {decimals(fit.scale, 5)}×
                       </span>
                     </div>
@@ -380,7 +380,7 @@ export function AspectRatioCalculatorUI() {
                       <span className={ROW_LABEL}>
                         {fitMode === "contain" ? "Empty frame" : "Cropped away"}
                       </span>
-                      <span className="font-body text-[12px] leading-[1.5] text-neutral-300">
+                      <span className="font-body text-[12.5px] leading-[1.5] text-neutral-300">
                         {fit.effect === "none"
                           ? "Nothing. The two boxes share a ratio, so the picture fills the frame exactly."
                           : fitMode === "contain"
@@ -395,7 +395,7 @@ export function AspectRatioCalculatorUI() {
                   </>
                 ) : (
                   <div className={ROW}>
-                    <span className="font-body text-[12px] leading-[1.5] text-text-muted">
+                    <span className="font-body text-[12.5px] leading-[1.5] text-text-muted">
                       Enter a frame width and height as positive numbers.
                     </span>
                   </div>
@@ -407,16 +407,16 @@ export function AspectRatioCalculatorUI() {
 
         <CanvasFootnote>
           {solveFor === "ratio"
-            ? "RATIO REDUCED WITH A GCD — NEITHER SIDE WAS SOLVED FOR"
+            ? "Ratio reduced with a GCD — neither side was solved for"
             : solved?.rounded
-              ? `SOLVED SIDE ROUNDED FROM ${decimals(solved.exact, 4)} TO ${solveFor === "width" ? solved.width : solved.height}`
-              : "NO ROUNDING — THE SOLVED SIDE CAME OUT WHOLE"}
-          {fit?.rounded ? " · FITTED BOX ROUNDED TO WHOLE PIXELS" : ""}
+              ? `Solved side rounded from ${decimals(solved.exact, 4)} to ${solveFor === "width" ? solved.width : solved.height}`
+              : "No rounding — the solved side came out whole"}
+          {fit?.rounded ? " · fitted box rounded to whole pixels" : ""}
         </CanvasFootnote>
       </div>
 
       {/* ── Controls: the doc's right-hand rail / bottom sheet ── */}
-      <ToolAside footer={<ToolResetLink onClick={handleReset} label="RESET" />}>
+      <ToolAside footer={<ToolResetLink onClick={handleReset} label="Start over" />}>
         <ToolControlGroup>
           <ToolControl label="SOLVE FOR">
             <ToolChoice
@@ -429,14 +429,14 @@ export function AspectRatioCalculatorUI() {
                 { value: "ratio" as const, label: "Ratio" },
               ]}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               The other two fields are yours; this one is computed and read-only,
               so the three can never disagree on screen.
             </span>
           </ToolControl>
 
           <ToolControl label="FIT INTO A FRAME">
-            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
               <input
                 type="checkbox"
                 checked={fitOn}
@@ -488,14 +488,14 @@ export function AspectRatioCalculatorUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT THE NUMBERS MEAN">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The reduced pair is the two sides divided by their greatest common
             divisor, which is exact for whole numbers. 1920×1080 really is 16:9;
             1366×768 really is 683:384, and calling that 16:9 would be a rounding
             nobody asked for. Where the reduced pair is not a named ratio, the
             nearest name within 5% is shown with the percentage it is out by.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             21:9 is a marketing name rather than a ratio, and it does not even
             name one shape: the 2560×1080 ultrawides sold under it are 64:27,
             which is 2.370:1, while the 3440×1440 ones are 43:18, which is

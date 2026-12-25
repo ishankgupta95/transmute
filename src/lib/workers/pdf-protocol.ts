@@ -8,6 +8,7 @@ import type {
   PdfPageSizeOptions,
   PdfStamp,
 } from "@/lib/tools/pdf-engine-core";
+import type { NupOptions } from "@/lib/tools/pdf-nup-plan";
 
 /**
  * Message shapes shared by the pdf-engine wrappers (main thread) and
@@ -67,6 +68,8 @@ export type PdfJob =
       startNumber: number;
     }
   | { op: "compressPdf"; data: Uint8Array }
+  | { op: "nupPdf"; data: Uint8Array; options: NupOptions }
+  | { op: "greyPdf"; data: Uint8Array }
   | { op: "imagesToPdf"; images: { bytes: Uint8Array; type: string }[]; pageSize: PageSize }
   | { op: "stampPdf"; data: Uint8Array; stamps: PdfStamp[] }
   | { op: "readPdfForm"; data: Uint8Array }

@@ -14,7 +14,7 @@ import {
 import { CanvasFootnote, CanvasHeader, StatStrip } from "@/components/tools/ToolCanvas";
 import { ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN, MONO_LABEL, SCROLL_CLASS } from "@/components/workspace/shared";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import { useCopied } from "@/hooks/useCopied";
 import { cn } from "@/lib/utils/cn";
 import { downloadFilesAsZip } from "@/lib/utils/download";
@@ -351,7 +351,7 @@ export function UnzipFilesUI() {
             onFiles={handleFiles}
             label="Drop a .zip archive to look inside it"
             acceptLabel="ZIP"
-            practicalLimitNote={getToolBySlug("unzip-files")?.practicalLimitNote}
+            practicalLimitNote={toolLimits["unzip-files"].practicalLimitNote}
           />
         ) : (
           <>
@@ -391,7 +391,7 @@ export function UnzipFilesUI() {
                 <div
                   className={cn(
                     GRID,
-                    "items-center border-b border-border px-3.5 py-[9px] font-mono text-[9.5px] leading-none font-medium tracking-[0.1em] text-text-muted",
+                    "items-center border-b border-border px-3.5 py-[9px] font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted",
                   )}
                 >
                   <span aria-hidden="true" />
@@ -447,7 +447,7 @@ export function UnzipFilesUI() {
                             entry.extractable && directory.loadable ? `zip-entry-${i}` : undefined
                           }
                           className={cn(
-                            "min-w-0 truncate",
+                            "min-w-0 truncate leading-[1.4]",
                             entry.extractable && directory.loadable
                               ? "cursor-pointer text-neutral-300"
                               : "text-text-muted line-through decoration-text-muted/50",
@@ -456,15 +456,15 @@ export function UnzipFilesUI() {
                         >
                           {entry.path}
                         </label>
-                        <span className="text-right font-mono text-[11px] text-text-muted">
+                        <span className="text-right font-mono text-[12px] text-text-muted">
                           {entry.dir ? "—" : formatFileSize(entry.uncompressedSize)}
                         </span>
-                        <span className="hidden text-right font-mono text-[11px] text-accent-300 sm:inline">
+                        <span className="hidden text-right font-mono text-[12px] text-accent-300 sm:inline">
                           {entry.dir ? "—" : formatFileSize(entry.compressedSize)}
                         </span>
                         <span
                           className={cn(
-                            "text-right font-mono text-[9.5px] leading-none tracking-[0.08em]",
+                            "text-right font-mono text-[11px] leading-none tracking-[0.08em]",
                             state.tone,
                           )}
                         >
@@ -479,15 +479,15 @@ export function UnzipFilesUI() {
 
             {directory && directory.entries.length === 0 && (
               <CanvasFootnote>
-                THIS ARCHIVE IS VALID AND HOLDS NO ENTRIES — IT IS AN EMPTY ZIP
+                This archive is valid and holds no entries — it is an empty ZIP
               </CanvasFootnote>
             )}
 
             {directory && directory.entries.length > ROW_LIMIT && (
               <CanvasFootnote>
-                SHOWING THE FIRST {ROW_LIMIT} OF{" "}
-                {directory.entries.length.toLocaleString()} ENTRIES — SELECT ALL AND THE COUNTS
-                COVER EVERY ONE
+                Showing the first {ROW_LIMIT} of{" "}
+                {directory.entries.length.toLocaleString()} entries — Select all and the counts
+                cover every one
               </CanvasFootnote>
             )}
           </>
@@ -511,7 +511,7 @@ export function UnzipFilesUI() {
                 onPrimary={() => void handleExtract()}
                 primaryDisabled={extracting || selectedEntries.length === 0}
               />
-              <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             </>
           ) : undefined
         }
@@ -523,23 +523,23 @@ export function UnzipFilesUI() {
                 type="button"
                 onClick={() => setSelected(extractableIndexes)}
                 disabled={extracting}
-                className="cursor-pointer rounded-sm font-mono text-[10px] leading-none tracking-[0.04em] text-accent transition-colors hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                className="cursor-pointer rounded-sm font-mono text-[11px] leading-none tracking-[0.04em] text-accent transition-colors hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               >
                 SELECT ALL
               </button>
-              <span aria-hidden="true" className="font-mono text-[10px] text-text-muted opacity-40">
+              <span aria-hidden="true" className="font-mono text-[11px] text-text-muted opacity-40">
                 ·
               </span>
               <button
                 type="button"
                 onClick={() => setSelected([])}
                 disabled={extracting}
-                className="cursor-pointer rounded-sm font-mono text-[10px] leading-none tracking-[0.04em] text-text-muted transition-colors hover:text-accent-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                className="cursor-pointer rounded-sm font-mono text-[11px] leading-none tracking-[0.04em] text-text-muted transition-colors hover:text-accent-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               >
                 SELECT NONE
               </button>
             </div>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {extractableIndexes.length} of {directory.entries.length}{" "}
               {plural(directory.entries.length, "entry", "entries")} can be written out.{" "}
               {!directory.loadable
@@ -567,7 +567,7 @@ export function UnzipFilesUI() {
                 ],
               ]}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               One selected file saves under its own name. Two or more come down as a single
               ZIP that keeps their folder paths, because a browser cancels most of a burst of
               downloads fired at once — so a multi-file extraction is a repack, not a folder
@@ -593,7 +593,7 @@ export function UnzipFilesUI() {
             </span>
           </summary>
           <div className="-mx-4 flex animate-tm-drawer flex-col gap-3 border-t border-border bg-text-primary/3 px-4 py-3.5 motion-reduce:animate-none">
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               A ZIP written on Linux or macOS records each entry&rsquo;s permission bits, and a
               browser cannot apply them: a file saved from this page arrives with whatever your
               downloads folder gives it, so an executable script comes out not executable.
@@ -603,13 +603,13 @@ export function UnzipFilesUI() {
                   ? " This archive records no mode bits at all — it was written on a DOS or Windows host."
                   : ""}
             </span>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Symbolic links, extended attributes and resource forks are stored by some writers
               and are not reconstructed here either — a symlink arrives as a small text file
               holding the path it pointed at. Modified dates are read but cannot be applied to a
               downloaded file, and a ZIP stores them to the nearest two seconds in any case.
             </span>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               The archive is read and inflated in this tab. Nothing about it is uploaded, which
               is the point: an archive is exactly the kind of thing you cannot safely hand to a
               website to look inside for you.
@@ -619,12 +619,12 @@ export function UnzipFilesUI() {
 
         {!file && (
           <ToolAsideSection label="BEFORE YOU EXTRACT">
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Every entry is listed with its real packed and unpacked size before anything is
               written, so you can take one file out of a large archive. Paths that try to escape
               the folder you are extracting into — the ones beginning{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">../</code> or{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">/</code> — are refused
+              <code className="font-mono text-[12px] text-neutral-300">../</code> or{" "}
+              <code className="font-mono text-[12px] text-neutral-300">/</code> — are refused
               and named rather than quietly rewritten.
             </span>
           </ToolAsideSection>

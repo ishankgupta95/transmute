@@ -109,7 +109,7 @@ describe("AudioTrimmerUI — the timeline belongs to the loaded file", () => {
     render(<AudioTrimmerUI />);
 
     fireEvent.click(screen.getByText("drop long"));
-    fireEvent.click(await screen.findByRole("button", { name: "START OVER" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Start over" }));
     fireEvent.click(screen.getByText("drop short"));
     expect(resolve).toHaveLength(2);
 
@@ -148,7 +148,7 @@ describe("AudioTrimmerUI — the timeline belongs to the loaded file", () => {
     render(<AudioTrimmerUI />);
 
     fireEvent.click(screen.getByText("drop long"));
-    fireEvent.click(await screen.findByRole("button", { name: "START OVER" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Start over" }));
     // Lands with no file on screen at all.
     await act(async () => {
       resolve[0]({ peaks: [1, 1], duration: 900, sampleRate: 44100, channels: 1 });

@@ -63,7 +63,7 @@ import type { RemuxResult, RotationDegrees } from "@/lib/tools/video-remux";
 
 /** Said AFTER a run, and ONLY when `RemuxResult.streamCopied` is true. */
 const COPIED_RESULT_NOTE =
-  "NOT ONE PIXEL WAS TOUCHED — THE ROTATION FLAG WAS REWRITTEN AND THE VIDEO AND AUDIO WERE COPIED ACROSS BIT FOR BIT.";
+  "Not one pixel was touched — the rotation flag was rewritten and the video and audio were copied across bit for bit.";
 
 /**
  * The other half of the same fact. `rotateVideo` only ever stream-copies today,
@@ -72,7 +72,7 @@ const COPIED_RESULT_NOTE =
  * ever gained one.
  */
 const TRANSCODED_RESULT_NOTE =
-  "THIS RUN DID NOT COPY THE STREAMS ACROSS UNTOUCHED — THE PICTURE IN THE DOWNLOAD IS A NEW ENCODE, NOT YOUR ORIGINAL.";
+  "This run did not copy the streams across untouched — the picture in the download is a new encode, not your original.";
 
 /**
  * The honest limit of a metadata rotation, said out loud rather than in a
@@ -322,7 +322,7 @@ export function RotateVideoUI({ acceptFormats, sizeCapMB }: RotateVideoUIProps) 
               that disagrees with the download is worse than no preview.
             */}
             <video src={videoUrl} controls className={cn(STAGE_MEDIA, "bg-black")} />
-            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] text-accent-300">
+            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300">
               {chosen?.label.toUpperCase()}
             </span>
           </CanvasStage>
@@ -396,7 +396,7 @@ export function RotateVideoUI({ acceptFormats, sizeCapMB }: RotateVideoUIProps) 
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "ROTATE ANOTHER" : "CHANGE FILE"}
+                label="Start over"
               />
             )}
           </>
@@ -412,7 +412,7 @@ export function RotateVideoUI({ acceptFormats, sizeCapMB }: RotateVideoUIProps) 
               onChange={handleDegrees}
               options={ROTATIONS}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {already === 0
                 ? "A quarter turn right, a half turn, or a quarter turn left."
                 : `This video is already flagged as turned ${already}° to the right, and the new turn is added to that — it will end up ${
@@ -439,12 +439,12 @@ export function RotateVideoUI({ acceptFormats, sizeCapMB }: RotateVideoUIProps) 
         </ToolAsideSection>
 
         <ToolAsideSection label="WHY THIS IS INSTANT">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Rotating a video normally means decoding every frame, turning it and encoding it again.
             This does not do that. It rewrites the rotation flag the file already carries — a
             handful of bytes — and copies the video and audio across untouched.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Measured on the same clip in this engine: 6 ms for the flag rewrite against 7,579 ms to
             re-encode the same rotation. About a thousand times faster, and lossless, because not
             one pixel is touched.
@@ -452,7 +452,7 @@ export function RotateVideoUI({ acceptFormats, sizeCapMB }: RotateVideoUIProps) 
         </ToolAsideSection>
 
         <ToolAsideSection label="WHERE THE FLAG IS IGNORED">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {FLAG_CAVEAT}
           </span>
         </ToolAsideSection>

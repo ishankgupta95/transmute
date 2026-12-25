@@ -500,7 +500,7 @@ export function MediaRecorderShell({
                 fileName={`${fileNamePrefix}-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-")}.${extensionFor(recording.mimeType, fileExtension)}`}
                 className="w-full justify-center"
               />
-              <ToolResetLink onClick={handleReset} label="RECORD ANOTHER" />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             </>
           ) : status === "error" ? (
             <ToolActions primaryLabel="Try again" onPrimary={handleReset} />
@@ -523,9 +523,9 @@ export function MediaRecorderShell({
               ["Size", recording ? formatFileSize(recording.blob.size) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">{outputNote}</span>
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">{outputNote}</span>
           {recording && formatNote && (
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {formatNote(recording.mimeType)}
             </span>
           )}

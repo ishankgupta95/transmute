@@ -1,130 +1,69 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
+import { WarningMessage } from "@/components/tools/WarningMessage";
+import { DELIMITER_NAMES, tryCsvToJson, type CsvDelimiter } from "@/lib/tools/csv-to-json";
+import { CutNote, cutPreview, ResultActions, useOpenTextFile, TextInput } from "@/components/tools/OpenTextFile";
+import { ToolProgress } from "@/components/tools/ToolControls";
+import { useTextJob } from "@/hooks/useTextJob";
 import { triggerDownload } from "@/lib/utils/download";
 import {
   ToolActions,
   ToolAside,
   ToolAsideSection,
+  ToolChoice,
   ToolOutput,
   ToolResetLink,
 } from "@/components/tools/ToolAside";
 import {
   lineCount,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
-import { useCopied } from "@/hooks/useCopied";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { cn } from "@/lib/utils/cn";
 
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
+type Separator = CsvDelimiter | "auto";
 
-/**
- * Single-pass CSV parser. Tracks quote state across the whole string so quoted
- * fields containing commas or newlines parse correctly, and normalizes CRLF /
- * CR / LF line endings (Excel/Windows exports use \r\n).
- */
-function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cur = "";
-  let inQuotes = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (inQuotes) {
-      if (ch === '"' && text[i + 1] === '"') {
-        cur += '"';
-        i++;
-      } else if (ch === '"') {
-        inQuotes = false;
-      } else {
-        cur += ch;
-      }
-    } else if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === ",") {
-      row.push(cur);
-      cur = "";
-    } else if (ch === "\n" || ch === "\r") {
-      if (ch === "\r" && text[i + 1] === "\n") i++; // CRLF
-      row.push(cur);
-      cur = "";
-      rows.push(row);
-      row = [];
-    } else {
-      cur += ch;
-    }
-  }
-  if (cur !== "" || row.length > 0) {
-    row.push(cur);
-    rows.push(row);
-  }
-  return rows;
-}
-
-/** The rail's OUTPUT readout wants the shape, so the conversion reports it. */
-interface JsonResult {
-  json: string;
-  rows: number;
-  cols: number;
-}
-
-function csvToJson(csv: string): JsonResult {
-  const rows = parseCsv(csv).filter((r) => r.some((c) => c !== ""));
-  if (rows.length < 2) throw new Error("CSV must have a header row and at least one data row");
-
-  const headers = rows[0];
-  const data = rows.slice(1).map((values) => {
-    const obj: Record<string, string> = {};
-    headers.forEach((h, j) => {
-      obj[h] = values[j] ?? "";
-    });
-    return obj;
-  });
-  return { json: JSON.stringify(data, null, 2), rows: data.length, cols: headers.length };
-}
+const SEPARATOR_OPTIONS: { value: Separator; label: string }[] = [
+  { value: "auto", label: "Auto" },
+  ...(Object.entries(DELIMITER_NAMES) as [CsvDelimiter, string][]).map(([value, label]) => ({
+    value,
+    label,
+  })),
+];
 
 export function CsvToJsonUI() {
   const [input, setInput] = useState("");
-  const [output, setOutput] = useState("");
-  const [shape, setShape] = useState<{ rows: number; cols: number } | null>(null);
-  const [error, setError] = useState("");
-  const { copied, copy } = useCopied();
+  const [separator, setSeparator] = useState<Separator>("auto");
+  const [submitted, setSubmitted] = useState("");
+  const [name, setName] = useState("data");
 
-  const handleConvert = useCallback(() => {
-    setError("");
-    setOutput("");
-    setShape(null);
-    if (!input.trim()) return;
-    try {
-      const result = csvToJson(input);
-      setOutput(result.json);
-      setShape({ rows: result.rows, cols: result.cols });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Invalid CSV");
-    }
-  }, [input]);
+  const options = useMemo(() => ({ separator }), [separator]);
+  const job = useTextJob("tryCsvToJson", tryCsvToJson, submitted, options);
+  const result = job.value?.result ?? null;
+  const output = result?.json ?? "";
+  const preview = cutPreview(output);
+  const outputName = `${name}.json`;
 
-  const handleCopy = useCallback(() => {
-    void copy(output);
-  }, [copy, output]);
+  const open = useOpenTextFile(
+    (text, fileName) => {
+      setInput(text);
+      setSubmitted(text);
+      setName(fileName.replace(/\.[^.]+$/, ""));
+    },
+    { accept: ".csv,.tsv,.txt,text/csv" },
+  );
+  const error = open.error || job.error || job.value?.error;
 
   const handleDownload = useCallback(() => {
     const blob = new Blob([output], { type: "application/json" });
-    triggerDownload(blob, "data.json");
-  }, [output]);
+    triggerDownload(blob, outputName);
+  }, [output, outputName]);
 
   return (
     <>
@@ -135,10 +74,12 @@ export function CsvToJsonUI() {
             label="Input CSV"
             lines={lineCount(input)}
             size={formatFileSize(new Blob([input]).size)}
+            action={open.button}
           >
-            <textarea
+            <TextInput
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              {...open.dropProps}
+              onValue={setInput}
               placeholder={"name,age,city\nAlice,30,NYC\nBob,25,LA"}
               aria-label="Input CSV"
               className={TEXT_PANE_BODY}
@@ -151,16 +92,7 @@ export function CsvToJsonUI() {
               label="JSON Output"
               lines={lineCount(output)}
               size={formatFileSize(new Blob([output]).size)}
-              action={
-                <>
-                  <button onClick={handleCopy} className="cursor-pointer text-accent transition-colors hover:text-accent-hover">
-                    {copied ? "Copied!" : "Copy"}
-                  </button>
-                  <button onClick={handleDownload} className="cursor-pointer text-accent transition-colors hover:text-accent-hover">
-                    Download
-                  </button>
-                </>
-              }
+              action={<ResultActions text={output} fileName={outputName} type="application/json" />}
             >
               <pre
                 tabIndex={0}
@@ -168,38 +100,51 @@ export function CsvToJsonUI() {
                 className={cn(TEXT_PANE_BODY, PANE_FOCUS)}
                 aria-label="JSON output"
               >
-                {output}
+                {preview}
               </pre>
             </TextPane>
           )}
         </TextPanes>
 
-        {error && (
-          <ErrorMessage message={error} />
-        )}
+        <CutNote shown={preview.length} total={output.length} />
+        {error && <ErrorMessage message={error} />}
+        {(result?.notes ?? []).map((note) => (
+          <WarningMessage key={note} message={note} />
+        ))}
       </div>
 
       {/* ── Controls: the doc's right-hand rail / bottom sheet ── */}
       <ToolAside
         footer={
           <>
+            {job.working && <ToolProgress phase="CONVERTING" percent={null} label="Converting" />}
             <ToolActions
               primaryLabel="Convert to JSON"
-              onPrimary={handleConvert}
-              primaryDisabled={!input.trim()}
+              onPrimary={() => setSubmitted(input)}
+              primaryDisabled={!input.trim() || job.working}
             />
-            {output && <ToolResetLink onClick={handleDownload} label="SAVE data.json" />}
+            {output && <ToolResetLink onClick={handleDownload} label={`Save ${outputName}`} />}
           </>
         }
       >
+        <ToolAsideSection label="SEPARATOR">
+          <ToolChoice
+            label="Separator"
+            value={separator}
+            onChange={setSeparator}
+            options={SEPARATOR_OPTIONS}
+          />
+        </ToolAsideSection>
+
         <ToolAsideSection label="OUTPUT">
           <ToolOutput
             rows={[
-              ["Rows", shape ? String(shape.rows) : "—"],
-              ["Columns", shape ? String(shape.cols) : "—"],
+              ["Rows", result ? String(result.rows) : "—"],
+              ["Columns", result ? String(result.cols) : "—"],
+              ["Separator", result ? DELIMITER_NAMES[result.delimiter] : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Quoted fields keep their commas and newlines; every value stays a string.
           </span>
         </ToolAsideSection>

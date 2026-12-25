@@ -86,7 +86,7 @@ export function PdfPermissionControls({
           onChange={(print: QpdfPrintPermission) => onChange({ ...value, print })}
           options={PRINT_OPTIONS}
         />
-        <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+        <span className="font-body text-[12px] leading-[1.5] text-text-muted">
           {PRINT_HINT[value.print]}
         </span>
       </ToolControl>
@@ -105,7 +105,7 @@ export function PdfPermissionControls({
           onChange={(modify: QpdfModifyPermission) => onChange({ ...value, modify })}
           options={MODIFY_OPTIONS}
         />
-        <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+        <span className="font-body text-[12px] leading-[1.5] text-text-muted">
           {MODIFY_HINT[value.modify]}
         </span>
       </ToolControl>
@@ -113,7 +113,7 @@ export function PdfPermissionControls({
       <ToolControl label="COPYING">
         <label
           className={cn(
-            "flex items-center gap-2.5 font-body text-[12.5px] text-neutral-300",
+            "flex items-center gap-2.5 font-body text-[13px] text-neutral-300",
             disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer",
           )}
         >
@@ -126,7 +126,7 @@ export function PdfPermissionControls({
           />
           Allow copying text and images
         </label>
-        <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+        <span className="font-body text-[12px] leading-[1.5] text-text-muted">
           Off means readers that honour it refuse copy and paste out of the document. Extracting
           text for accessibility is a separate permission, and this tool never denies it.
         </span>
@@ -138,7 +138,7 @@ export function PdfPermissionControls({
         promise readers choose to keep — it is not enforced by the encryption
         itself. Said once, here, so both tools that show these controls say it.
       */}
-      <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+      <span className="font-body text-[12px] leading-[1.5] text-text-muted">
         These are recorded in the file as requests. Readers that honour them enforce them; nothing
         else does, and a tool that can open the document can write it back out without them.
       </span>

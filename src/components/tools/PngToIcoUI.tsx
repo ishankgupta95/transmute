@@ -4,9 +4,10 @@ import { useCallback, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { encodeIcoAsync } from "@/lib/tools/ico-encode";
 import { loadImage } from "@/lib/tools/canvas-utils";
-import { drawContained } from "@/lib/tools/image-draw";
+import { iconCanvas } from "@/lib/tools/image-draw";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { useImageDimensions } from "@/hooks/useImageDimensions";
 import { imageMeta } from "@/lib/utils/canvas-meta";
@@ -29,6 +30,7 @@ interface PngToIcoUIProps {
 }
 
 export function PngToIcoUI({ acceptFormats }: PngToIcoUIProps) {
+  const latest = useLatestRun();
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<{ blob: Blob; fileName: string } | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -48,35 +50,32 @@ export function PngToIcoUI({ acceptFormats }: PngToIcoUIProps) {
 
   const handleConvert = useCallback(async () => {
     if (!file) return;
+    const isCurrent = latest.start();
     setIsProcessing(true);
     setError(null);
 
     try {
-      const img = await loadImage(file);
-      const images = ICO_SIZES.map((size) => {
-        const canvas = document.createElement("canvas");
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("Canvas 2D context not available");
-        drawContained(ctx, img, size);
-        return { canvas, size };
-      });
+      const source = await loadImage(file);
+      const images = ICO_SIZES.map((size) => ({ canvas: iconCanvas(source, size), size }));
 
       const icoBlob = await encodeIcoAsync(images);
+      if (!isCurrent()) return;
       const baseName = file.name.replace(/\.[^.]+$/, "");
       setResult({ blob: icoBlob, fileName: `${baseName}.ico` });
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Conversion failed");
     }
     setIsProcessing(false);
-  }, [file]);
+  }, [file, latest]);
 
   const handleReset = useCallback(() => {
+    latest.cancel();
+    setIsProcessing(false);
     setFile(null);
     setResult(null);
     setError(null);
-  }, []);
+  }, [latest]);
 
   if (!file) {
     return <DropZone accept={acceptFormats} onFiles={handleFiles} />;
@@ -128,7 +127,7 @@ export function PngToIcoUI({ acceptFormats }: PngToIcoUIProps) {
             )}
             <ToolResetLink
               onClick={handleReset}
-              label={result ? "CONVERT ANOTHER" : "CANCEL"}
+              label="Start over"
             />
           </>
         }
@@ -141,7 +140,7 @@ export function PngToIcoUI({ acceptFormats }: PngToIcoUIProps) {
               ["ICO", result ? formatFileSize(result.blob.size) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             One .ico containing all three sizes — Windows and older browsers pick the one they
             need.
           </span>

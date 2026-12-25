@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils/cn";
 const FIELD_CLASS =
   "h-[30px] rounded-[7px] border border-border bg-bg-elevated px-2.5 font-mono text-xs leading-none text-text-primary focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-const NOTE_CLASS = "font-body text-[10.5px] leading-[1.5] text-text-muted";
+const NOTE_CLASS = "font-body text-[12px] leading-[1.5] text-text-muted";
 
 /*
   Ordered best-codec-first and asked one at a time via `isTypeSupported`, so

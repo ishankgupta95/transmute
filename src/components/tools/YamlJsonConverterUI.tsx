@@ -16,42 +16,32 @@ import {
   CanvasFootnote,
   CanvasHeader,
   lineCount,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
-import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
+import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { getToolBySlug } from "@/data/tools";
 import { useCopied } from "@/hooks/useCopied";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { currentToolSlug } from "@/lib/utils/recent-outputs";
 import {
-  describeJsonFailure,
-  describeYamlFailure,
+  convertYamlJson,
   JSON_ACCEPT,
-  jsonToYaml,
   KEY_KIND_LABEL,
   swapExtension,
   YAML_ACCEPT,
-  yamlToJson,
   type Indent,
   type JsonToYamlResult,
   type LineWidth,
   type ParseFailure,
+  type YamlJsonRun,
   type YamlToJsonResult,
 } from "@/lib/tools/yaml-tools";
 import { cn } from "@/lib/utils/cn";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
+import { useTextJob } from "@/hooks/useTextJob";
 
 /**
  * One component, two pages: `/yaml-to-json` and `/json-to-yaml`.
@@ -168,6 +158,8 @@ function failureLine(failure: ParseFailure): string {
   return `${failure.message}${where}`;
 }
 
+const NOTHING: YamlJsonRun = { yaml: null, json: null, failure: null };
+
 export function YamlJsonConverterUI() {
   // Read once, on the first client render: the URL cannot change under a
   // mounted tool page, and re-reading it every render would make `swapped`
@@ -186,30 +178,9 @@ export function YamlJsonConverterUI() {
   const toJson = direction === "yaml-to-json";
   const sourceText = mode === "paste" ? pasted : fileText;
 
-  const run = useMemo((): {
-    yaml: YamlToJsonResult | null;
-    json: JsonToYamlResult | null;
-    failure: ParseFailure | null;
-  } => {
-    if (!sourceText.trim()) return { yaml: null, json: null, failure: null };
-    try {
-      return toJson
-        ? { yaml: yamlToJson(sourceText, indent), json: null, failure: null }
-        : {
-            yaml: null,
-            json: jsonToYaml(sourceText, { indent, lineWidth }),
-            failure: null,
-          };
-    } catch (err) {
-      return {
-        yaml: null,
-        json: null,
-        failure: toJson
-          ? describeYamlFailure(err)
-          : describeJsonFailure(err, sourceText),
-      };
-    }
-  }, [sourceText, toJson, indent, lineWidth]);
+  const options = useMemo(() => ({ toJson, indent, lineWidth }), [toJson, indent, lineWidth]);
+  const job = useTextJob("convertYamlJson", convertYamlJson, sourceText, options);
+  const run = job.value ?? NOTHING;
 
   const outputText = toJson ? (run.yaml?.json ?? "") : (run.json?.yaml ?? "");
   const notes = run.yaml ? yamlLossNotes(run.yaml) : run.json ? jsonLossNotes(run.json) : [];
@@ -301,6 +272,7 @@ export function YamlJsonConverterUI() {
               />
             )}
             {readError && <ErrorMessage message={readError} />}
+            {job.error && <ErrorMessage message={job.error} />}
             {run.failure && (
               <ErrorMessage
                 message={`${toJson ? "YAML" : "JSON"} parse error: ${failureLine(run.failure)}. Nothing was converted — fix the source and the output returns.`}
@@ -352,7 +324,7 @@ export function YamlJsonConverterUI() {
                     <button
                       onClick={handleCopy}
                       aria-label={copied ? "Copied output" : "Copy output"}
-                      className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                      className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                     >
                       {copied ? "Copied!" : "Copy"}
                     </button>
@@ -372,9 +344,9 @@ export function YamlJsonConverterUI() {
 
             {outputText.length > PREVIEW_LIMIT && (
               <CanvasFootnote>
-                PREVIEWING THE FIRST {PREVIEW_LIMIT.toLocaleString()} OF{" "}
-                {outputText.length.toLocaleString()} CHARACTERS — COPY AND DOWNLOAD CARRY ALL
-                OF IT
+                Previewing the first {PREVIEW_LIMIT.toLocaleString()} of{" "}
+                {outputText.length.toLocaleString()} characters — copy and download carry all
+                of it
               </CanvasFootnote>
             )}
           </>
@@ -385,10 +357,11 @@ export function YamlJsonConverterUI() {
       <ToolAside
         footer={
           <>
+            {job.working && <ToolProgress phase="CONVERTING" percent={null} label="Converting" />}
             {outputText && (
               <DownloadButton blob={blob} fileName={fileName} className="w-full justify-center" />
             )}
-            {mode === "file" && file && <ToolResetLink onClick={handleReset} label="CHANGE FILE" />}
+            {mode === "file" && file && <ToolResetLink onClick={handleReset} label="Start over" />}
           </>
         }
       >
@@ -404,10 +377,10 @@ export function YamlJsonConverterUI() {
               ]}
             />
             {swapped && (
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 Swapped. The ACCEPTS line at the top of the page describes the direction this
                 URL opens on; the drop zone now takes{" "}
-                <code className="font-mono text-[10.5px] text-neutral-300">
+                <code className="font-mono text-[12px] text-neutral-300">
                   {toJson ? ".yaml, .yml" : ".json"}
                 </code>{" "}
                 instead.
@@ -451,7 +424,7 @@ export function YamlJsonConverterUI() {
                   { value: -1 as const, label: "Never wrap" },
                 ]}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 A long string past the limit is written as a folded block scalar, which reads
                 back as the same string. Pick{" "}
                 <span className="text-neutral-300">Never wrap</span> when a tool downstream
@@ -494,17 +467,17 @@ export function YamlJsonConverterUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT CHANGES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Comments do not survive in either direction. JSON has no comment syntax at all, and
             the YAML parser here throws them away as it reads, so there is nothing left to write
             back — the same is true of blank lines and of the order you wrote a flow mapping in.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {toJson
               ? "Anchors are expanded, timestamps become ISO strings, and non-string keys are quoted — each one is counted above and spelled out on the canvas when it happens. An anchor on a plain value has no anchor left to count in the output: it is written out again as the value. A cyclic anchor stops the conversion instead of throwing."
               : "This direction parses the JSON before it can write anything, and that parse is where long numbers, trailing zeroes and duplicate keys are lost. A literal is only called a respelling once it has been compared against the output digit for digit; anything that lost a digit is counted as a changed value instead. Every one of them is found in the raw text first and reported above, before you download."}
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Nothing is uploaded. The file is read, parsed and written in this tab.
           </span>
         </ToolAsideSection>

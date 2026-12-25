@@ -25,7 +25,7 @@ export const SCROLL_CLASS = cn(
 
 /** The all-caps mono label used for every section heading and readout. */
 export const MONO_LABEL =
-  "font-nocturne-mono text-[9.5px] leading-none font-medium tracking-[0.14em] text-nocturne-neutral-500";
+  "font-nocturne-mono text-[11px] leading-none font-medium tracking-[0.06em] text-nocturne-neutral-500";
 
 
 /*

@@ -16,36 +16,27 @@ import {
   CanvasFootnote,
   CanvasHeader,
   lineCount,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
-import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
+import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { useCopied } from "@/hooks/useCopied";
+import { useTextJob } from "@/hooks/useTextJob";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import {
-  describeYamlFailure,
-  formatYaml,
   KEY_KIND_LABEL,
   swapExtension,
+  tryFormatYaml,
   YAML_ACCEPT,
   type Indent,
   type LineWidth,
-  type ParseFailure,
   type YamlFormatResult,
+  type YamlFormatRun,
 } from "@/lib/tools/yaml-tools";
 import { cn } from "@/lib/utils/cn";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 /** See SubtitleConverterUI: a `<pre>` lays out every character it is handed. */
 const PREVIEW_LIMIT = 40_000;
@@ -122,6 +113,8 @@ function formatNotes(result: YamlFormatResult, sorted: boolean): string[] {
   return notes;
 }
 
+const NOTHING: YamlFormatRun = { result: null, failure: null };
+
 export function YamlFormatterUI() {
   const [mode, setMode] = useState<"file" | "paste">("file");
   const [file, setFile] = useState<File | null>(null);
@@ -135,20 +128,9 @@ export function YamlFormatterUI() {
 
   const sourceText = mode === "paste" ? pasted : fileText;
 
-  const run = useMemo((): {
-    result: YamlFormatResult | null;
-    failure: ParseFailure | null;
-  } => {
-    if (!sourceText.trim()) return { result: null, failure: null };
-    try {
-      return {
-        result: formatYaml(sourceText, { indent, sortKeys, lineWidth }),
-        failure: null,
-      };
-    } catch (err) {
-      return { result: null, failure: describeYamlFailure(err) };
-    }
-  }, [sourceText, indent, sortKeys, lineWidth]);
+  const options = useMemo(() => ({ indent, sortKeys, lineWidth }), [indent, sortKeys, lineWidth]);
+  const job = useTextJob("tryFormatYaml", tryFormatYaml, sourceText, options);
+  const run = job.value ?? NOTHING;
 
   const { result, failure } = run;
   const outputText = result?.yaml ?? "";
@@ -227,6 +209,7 @@ export function YamlFormatterUI() {
             )}
 
             {readError && <ErrorMessage message={readError} />}
+            {job.error && <ErrorMessage message={job.error} />}
             {failure && (
               <ErrorMessage
                 message={`This is not valid YAML: ${failure.message}${
@@ -272,7 +255,7 @@ export function YamlFormatterUI() {
                     <button
                       onClick={handleCopy}
                       aria-label={copied ? "Copied output" : "Copy output"}
-                      className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                      className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                     >
                       {copied ? "Copied!" : "Copy"}
                     </button>
@@ -319,9 +302,9 @@ export function YamlFormatterUI() {
 
             {outputText.length > PREVIEW_LIMIT && (
               <CanvasFootnote>
-                PREVIEWING THE FIRST {PREVIEW_LIMIT.toLocaleString()} OF{" "}
-                {outputText.length.toLocaleString()} CHARACTERS — COPY AND DOWNLOAD CARRY ALL
-                OF IT
+                Previewing the first {PREVIEW_LIMIT.toLocaleString()} of{" "}
+                {outputText.length.toLocaleString()} characters — copy and download carry all
+                of it
               </CanvasFootnote>
             )}
           </>
@@ -332,10 +315,11 @@ export function YamlFormatterUI() {
       <ToolAside
         footer={
           <>
+            {job.working && <ToolProgress phase="CONVERTING" percent={null} label="Formatting" />}
             {outputText && (
               <DownloadButton blob={blob} fileName={fileName} className="w-full justify-center" />
             )}
-            {mode === "file" && file && <ToolResetLink onClick={handleReset} label="CHANGE FILE" />}
+            {mode === "file" && file && <ToolResetLink onClick={handleReset} label="Start over" />}
           </>
         }
       >
@@ -375,7 +359,7 @@ export function YamlFormatterUI() {
                 { value: -1 as const, label: "Never wrap" },
               ]}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               A string longer than the limit is written as a folded block scalar over several
               lines. It reads back as the same string, but a line-by-line diff against the
               original will show it.
@@ -383,7 +367,7 @@ export function YamlFormatterUI() {
           </ToolControl>
 
           <ToolControl label="KEY ORDER">
-            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
               <input
                 type="checkbox"
                 checked={sortKeys}
@@ -392,12 +376,12 @@ export function YamlFormatterUI() {
               />
               Sort keys alphabetically
             </label>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Off by default. Sorting makes two hand-edited copies of the same file comparable,
               and it permanently loses the order the author chose — a Compose file reads worse
               with{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">image</code> after{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">environment</code>.
+              <code className="font-mono text-[12px] text-neutral-300">image</code> after{" "}
+              <code className="font-mono text-[12px] text-neutral-300">environment</code>.
             </span>
           </ToolControl>
         </ToolControlGroup>
@@ -414,28 +398,28 @@ export function YamlFormatterUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT CHANGES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             This is a parse and a re-write, not a whitespace tidy: the file is read into values
             and printed again by js-yaml. So the output is valid YAML that means exactly what the
             input meant — and several things about the TEXT do not survive.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Comments are gone. The parser discards them as it reads and never records where they
             were, so there is nothing to write back. Blank lines go the same way, and so does
             your choice of quotes: js-yaml quotes a string only when the value would otherwise
             change meaning, which is why{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">yes</code> and{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">no</code> come back as{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">&apos;yes&apos;</code> and{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">&apos;no&apos;</code> —
+            <code className="font-mono text-[12px] text-neutral-300">yes</code> and{" "}
+            <code className="font-mono text-[12px] text-neutral-300">no</code> come back as{" "}
+            <code className="font-mono text-[12px] text-neutral-300">&apos;yes&apos;</code> and{" "}
+            <code className="font-mono text-[12px] text-neutral-300">&apos;no&apos;</code> —
             unquoted, YAML 1.1 would read them as booleans.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
-            A merge key (<code className="font-mono text-[10.5px] text-neutral-300">&lt;&lt;: *base</code>
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
+            A merge key (<code className="font-mono text-[12px] text-neutral-300">&lt;&lt;: *base</code>
             ) is resolved as it is read, so the merged keys are written out in place and the
             merge itself is gone. An anchor on a plain value goes the same way: only a shared
             mapping or sequence gets an anchor back, so{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">&amp;tag &quot;1.24&quot;</code>{" "}
+            <code className="font-mono text-[12px] text-neutral-300">&amp;tag &quot;1.24&quot;</code>{" "}
             is written out as the value at every use and the anchor disappears. That one is not
             in the Re-anchored count, because it is not re-anchored — it is named in the warning
             above the panes instead. Nothing is uploaded: the file is read, parsed and written

@@ -39,29 +39,33 @@ export async function trimAudio(
   if (length <= 0) throw new Error("Selected range is empty");
   const channels = audioBuffer.numberOfChannels;
 
-  const trimmedBuffer = new OfflineAudioContext(channels, length, sampleRate);
-  const newBuffer = trimmedBuffer.createBuffer(channels, length, sampleRate);
-
-  for (let ch = 0; ch < channels; ch++) {
-    const sourceData = audioBuffer.getChannelData(ch);
-    const targetData = newBuffer.getChannelData(ch);
-    for (let i = 0; i < length; i++) {
-      targetData[i] = sourceData[startSample + i];
-    }
-  }
+  // The samples themselves, with no second recording built around them.
+  const trimmed = {
+    sampleRate,
+    channels: Array.from({ length: channels }, (_, ch) => {
+      const samples = audioBuffer.getChannelData(ch);
+      return length === samples.length ? samples : samples.slice(startSample, endSample);
+    }),
+  };
 
   const baseName = file.name.replace(/\.[^.]+$/, "");
   let blob: Blob;
   let fileName: string;
 
   if (outputFormat === "mp3") {
-    const { resampleForMp3 } = await import("./audio-encode-mp3");
+    const { MAX_MP3_SAMPLE_RATE, resampleForMp3 } = await import("./audio-encode-mp3");
     const { encodeMp3 } = await import("@/lib/workers/audio-client");
-    blob = await encodeMp3(await resampleForMp3(newBuffer), bitrate ?? 192, ctx);
+    let source: AudioBuffer | typeof trimmed = trimmed;
+    if (sampleRate > MAX_MP3_SAMPLE_RATE) {
+      const buffer = new AudioBuffer({ numberOfChannels: channels, length, sampleRate });
+      trimmed.channels.forEach((c, ch) => buffer.copyToChannel(c, ch));
+      source = await resampleForMp3(buffer);
+    }
+    blob = await encodeMp3(source, bitrate ?? 192, ctx);
     fileName = `${baseName}-trimmed.mp3`;
   } else {
     const { encodeWav } = await import("@/lib/workers/audio-client");
-    blob = await encodeWav(newBuffer, ctx);
+    blob = await encodeWav(trimmed, ctx);
     fileName = `${baseName}-trimmed.wav`;
   }
 

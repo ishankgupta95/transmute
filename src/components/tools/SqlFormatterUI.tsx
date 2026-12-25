@@ -4,31 +4,28 @@ import { useCallback, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { format as formatSql } from "sql-formatter";
 import {
+  CutNote,
+  cutPreview,
+  ResultActions,
+  useOpenTextFile,
+  TextInput,
+} from "@/components/tools/OpenTextFile";
+import {
   ToolActions,
   ToolAside,
   ToolChoice,
 } from "@/components/tools/ToolAside";
 import {
   lineCount,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
 import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
-import { useCopied } from "@/hooks/useCopied";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { cn } from "@/lib/utils/cn";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 const DIALECTS = [
   { value: "sql", label: "Standard SQL" },
@@ -49,7 +46,14 @@ export function SqlFormatterUI() {
   const [error, setError] = useState("");
   const [dialect, setDialect] = useState<Dialect>("sql");
   const [uppercase, setUppercase] = useState(true);
-  const { copied, copy } = useCopied();
+  const [name, setName] = useState("query");
+  const open = useOpenTextFile(
+    (text, fileName) => {
+      setInput(text);
+      setName(fileName.replace(/\.[^.]+$/, ""));
+    },
+    { accept: ".sql,.txt" },
+  );
 
   /*
     Parameterised so DIALECT and STYLE can re-run it the moment they change:
@@ -72,10 +76,6 @@ export function SqlFormatterUI() {
     }
   }, []);
 
-  const handleCopy = useCallback(() => {
-    void copy(output);
-  }, [copy, output]);
-
   return (
     <>
       {/* ── Canvas: the doc's two-up IN / OUT panes ────────── */}
@@ -85,10 +85,12 @@ export function SqlFormatterUI() {
             label="Input SQL"
             lines={lineCount(input)}
             size={formatFileSize(new Blob([input]).size)}
+            action={open.button}
           >
-            <textarea
+            <TextInput
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              {...open.dropProps}
+              onValue={setInput}
               placeholder="SELECT id, name FROM users WHERE age > 18 ORDER BY name ASC"
               aria-label="Input SQL"
               className={TEXT_PANE_BODY}
@@ -101,14 +103,7 @@ export function SqlFormatterUI() {
               label="Formatted SQL"
               lines={lineCount(output)}
               size={formatFileSize(new Blob([output]).size)}
-              action={
-                <button
-                  onClick={handleCopy}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
-                >
-                  {copied ? "Copied!" : "Copy"}
-                </button>
-              }
+              action={<ResultActions text={output} fileName={`${name}.sql`} type="application/sql" />}
             >
               <pre
                 tabIndex={0}
@@ -116,13 +111,14 @@ export function SqlFormatterUI() {
                 className={cn(TEXT_PANE_BODY, PANE_FOCUS)}
                 aria-label="Formatted SQL"
               >
-                {output}
+                {cutPreview(output)}
               </pre>
             </TextPane>
           )}
         </TextPanes>
 
-        {error && <ErrorMessage message={error} />}
+        <CutNote shown={cutPreview(output).length} total={output.length} />
+        {(open.error || error) && <ErrorMessage message={open.error || error} />}
       </div>
 
       <ToolAside
@@ -151,7 +147,7 @@ export function SqlFormatterUI() {
           </ToolControl>
 
           <ToolControl label="STYLE">
-            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
               <input
                 type="checkbox"
                 checked={uppercase}

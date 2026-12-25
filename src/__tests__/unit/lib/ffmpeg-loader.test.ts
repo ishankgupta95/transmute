@@ -128,7 +128,7 @@ describe("advertised cap vs enforced cap", () => {
   });
 
   it("mp4-to-mp3 advertises no cap, because it has none", async () => {
-    // "NO SIZE CAP" on the drop zone is a claim; this is what keeps it true.
+    // "No size limit" on the drop zone is a claim; this is what keeps it true.
     const { ffmpegInputLimitBytes } = await import("@/lib/tools/ffmpeg-loader");
     const { getToolBySlug } = await import("@/data/tools");
 

@@ -1,8 +1,7 @@
 /**
  * Workspace metadata — the rail entry (name, category, IN → OUT route,
- * engine, accepted formats) and archetype for every tool, plus the
- * per-archetype pipeline chips. Read by BOTH surfaces: the tool pages
- * (ToolPageLayout's pipeline strip / ENGINE / ACCEPTS lines) and the
+ * engine, accepted formats) and archetype for every tool. Read by BOTH surfaces: the tool pages
+ * (ToolPageLayout's spec panel) and the
  * /workspace shell.
  *
  * The seeded presets/controls/samples that used to live here retired with
@@ -124,7 +123,7 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   { slug: "svg-to-png", name: "SVG to PNG", cat: "IMAGE", route: "SVG → PNG", kind: "image", engine: "CANVAS 2D", accept: "SVG" },
   { slug: "avif-to-jpg", name: "AVIF to JPG", cat: "IMAGE", route: "AVIF → JPG", kind: "batch", engine: "CANVAS 2D", accept: "AVIF" },
   { slug: "bmp-to-jpg", name: "BMP to JPG", cat: "IMAGE", route: "BMP → JPG", kind: "batch", engine: "CANVAS 2D", accept: "BMP" },
-  { slug: "tiff-to-jpg", name: "TIFF to JPG", cat: "IMAGE", route: "TIFF → JPG", kind: "batch", engine: "UTIF2", accept: "TIFF" },
+  { slug: "tiff-to-jpg", name: "TIFF to JPG", cat: "IMAGE", route: "TIFF → JPG", kind: "batch", engine: "TIFF · CANVAS", accept: "TIFF" },
   { slug: "jfif-to-jpg", name: "JFIF to JPG", cat: "IMAGE", route: "JFIF → JPG", kind: "image", engine: "BYTE COPY", accept: "JFIF JPG" },
   { slug: "compress-image", name: "Image Compressor", cat: "IMAGE", route: "IMG → JPG · WEBP", kind: "image", engine: "CANVAS 2D", accept: "JPG PNG WEBP AVIF BMP GIF" },
   { slug: "compress-image-to-100kb", name: "Compress Image to 100 KB", cat: "IMAGE", route: "IMG → JPG · WEBP", kind: "image", engine: "CANVAS 2D", accept: "JPG PNG WEBP AVIF BMP" },
@@ -224,7 +223,7 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   // about a grid row.
   { slug: "base64-to-image", name: "Base64 to Image", cat: "IMAGE", route: "TXT → IMG", kind: "text", engine: "ATOB", accept: "TEXT" },
   { slug: "change-image-dpi", name: "Change Image DPI", cat: "IMAGE", route: "IMG → IMG", kind: "image", engine: "BYTE REWRITE", accept: "JPG PNG" },
-  { slug: "tiff-to-png", name: "TIFF to PNG", cat: "IMAGE", route: "TIFF → PNG", kind: "batch", engine: "UTIF2", accept: "TIFF" },
+  { slug: "tiff-to-png", name: "TIFF to PNG", cat: "IMAGE", route: "TIFF → PNG", kind: "batch", engine: "TIFF · CANVAS", accept: "TIFF" },
   { slug: "avif-to-png", name: "AVIF to PNG", cat: "IMAGE", route: "AVIF → PNG", kind: "batch", engine: "CANVAS 2D", accept: "AVIF" },
   { slug: "avif-to-webp", name: "AVIF to WebP", cat: "IMAGE", route: "AVIF → WEBP", kind: "batch", engine: "CANVAS 2D", accept: "AVIF" },
   { slug: "bmp-to-png", name: "BMP to PNG", cat: "IMAGE", route: "BMP → PNG", kind: "batch", engine: "CANVAS 2D", accept: "BMP" },
@@ -232,6 +231,7 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   { slug: "svg-to-webp", name: "SVG to WebP", cat: "IMAGE", route: "SVG → WEBP", kind: "image", engine: "CANVAS 2D", accept: "SVG" },
   { slug: "heic-to-webp", name: "HEIC to WebP", cat: "IMAGE", route: "HEIC → WEBP", kind: "batch", engine: "LIBHEIF", accept: "HEIC" },
   { slug: "heic-to-png", name: "HEIC to PNG", cat: "IMAGE", route: "HEIC → PNG", kind: "batch", engine: "LIBHEIF", accept: "HEIC" },
+  { slug: "combine-images", name: "Combine Images", cat: "IMAGE", route: "IMG → JPG · PNG · WEBP", kind: "image", engine: "CANVAS 2D", accept: "JPG PNG WEBP AVIF GIF BMP HEIC TIFF SVG" },
   { slug: "merge-pdf", name: "Merge PDF", cat: "PDF", route: "PDF → PDF", kind: "pdfdocs", engine: "PDF-LIB", accept: "PDF" },
   { slug: "split-pdf", name: "Split PDF", cat: "PDF", route: "PDF → PDF", kind: "pdfpages", engine: "PDF-LIB", accept: "PDF" },
   { slug: "compress-pdf", name: "Compress PDF", cat: "PDF", route: "PDF → PDF", kind: "pdfdocs", engine: "PDF-LIB", accept: "PDF" },
@@ -246,7 +246,7 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   { slug: "png-to-pdf", name: "PNG to PDF", cat: "PDF", route: "PNG → PDF", kind: "pdfdocs", engine: "PDF-LIB", accept: "PNG" },
   { slug: "heic-to-pdf", name: "HEIC to PDF", cat: "PDF", route: "HEIC → PDF", kind: "pdfdocs", engine: "LIBHEIF · PDF-LIB", accept: "HEIC" },
   { slug: "webp-to-pdf", name: "WebP to PDF", cat: "PDF", route: "WEBP → PDF", kind: "pdfdocs", engine: "CANVAS 2D · PDF-LIB", accept: "WEBP" },
-  { slug: "tiff-to-pdf", name: "TIFF to PDF", cat: "PDF", route: "TIFF → PDF", kind: "pdfdocs", engine: "UTIF2 · PDF-LIB", accept: "TIFF" },
+  { slug: "tiff-to-pdf", name: "TIFF to PDF", cat: "PDF", route: "TIFF → PDF", kind: "pdfdocs", engine: "TIFF · PDF-LIB", accept: "TIFF" },
   { slug: "rotate-pdf", name: "Rotate PDF", cat: "PDF", route: "PDF → PDF", kind: "pdfpages", engine: "PDF-LIB", accept: "PDF" },
   { slug: "add-page-numbers", name: "Add Page Numbers", cat: "PDF", route: "PDF → PDF", kind: "pdfpages", engine: "PDF-LIB", accept: "PDF" },
   { slug: "pdf-page-reorder", name: "Reorder PDF Pages", cat: "PDF", route: "PDF → PDF", kind: "pdfpages", engine: "PDF-LIB", accept: "PDF" },
@@ -283,6 +283,9 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   { slug: "pdf-permissions", name: "PDF Permissions", cat: "PDF", route: "PDF → PDF", kind: "pdfdocs", engine: "QPDF", accept: "PDF" },
   { slug: "repair-pdf", name: "Repair PDF", cat: "PDF", route: "PDF → PDF", kind: "pdfdocs", engine: "QPDF", accept: "PDF" },
   { slug: "markdown-to-pdf", name: "Markdown to PDF", cat: "PDF", route: "MD → PDF", kind: "text", engine: "MARKED · PRINT", accept: "MD TXT" },
+  { slug: "pdf-pages-per-sheet", name: "PDF Pages per Sheet", cat: "PDF", route: "PDF → PDF", kind: "pdfpages", engine: "PDFJS · PDF-LIB", accept: "PDF" },
+  { slug: "grayscale-pdf", name: "Grayscale PDF", cat: "PDF", route: "PDF → PDF", kind: "pdfpages", engine: "PDFJS · PDF-LIB", accept: "PDF" },
+  { slug: "compare-pdf", name: "Compare PDFs", cat: "PDF", route: "PDF + PDF → DIFF", kind: "pdfdocs", engine: "PDFJS · DIFF", accept: "PDF" },
   // All five audio tools decode through `decodeAudioFile`
   // (`lib/tools/audio-decode.ts`), which dynamically imports `ffmpeg-loader`
   // and transcodes to WAV whenever `decodeAudioData` rejects the container —
@@ -293,15 +296,15 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   // The separator is tightened to a bare "·" on the four rows that need three
   // names. MEASURED: the ENGINE value in ToolPageLayout's 250 px spec tile is
   // `min-w-0 truncate` with 170 px of room at font-mono 11px = 6.6 px/char,
-  // i.e. 25 characters. "WEB AUDIO · LAMEJS · FFMPEG" is 27 and renders
+  // i.e. 25 characters. "WEB AUDIO · LAME · FFMPEG" is 27 and renders
   // ellipsised (scrollWidth 178 > clientWidth 170); at 23 characters this form
   // fits with room to spare. mp3-to-wav needs only two names, so it keeps the
   // site-wide " · ".
   { slug: "mp3-to-wav", name: "MP3 to WAV", cat: "AUDIO", route: "MP3 → WAV", kind: "audio", engine: "WEB AUDIO · FFMPEG", accept: "MP3" },
-  { slug: "wav-to-mp3", name: "WAV to MP3", cat: "AUDIO", route: "WAV → MP3", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "WAV" },
-  { slug: "m4a-to-mp3", name: "M4A to MP3", cat: "AUDIO", route: "M4A → MP3", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "M4A AAC" },
-  { slug: "audio-trimmer", name: "Audio Trimmer", cat: "AUDIO", route: "AUDIO → MP3 · WAV", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC" },
-  { slug: "merge-audio", name: "Merge Audio", cat: "AUDIO", route: "AUDIO → MP3 · WAV", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC" },
+  { slug: "wav-to-mp3", name: "WAV to MP3", cat: "AUDIO", route: "WAV → MP3", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "WAV" },
+  { slug: "m4a-to-mp3", name: "M4A to MP3", cat: "AUDIO", route: "M4A → MP3", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "M4A AAC" },
+  { slug: "audio-trimmer", name: "Audio Trimmer", cat: "AUDIO", route: "AUDIO → MP3 · WAV", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC" },
+  { slug: "merge-audio", name: "Merge Audio", cat: "AUDIO", route: "AUDIO → MP3 · WAV", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC" },
   /*
     The audio-effects rows. The two `audiofilter` pages name the FILTER rather
     than the library, because that is what distinguishes them — both are
@@ -316,8 +319,8 @@ const rawWorkspaceTools: WorkspaceTool[] = [
     spec tile.
   */
   { slug: "normalize-audio", name: "Normalize Audio", cat: "AUDIO", route: "AUDIO → MP3 · WAV · FLAC", kind: "audiofilter", engine: "FFMPEG LOUDNORM", accept: "MP3 WAV OGG M4A FLAC AAC OPUS WMA" },
-  { slug: "change-audio-volume", name: "Change Audio Volume", cat: "AUDIO", route: "AUDIO → MP3 · WAV · FLAC", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC OPUS WMA" },
-  { slug: "reverse-audio", name: "Reverse Audio", cat: "AUDIO", route: "AUDIO → MP3 · WAV · FLAC", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC OPUS WMA" },
+  { slug: "change-audio-volume", name: "Change Audio Volume", cat: "AUDIO", route: "AUDIO → MP3 · WAV · FLAC", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC OPUS WMA" },
+  { slug: "reverse-audio", name: "Reverse Audio", cat: "AUDIO", route: "AUDIO → MP3 · WAV · FLAC", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC OPUS WMA" },
   { slug: "remove-silence", name: "Remove Silence", cat: "AUDIO", route: "AUDIO → MP3 · WAV · FLAC", kind: "audiofilter", engine: "FFMPEG SILENCEREMOVE", accept: "MP3 WAV OGG M4A FLAC AAC OPUS WMA" },
   // No file in, so `accept` is the literal rather than a derived label — the
   // same shape screen-recorder uses, and the "⏺" side keeps the route to one
@@ -326,36 +329,38 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   // The eight `audio-convert` pages. All eight carry `kind: "audio"`, whose
   // chips are ["Decode", "Encode"] — true of every one of them, because not a
   // single conversion in this block is a stream copy. `engine` names all three
-  // libraries for the MP3 targets (lamejs writes the MP3, FFmpeg decodes what
+  // libraries for the MP3 targets (LAME writes the MP3, FFmpeg decodes what
   // the browser will not); wma-to-mp3 names FFmpeg first because there is no
   // browser decoder for WMA at all, and wav-to-flac names it because the FLAC
   // ENCODE is FFmpeg's — the audio worker writes MP3 and WAV only.
-  { slug: "flac-to-mp3", name: "FLAC to MP3", cat: "AUDIO", route: "FLAC → MP3", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "FLAC" },
-  { slug: "ogg-to-mp3", name: "OGG to MP3", cat: "AUDIO", route: "OGG → MP3", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "OGG OGA" },
-  { slug: "aac-to-mp3", name: "AAC to MP3", cat: "AUDIO", route: "AAC → MP3", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "AAC M4A" },
-  { slug: "opus-to-mp3", name: "Opus to MP3", cat: "AUDIO", route: "OPUS → MP3", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "OPUS OGG" },
+  { slug: "flac-to-mp3", name: "FLAC to MP3", cat: "AUDIO", route: "FLAC → MP3", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "FLAC" },
+  { slug: "ogg-to-mp3", name: "OGG to MP3", cat: "AUDIO", route: "OGG → MP3", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "OGG OGA" },
+  { slug: "aac-to-mp3", name: "AAC to MP3", cat: "AUDIO", route: "AAC → MP3", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "AAC M4A" },
+  { slug: "opus-to-mp3", name: "Opus to MP3", cat: "AUDIO", route: "OPUS → MP3", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "OPUS OGG" },
   { slug: "m4a-to-wav", name: "M4A to WAV", cat: "AUDIO", route: "M4A → WAV", kind: "audio", engine: "WEB AUDIO · FFMPEG", accept: "M4A AAC" },
   { slug: "wav-to-flac", name: "WAV to FLAC", cat: "AUDIO", route: "WAV → FLAC", kind: "audio", engine: "FFMPEG · WEB AUDIO", accept: "WAV" },
-  { slug: "mp3-converter", name: "MP3 Converter", cat: "AUDIO", route: "AUDIO → MP3", kind: "audio", engine: "WEB AUDIO·LAMEJS·FFMPEG", accept: "MP3 WAV M4A AAC FLAC OGG OPUS WMA" },
-  { slug: "wma-to-mp3", name: "WMA to MP3", cat: "AUDIO", route: "WMA → MP3", kind: "audio", engine: "FFMPEG · LAMEJS", accept: "WMA" },
-  { slug: "video-to-gif", name: "Video to GIF", cat: "VIDEO", route: "MP4 → GIF", kind: "gif", engine: "GIFENC", accept: "MP4 WEBM MOV" },
+  { slug: "mp3-converter", name: "MP3 Converter", cat: "AUDIO", route: "AUDIO → MP3", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "MP3 WAV M4A AAC FLAC OGG OPUS WMA" },
+  { slug: "wma-to-mp3", name: "WMA to MP3", cat: "AUDIO", route: "WMA → MP3", kind: "audio", engine: "FFMPEG · LAME", accept: "WMA" },
+  { slug: "audio-speed-changer", name: "Audio Speed & Pitch Changer", cat: "AUDIO", route: "AUDIO → MP3 · WAV · FLAC", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC OPUS WMA" },
+  { slug: "fade-audio", name: "Fade Audio", cat: "AUDIO", route: "AUDIO → MP3 · WAV · FLAC", kind: "audio", engine: "WEB AUDIO·LAME·FFMPEG", accept: "MP3 WAV OGG M4A FLAC AAC OPUS WMA" },
+  { slug: "mp3-tag-editor", name: "MP3 Tag Editor", cat: "AUDIO", route: "MP3 → MP3", kind: "audio", engine: "ID3V2", accept: "MP3" },
+  { slug: "video-to-gif", name: "Video to GIF", cat: "VIDEO", route: "MP4 → GIF", kind: "gif", engine: "GIFENC", accept: "MP4 WEBM MOV M4V MKV" },
   { slug: "gif-to-mp4", name: "GIF to MP4", cat: "VIDEO", route: "GIF → MP4", kind: "transcode", engine: "WEBCODECS", accept: "GIF" },
   { slug: "video-trimmer", name: "Video Trimmer", cat: "VIDEO", route: "MP4 → MP4", kind: "video", engine: "FFMPEG WASM", accept: "MP4 WEBM MOV AVI MKV" },
   { slug: "mp4-to-mp3", name: "MP4 to MP3", cat: "VIDEO", route: "MP4 → MP3", kind: "extract", engine: "FFMPEG WASM", accept: "MP4 WEBM MOV AVI MKV" },
   { slug: "webm-to-mp4", name: "WebM to MP4", cat: "VIDEO", route: "WEBM → MP4", kind: "transcode", engine: "WEBCODECS", accept: "WEBM" },
-  { slug: "compress-video", name: "Compress Video", cat: "VIDEO", route: "MP4 → MP4", kind: "transcode", engine: "WEBCODECS", accept: "MP4 WEBM MOV" },
-  { slug: "compress-video-to-size", name: "Compress Video to Size", cat: "VIDEO", route: "VIDEO → MP4", kind: "transcode", engine: "WEBCODECS", accept: "MP4 WEBM MOV" },
+  { slug: "compress-video", name: "Compress Video", cat: "VIDEO", route: "MP4 → MP4", kind: "transcode", engine: "WEBCODECS", accept: "MP4 WEBM MOV M4V MKV" },
+  { slug: "compress-video-to-size", name: "Compress Video to Size", cat: "VIDEO", route: "VIDEO → MP4", kind: "transcode", engine: "WEBCODECS", accept: "MP4 WEBM MOV M4V MKV" },
   { slug: "screen-recorder", name: "Screen Recorder", cat: "VIDEO", route: "⏺ → WEBM", kind: "record", engine: "MEDIARECORDER", accept: "SCREEN TAB WINDOW" },
   { slug: "webcam-recorder", name: "Webcam Recorder", cat: "VIDEO", route: "⏺ → WEBM · MP4", kind: "record", engine: "MEDIARECORDER", accept: "CAMERA MIC" },
   /*
-    The frame pages import no engine at all: `video-frames.ts` walks the
-    browser's own decoder through a canvas (the `playAndExtractFrames` reuse)
-    and only `video-to-images` pulls in jszip, for the archive. So the ZIP tool
+    The frame pages download no engine: the video worker decodes with the
+    browser's own codecs and draws to a canvas, and only `video-to-images` pulls in jszip, for the archive. So the ZIP tool
     names both and the single-still tool names only the canvas — naming an
     engine neither downloads would be the drift this field exists to stop.
   */
-  { slug: "video-to-images", name: "Video to Images", cat: "VIDEO", route: "VIDEO → PNG · JPG · WEBP", kind: "frames", engine: "CANVAS · JSZIP", accept: "MP4 WEBM MOV" },
-  { slug: "video-thumbnail", name: "Video Thumbnail", cat: "VIDEO", route: "VIDEO → JPG · PNG · WEBP", kind: "frames", engine: "CANVAS", accept: "MP4 WEBM MOV" },
+  { slug: "video-to-images", name: "Video to Images", cat: "VIDEO", route: "VIDEO → PNG · JPG · WEBP", kind: "frames", engine: "CANVAS · JSZIP", accept: "MP4 WEBM MOV M4V MKV" },
+  { slug: "video-thumbnail", name: "Video Thumbnail", cat: "VIDEO", route: "VIDEO → JPG · PNG · WEBP", kind: "frames", engine: "CANVAS", accept: "MP4 WEBM MOV M4V MKV" },
   // Both are `-c copy` stream copies, so both sit on "video": ["Remux"] with
   // the container tools rather than on a chip list that would imply a decode.
   { slug: "split-video", name: "Split Video", cat: "VIDEO", route: "VIDEO → ZIP OF PARTS", kind: "video", engine: "FFMPEG WASM", accept: "MP4 WEBM MOV AVI MKV" },
@@ -375,6 +380,10 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   { slug: "extract-audio", name: "Extract Audio", cat: "VIDEO", route: "VIDEO → AUDIO", kind: "extract", engine: "FFMPEG WASM", accept: "MP4 WEBM MOV AVI MKV" },
   { slug: "video-to-wav", name: "Video to WAV", cat: "VIDEO", route: "VIDEO → WAV", kind: "extract", engine: "FFMPEG WASM", accept: "MP4 WEBM MOV AVI MKV" },
   { slug: "mp4-to-wav", name: "MP4 to WAV", cat: "VIDEO", route: "MP4 → WAV", kind: "extract", engine: "FFMPEG WASM", accept: "MP4 M4V MOV" },
+  { slug: "crop-video", name: "Crop Video", cat: "VIDEO", route: "MP4 → MP4", kind: "video", engine: "WEBCODECS", accept: "MP4 WEBM MOV M4V MKV" },
+  { slug: "resize-video", name: "Resize Video", cat: "VIDEO", route: "MP4 → MP4", kind: "video", engine: "WEBCODECS", accept: "MP4 WEBM MOV M4V MKV" },
+  { slug: "video-speed-changer", name: "Video Speed Changer", cat: "VIDEO", route: "MP4 → MP4", kind: "video", engine: "WEBCODECS", accept: "MP4 WEBM MOV M4V MKV" },
+  { slug: "add-subtitles-to-video", name: "Add Subtitles to Video", cat: "VIDEO", route: "MP4 + SRT → MP4", kind: "video", engine: "WEBCODECS", accept: "MP4 WEBM MOV M4V MKV" },
   { slug: "json-formatter", name: "JSON Formatter", cat: "DEV", route: "TXT → JSON", kind: "text", engine: "NATIVE", accept: "JSON TEXT" },
   { slug: "json-to-csv", name: "JSON to CSV", cat: "DEV", route: "JSON → CSV", kind: "text", engine: "NATIVE", accept: "JSON" },
   { slug: "csv-to-json", name: "CSV to JSON", cat: "DEV", route: "CSV → JSON", kind: "text", engine: "NATIVE", accept: "CSV" },
@@ -474,8 +483,8 @@ const rawWorkspaceTools: WorkspaceTool[] = [
     wear "Parse, Transform" less comfortably than the rest — an archive is read
     and its members are inflated, which is a transform of bytes rather than of
     a document — and both build agents independently asked for an `archive`
-    archetype chipped "Read entries / Write files". That is a three-file change
-    (the union above, `pipelineByArchetype` below, and the hand-copied
+    archetype chipped "Read entries / Write files". That is a two-file change
+    (the union above and the hand-copied
     `ARCHETYPES` list in `workspace.test.ts`); this pass was scoped to add no
     archetype, so it is filed as a follow-up rather than shipped half-done.
   */
@@ -486,12 +495,17 @@ const rawWorkspaceTools: WorkspaceTool[] = [
   { slug: "qr-code-reader", name: "QR Code Reader", cat: "DEV", route: "IMG → TEXT", kind: "text", engine: "ZXING-WASM", accept: "PNG JPG WEBP GIF BMP" },
   { slug: "svg-optimizer", name: "SVG Optimizer", cat: "DEV", route: "SVG → SVG", kind: "text", engine: "SVGO", accept: "SVG" },
   { slug: "docx-to-markdown", name: "DOCX to Markdown", cat: "DEV", route: "DOCX → MD", kind: "text", engine: "MAMMOTH · TURNDOWN", accept: "DOCX" },
+  { slug: "encrypt-file", name: "Encrypt File", cat: "DEV", route: "FILE → LOCKED FILE", kind: "gen", engine: "WEBCRYPTO", accept: "ANY FILE" },
+  { slug: "csv-to-excel", name: "CSV to Excel", cat: "DEV", route: "CSV → XLSX", kind: "text", engine: "JSZIP", accept: "CSV TEXT" },
+  { slug: "json-to-excel", name: "JSON to Excel", cat: "DEV", route: "JSON → XLSX", kind: "text", engine: "JSZIP", accept: "JSON TEXT" },
+  { slug: "json-compare", name: "JSON Compare", cat: "DEV", route: "JSON + JSON → DIFF", kind: "text", engine: "NATIVE", accept: "JSON TEXT" },
+  { slug: "xml-to-json", name: "XML to JSON", cat: "DEV", route: "XML → JSON", kind: "text", engine: "NATIVE", accept: "XML TEXT" },
 ];
 
 /**
  * The shipped table. `accept` is replaced by the label derived from the
- * registry wherever the tool takes files, so the ACCEPTS line, the pipeline
- * strip and the spec tile cannot state a format set the `<DropZone>` on the
+ * registry wherever the tool takes files, so the ACCEPTS line
+ * and the spec panel cannot state a format set the `<DropZone>` on the
  * same screen would reject (or omit one it takes).
  */
 export const workspaceTools: WorkspaceTool[] = rawWorkspaceTools.map((tool) => {
@@ -507,87 +521,3 @@ export function getWorkspaceTool(slug: string): WorkspaceTool | undefined {
   return bySlug.get(slug);
 }
 
-
-/**
- * Pipeline chips shown above the canvas, per archetype. Both surfaces read
- * these: the tool pages (ToolPageLayout) and the /workspace shell.
- *
- * A chip is a claim about what runs, so every chip here has to hold for EVERY
- * tool carrying that archetype — the honest denominator, not the most
- * interesting member. That rule retired a run of chips that lied:
- *  - "batch" advertised a "Resize" step; the one-way converters (heic-to-jpg,
- *    webp-to-jpg, png-to-jpg, …) decode and re-encode and never scale.
- *  - "audio" advertised "Trim", which mp3-to-wav, wav-to-mp3, m4a-to-mp3 and
- *    merge-audio never do. Decode → encode is what all five share.
- *  - "video" (video-trimmer alone) advertised "Encode", but video-trim.ts runs
- *    FFmpeg with `-c copy`: the clip is remuxed, never re-encoded.
- *  - "video" then advertised "Trim", which was true of its one member and of
- *    nothing else. The container tools, mute-video and rotate-video all joined
- *    the archetype in Wave 3 and none of them trims, so the honest denominator
- *    across all nine is the one step every single run performs: "Remux". (The
- *    container tools can also offer an explicit H.264 transcode when the source
- *    codec will not fit the target container — that is a second path the user
- *    has to choose, and the chips describe the default one every tool shares.)
- *  - "pdfpages" advertised "Extract"; rotate, page numbers and reorder write
- *    the same pages back out.
- *  - "icons" advertised "Resize ×7 / Zip", which is favicon-generator only —
- *    png-to-ico writes three sizes into one .ico and zips nothing.
- *  - "extract" advertised "Encode", true of mp4-to-mp3 and of the two WAV
- *    extractors but NOT of the `extract-audio` hub, which opens on `-c:a copy`
- *    and re-encodes only if you ask it to. By the same rule the container
- *    tools' chips follow — describe the default run every member shares — the
- *    only step all four perform is the demux.
- *  - "record" advertised "Trim"; ScreenRecorderUI records, pauses and stops,
- *    and has no trimming UI at all.
- *  - "color" advertised "Sample", true only of image-color-palette.
- *
- * Two tools moved archetype for the same reason rather than dragging a false
- * chip along: qr-code-generator (nothing is sampled — it generates, like the
- * other "gen" tools) and markdown-to-pdf (it parses Markdown and transforms it
- * into a print document; the browser's print dialog writes the PDF, so the
- * document-level "Write PDF" step is not the tool's).
- */
-export const pipelineByArchetype: Record<Archetype, string[]> = {
-  "image": ["Process", "Rename"],
-  "batch": ["Decode", "Encode", "Rename"],
-  "pdfpages": ["Read pages", "Write"],
-  "pdfdocs": ["Read", "Write PDF"],
-  /*
-    extract-images-from-pdf, and only that tool. It could not borrow any of the
-    three archetypes that look close: "pdfpages" claims "Read pages" and this
-    walks the object graph precisely so it does NOT iterate pages (an image
-    drawn on forty pages must come out once); "pdfdocs" claims "Write PDF" and
-    the output is image files; "extract" claims "Demux", which is what the four
-    audio-extraction tools do to a media container and is not what reading an
-    XObject out of a PDF is.
-  */
-  "pdfimages": ["Read objects", "Write images"],
-  "video": ["Remux"],
-  "gif": ["Sample", "Quantise", "Encode"],
-  "extract": ["Demux"],
-  "transcode": ["Decode", "Encode", "Mux"],
-  "audio": ["Decode", "Encode"],
-  "text": ["Parse", "Transform"],
-  "gen": ["Generate"],
-  "icons": ["Resize", "Pack"],
-  "color": ["Pick", "Format"],
-  "data": ["Read tags"],
-  "record": ["Capture", "Record"],
-  /*
-    normalize-audio and remove-silence. Both decode inside FFmpeg, run one
-    `-af` filtergraph, and encode the result — so all three chips hold for both,
-    which is the honest-denominator rule this file is built on. The two Web
-    Audio effects (change-audio-volume, reverse-audio) deliberately do NOT take
-    this archetype: they build no filtergraph at all, and "Filter" would be a
-    chip about something that never runs.
-  */
-  "audiofilter": ["Decode", "Filter", "Encode"],
-  /*
-    video-to-images and video-thumbnail. Both play or seek the clip through the
-    browser's own decoder, take the frames it presents, and encode them on a
-    canvas. "Sample" is the same word `gif` uses for the same walk — these two
-    reuse `playAndExtractFrames` — and they stop one step short of it, because
-    neither quantises a palette.
-  */
-  "frames": ["Sample", "Encode"],
-};

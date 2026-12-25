@@ -90,7 +90,7 @@ export function ToolProgress({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3 font-mono text-[10.5px] leading-none text-text-muted">
+      <div className="flex items-center justify-between gap-3 font-mono text-[12px] leading-none text-text-muted">
         <span ref={phaseRef} aria-live="polite" aria-atomic="true" />
         <span className="text-accent-300">{percent === null ? "WORKING" : `${percent}%`}</span>
       </div>

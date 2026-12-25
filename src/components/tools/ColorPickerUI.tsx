@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils/cn";
  * system's outline rather than the ring this file was still using.
  */
 const COPY_BUTTON =
-  "inline-flex h-[30px] flex-none cursor-pointer items-center justify-center rounded-[6px] border border-border px-[9px] font-display text-[11px] leading-none font-medium text-accent transition-colors duration-200 hover:bg-accent/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex h-[30px] flex-none cursor-pointer items-center justify-center rounded-[6px] border border-border px-[9px] font-display text-[12px] leading-none font-medium text-accent transition-colors duration-200 hover:bg-accent/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /**
  * The doc's one field box, from the RANGE strip:

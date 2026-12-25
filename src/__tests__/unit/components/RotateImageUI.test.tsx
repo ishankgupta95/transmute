@@ -26,10 +26,10 @@ const EXIF_NOTE =
   "The turn is applied to the picture as the canvas shows it. A phone photo's own orientation tag was already read and applied when the file was decoded, so the preview and the download agree.";
 
 const PNG_NOTE =
-  "PNG OUTPUT IS A LOSSLESS RE-ENCODE OF THE DECODED PIXELS — NO NEW COMPRESSION ARTEFACTS ARE ADDED, BUT THE ORIGINAL'S EXIF DOES NOT COME THROUGH.";
+  "PNG output is a lossless re-encode of the decoded pixels — no new compression artefacts are added, but the original's EXIF does not come through.";
 
 const JPEG_NOTE =
-  "JPEG OUTPUT RE-ENCODES EVERY PIXEL — THE DOWNLOAD IS ONE COMPRESSION GENERATION FURTHER ON THAN THE FILE YOU DROPPED.";
+  "JPEG output re-encodes every pixel — the download is one compression generation further on than the file you dropped.";
 
 /** Phrases a canvas rotate cannot support, in any casing, anywhere on the page. */
 const FORBIDDEN: readonly RegExp[] = [
@@ -155,7 +155,7 @@ describe("RotateImageUI — the dimension arithmetic is stated before the run", 
     expect(screen.queryByText(/6336 × 9504/)).toBeNull();
     expect(
       screen.getByText(
-        "A BROWSER CANVAS CANNOT HOLD AN EDGE LONGER THAN 8192 PIXELS, SO THE TURNED PICTURE IS REDUCED WHOLE TO 5461 × 8192 RATHER THAN SQUASHED",
+        "A browser canvas cannot hold an edge longer than 8192 pixels, so the turned picture is reduced whole to 5461 × 8192 rather than squashed",
       ),
     ).toBeInTheDocument();
   });

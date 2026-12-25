@@ -160,7 +160,7 @@ describe("what the page says before anything is committed", () => {
     const caveat = screen.getByText(/FFmpeg is decided per file/i);
     expect(caveat).toBeInTheDocument();
     const note = caveat.closest("div") as HTMLElement;
-    expect(note).toHaveTextContent(/12 audio tools/);
+    expect(note).toHaveTextContent(/14 audio tools/);
     expect(note).toHaveTextContent(/neither .works offline. nor/i);
     // The wrong version of this page would have said one of the two.
     expect(note.textContent ?? "").not.toMatch(/always works offline/i);

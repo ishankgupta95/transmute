@@ -135,12 +135,25 @@ const ENGINES: readonly Engine[] = [
     id: "exifreader",
     name: "ExifReader",
     spdx: "MPL-2.0",
-    ships: "exifreader 4.37.0 — bundled, unmodified, into the client chunk for the EXIF data viewer.",
+    ships: "exifreader 4.58.0 — bundled, unmodified, into the client chunk for the EXIF data viewer.",
     paras: [
       "The Mozilla Public License is file-level copyleft: a larger work may keep its own terms, but the covered files stay under the MPL and their source has to remain available. Nothing here modifies them, so the upstream repository below is that source.",
     ],
     refs: [
       { href: "https://github.com/mattiasw/ExifReader", label: "SOURCE" },
+      { href: licenseText("mpl-2.0.txt"), label: "MPL-2.0 TEXT" },
+    ],
+  },
+  {
+    id: "mediabunny",
+    name: "Mediabunny",
+    spdx: "MPL-2.0",
+    ships: "mediabunny 1.66.8 — bundled, unmodified, into the video worker and the GIF to MP4 chunk. It reads and writes the video files; the browser's own codecs do the decoding and encoding.",
+    paras: [
+      "Same licence and same terms as ExifReader above: the covered files stay under the MPL, nothing here modifies them, and the upstream repository below is their source.",
+    ],
+    refs: [
+      { href: "https://github.com/Vanilagy/mediabunny", label: "SOURCE" },
       { href: licenseText("mpl-2.0.txt"), label: "MPL-2.0 TEXT" },
     ],
   },
@@ -247,10 +260,22 @@ const PERMISSIVE: readonly {
   readonly text?: string;
 }[] = [
   {
-    name: "pdf.js (pdfjs-dist 5.6.205)",
+    name: "pdf.js (pdfjs-dist 6.5.438)",
     license: "Apache-2.0",
     note: "Renders PDF pages to canvas.",
     text: "apache-2.0.txt",
+  },
+  {
+    name: "PDFium JBIG2 and fax decoder, OpenJPEG",
+    license: "BSD-3-Clause AND BSD-2-Clause",
+    note: "The two WebAssembly image decoders pdf.js publishes beside its own code, fetched from this site when a PDF page holds a scan stored in one of those formats. Both notices are reproduced under pdfjs-dist in the generated file.",
+    text: "third-party-notices.txt",
+  },
+  {
+    name: "Adobe character maps, Foxit fonts",
+    license: "BSD-3-Clause",
+    note: "Published with pdf.js and fetched from this site when a PDF names a Chinese, Japanese or Korean character map, or a symbol font, without carrying it. Both notices are reproduced under pdfjs-dist in the generated file.",
+    text: "third-party-notices.txt",
   },
   {
     name: "pdf-lib 1.17.1",
@@ -264,13 +289,13 @@ const PERMISSIVE: readonly {
     note: "Deflate, reaching the browser as a dependency of pdf-lib.",
   },
   {
-    name: "jszip 3.10.1",
+    name: "jszip 3.10.2",
     license: "MIT OR GPL-3.0-or-later",
     note: "Dual-licensed by its author; this site elects MIT.",
     text: "third-party-notices.txt",
   },
   {
-    name: "dompurify 3.4.2",
+    name: "dompurify 3.5.2",
     license: "MPL-2.0 OR Apache-2.0",
     note: "Dual-licensed; this site elects Apache-2.0.",
     text: "apache-2.0.txt",
@@ -280,12 +305,6 @@ const PERMISSIVE: readonly {
     license: "BSD-3-Clause",
     note: "The text-diff engine.",
     text: "bsd-3-clause.txt",
-  },
-  {
-    name: "mp4-muxer 5.2.2",
-    license: "MIT",
-    note: "Muxes the frames WebCodecs encodes.",
-    text: "third-party-notices.txt",
   },
   {
     name: "bwip-js 4.11.4",
@@ -300,7 +319,7 @@ const PERMISSIVE: readonly {
     text: "third-party-notices.txt",
   },
   {
-    name: "mammoth 1.12.2",
+    name: "mammoth 1.13.1",
     license: "BSD-2-Clause",
     note: "Converts .docx to HTML for the Markdown converter, at about 478 KB — jszip and pako included — fetched on the first document. Nothing about a document leaves the tab; it is a parser, not a service.",
     text: "third-party-notices.txt",
@@ -368,13 +387,13 @@ const FONTS: readonly { readonly name: string; readonly note: string }[] = [
 */
 
 const H2 = "m-0 font-display text-[17px] leading-[1.25] font-medium text-text-primary";
-const BODY = "m-0 font-body text-[12.5px] leading-[1.65] text-neutral-400";
+const BODY = "m-0 font-body text-[13px] leading-[1.65] text-neutral-400";
 const RULE =
   "h-px bg-[linear-gradient(to_right,transparent,var(--color-border)_32px,var(--color-border)_calc(100%-32px),transparent)]";
 const EYEBROW =
-  "font-mono text-[9.5px] leading-none font-medium tracking-[0.1em] text-accent-300";
+  "font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300";
 const REF =
-  "rounded-sm font-mono text-[10px] leading-[1.6] tracking-[0.04em] text-accent-300 underline underline-offset-[3px] transition-colors duration-200 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "rounded-sm font-mono text-[11px] leading-[1.6] tracking-[0.04em] text-accent-300 underline underline-offset-[3px] transition-colors duration-200 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const INLINE_LINK =
   "rounded-sm text-accent underline underline-offset-[3px] transition-colors duration-200 hover:text-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
@@ -386,7 +405,7 @@ export default function LicensesPage() {
           <h1 className="m-0 font-display text-[clamp(28px,5vw,36px)] leading-[1.14] font-medium tracking-[-0.028em] text-text-primary">
             Licenses and notices
           </h1>
-          <span className="font-mono text-[10.5px] leading-none whitespace-nowrap text-text-muted">
+          <span className="font-mono text-[12px] leading-none whitespace-nowrap text-text-muted">
             UPDATED {LAST_UPDATED}
           </span>
         </div>
@@ -409,13 +428,13 @@ export default function LicensesPage() {
                 <span className={EYEBROW}>{e.spdx}</span>
               </div>
 
-              <p className="m-0 font-mono text-[11px] leading-[1.6] break-words text-text-muted">
+              <p className="m-0 font-mono text-[12px] leading-[1.6] break-words text-text-muted">
                 {e.ships}
               </p>
 
               {e.credit && (
                 <div className="flex flex-col gap-[5px] rounded-[11px] border border-border bg-bg-secondary p-[18px]">
-                  <span className="font-mono text-[9.5px] leading-none font-medium tracking-[0.1em] text-text-muted">
+                  <span className="font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted">
                     REQUIRED CREDIT
                   </span>
                   <span className="font-display text-[13.5px] leading-[1.4] font-medium text-text-primary">
@@ -435,7 +454,7 @@ export default function LicensesPage() {
                   {e.preCaption && <p className={BODY}>{e.preCaption}</p>}
                   {/* Long unbroken build command: it scrolls inside its own box
                       rather than pushing the page sideways at 375px. */}
-                  <pre className="m-0 overflow-x-auto rounded-[9px] border border-border bg-bg-secondary p-3.5 font-mono text-[11px] leading-[1.65] text-neutral-300">
+                  <pre className="m-0 overflow-x-auto rounded-[9px] border border-border bg-bg-secondary p-3.5 font-mono text-[12px] leading-[1.65] text-neutral-300">
                     {e.pre}
                   </pre>
                 </div>
@@ -450,10 +469,10 @@ export default function LicensesPage() {
                         key={l.name}
                         className="flex items-baseline justify-between gap-3 bg-bg-primary px-3.5 py-2.5"
                       >
-                        <span className="min-w-0 font-body text-[12px] leading-[1.4] break-words text-neutral-300">
+                        <span className="min-w-0 font-body text-[12.5px] leading-[1.4] break-words text-neutral-300">
                           {l.name}
                         </span>
-                        <span className="flex-none font-mono text-[9.5px] leading-none text-text-muted">
+                        <span className="flex-none font-mono text-[11px] leading-none text-text-muted">
                           {l.license}
                         </span>
                       </div>
@@ -502,7 +521,7 @@ export default function LicensesPage() {
                   <span className="font-body text-[13px] leading-[1.3] font-medium break-words text-neutral-200">
                     {p.name}
                   </span>
-                  <span className="font-mono text-[9.5px] leading-none text-text-muted">
+                  <span className="font-mono text-[11px] leading-none text-text-muted">
                     {p.license}
                   </span>
                   {p.text && (
@@ -516,7 +535,7 @@ export default function LicensesPage() {
                     </a>
                   )}
                 </div>
-                <p className="m-0 font-body text-[11.5px] leading-[1.55] text-text-muted">
+                <p className="m-0 font-body text-[12.5px] leading-[1.55] text-text-muted">
                   {p.note}
                 </p>
               </div>
@@ -543,7 +562,7 @@ export default function LicensesPage() {
                 <span className="font-body text-[13px] leading-[1.3] font-medium break-words text-neutral-200">
                   {f.name}
                 </span>
-                <p className="m-0 font-body text-[11.5px] leading-[1.55] text-text-muted">
+                <p className="m-0 font-body text-[12.5px] leading-[1.55] text-text-muted">
                   {f.note}
                 </p>
               </div>
@@ -589,7 +608,7 @@ export default function LicensesPage() {
             copy no longer matches what is installed, so it cannot quietly drift. A
             handful of packages publish no license file of their own for the generator
             to read — @ffmpeg/ffmpeg, @ffmpeg/util and @ffmpeg/types, @next/env,
-            client-only and omggif (all MIT), and railroad-diagrams (CC0-1.0) — so they are named
+            client-only, isarray and omggif (all MIT), and railroad-diagrams (CC0-1.0) — so they are named
             here instead, and nothing is left silently uncovered. One package fails the
             generator in the other direction and is worth naming for it: @jsquash/oxipng
             ships two notices, Apache-2.0 for the wrapper in its root and MIT for the

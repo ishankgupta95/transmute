@@ -187,16 +187,16 @@ function enlargementNote(
   dims: { w: number; h: number },
   enlarged: readonly SocialPreset[],
 ): string {
-  const names = enlarged.map((p) => p.name.toUpperCase());
+  const names = enlarged.map((p) => p.name);
   const named =
     names.length < 2
       ? names[0]
-      : `${names.slice(0, -1).join(", ")} AND ${names[names.length - 1]}`;
+      : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   const one = enlarged.length === 1;
   return (
-    `THIS PICTURE IS ${dims.w} × ${dims.h} — ${enlarged.length} OF THE SELECTED FRAMES ` +
-    `${one ? "IS" : "ARE"} BIGGER THAN THAT (${named}), SO ` +
-    `${one ? "THAT FILE IS" : "THOSE FILES ARE"} ENLARGED AND WILL LOOK SOFTER`
+    `This picture is ${dims.w} × ${dims.h} — ${enlarged.length} of the selected frames ` +
+    `${one ? "is" : "are"} bigger than that (${named}), so ` +
+    `${one ? "that file is" : "those files are"} enlarged and will look softer`
   );
 }
 
@@ -341,7 +341,7 @@ export function SocialMediaImageResizerUI({ acceptFormats }: SocialMediaImageRes
 
   if (!file) {
     return (
-      <DropZone accept={acceptFormats} onFiles={handleFiles} label="Upload an image to resize for social" />
+      <DropZone accept={acceptFormats} onFiles={handleFiles} label="Drop an image to resize for social" />
     );
   }
 
@@ -380,10 +380,10 @@ export function SocialMediaImageResizerUI({ acceptFormats }: SocialMediaImageRes
                     <img src={o.url} alt="" className="size-full object-contain" />
                   </button>
                   <figcaption className="flex flex-col gap-1">
-                    <span className="truncate font-body text-[10.5px] leading-none text-neutral-300">
+                    <span className="truncate font-body text-[12px] leading-[1.4] text-neutral-300">
                       {preset ? preset.name : o.result.fileName}
                     </span>
-                    <span className="font-mono text-[9.5px] leading-none text-accent-300">
+                    <span className="font-mono text-[11px] leading-none text-accent-300">
                       {preset ? `${preset.width} × ${preset.height} · ` : ""}
                       {formatFileSize(o.result.newSize)}
                     </span>
@@ -443,13 +443,13 @@ export function SocialMediaImageResizerUI({ acceptFormats }: SocialMediaImageRes
                       </span>
                       <span className="flex flex-col gap-0.5">
                         {/* The number is the fact, so it is the loud line. */}
-                        <span className="font-mono text-[11px] leading-none font-medium text-accent-300">
+                        <span className="font-mono text-[12px] leading-none font-medium text-accent-300">
                           {p.width} × {p.height}
                         </span>
-                        <span className="font-body text-[11px] leading-none text-neutral-300">
+                        <span className="font-body text-[12px] leading-none text-neutral-300">
                           {p.name}
                         </span>
-                        <span className="font-body text-[9.5px] leading-[1.35] text-text-muted">
+                        <span className="font-body text-[11px] leading-[1.35] text-text-muted">
                           {p.usedFor}
                         </span>
                       </span>
@@ -478,12 +478,12 @@ export function SocialMediaImageResizerUI({ acceptFormats }: SocialMediaImageRes
 
         {/* The standing disclosure. It is on screen before the run, not after. */}
         <CanvasFootnote>
-          THE PIXEL SIZES ARE THE FACT HERE — THE PLATFORM NAMES ARE WHAT EACH SIZE IS COMMONLY
-          USED FOR, NOT A READING OF ANY PLATFORM&rsquo;S CURRENT SPEC
+          The pixel sizes are the fact here — the platform names are what each size is commonly
+          used for, not a reading of any platform&rsquo;s current spec
         </CanvasFootnote>
 
         {chosen.length === 0 && !results && (
-          <CanvasFootnote>PICK AT LEAST ONE SIZE — NOTHING IS SELECTED</CanvasFootnote>
+          <CanvasFootnote>Pick at least one size — nothing is selected</CanvasFootnote>
         )}
 
         {/* One derived string rather than six interleaved expressions: JSX eats
@@ -493,7 +493,7 @@ export function SocialMediaImageResizerUI({ acceptFormats }: SocialMediaImageRes
           <CanvasFootnote>{enlargementNote(dims, enlarged)}</CanvasFootnote>
         )}
 
-        {results && <CanvasFootnote>CLICK A SIZE TO SAVE IT ON ITS OWN</CanvasFootnote>}
+        {results && <CanvasFootnote>Click a size to save it on its own</CanvasFootnote>}
 
         {error && <ErrorMessage message={error} />}
 
@@ -530,9 +530,9 @@ export function SocialMediaImageResizerUI({ acceptFormats }: SocialMediaImageRes
               />
             )}
             {results && (
-              <ToolResetLink onClick={() => showResults(null)} label="CHANGE THE SIZES" />
+              <ToolResetLink onClick={() => showResults(null)} label="Change the sizes" />
             )}
-            <ToolResetLink onClick={handleReset} label={results ? "RESIZE ANOTHER" : "CLEAR"} />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -554,7 +554,7 @@ export function SocialMediaImageResizerUI({ acceptFormats }: SocialMediaImageRes
               crops, contain pads" as a standing pair reads as a definition;
               this reads as a description of what the next run will do.
             */}
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {fit === "cover"
                 ? "Cover fills every frame edge to edge and crops whatever does not fit. This is the one that loses parts of the picture — the previews show exactly what each frame keeps."
                 : "Contain fits the whole picture inside every frame and fills the space left over with the pad colour. Nothing is cropped."}
@@ -563,7 +563,7 @@ export function SocialMediaImageResizerUI({ acceptFormats }: SocialMediaImageRes
 
           {fit === "contain" && (
             <ToolControl label="PAD">
-              <label className="flex items-center justify-between gap-3 font-body text-[12.5px] text-neutral-300">
+              <label className="flex items-center justify-between gap-3 font-body text-[13px] text-neutral-300">
                 Pad colour
                 <input
                   type="color"
@@ -608,8 +608,8 @@ export function SocialMediaImageResizerUI({ acceptFormats }: SocialMediaImageRes
 
         <ToolAdvanced
           rows={[
-            ["Padding", fit === "contain" ? padColour.toUpperCase() : "NONE — CROPPED INSTEAD"],
-            ["Aspect ratio", "SET BY THE FRAME, NOT THE SOURCE"],
+            ["Padding", fit === "contain" ? padColour.toUpperCase() : "None — cropped instead"],
+            ["Aspect ratio", "Set by the frame, not the source"],
             ["EXIF + GPS", "STRIPPED"],
           ]}
         />

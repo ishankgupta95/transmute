@@ -34,7 +34,7 @@ vi.mock("@/lib/tools/pdf-engine", () => ({
   // but both must resolve or the hook's un-caught async IIFE rejects.
   loadPdfjsDocument: vi.fn().mockResolvedValue({
     numPages: 6,
-    destroy: vi.fn().mockResolvedValue(undefined),
+    loadingTask: { destroy: vi.fn().mockResolvedValue(undefined) },
   }),
   renderPageFromDoc: vi.fn().mockResolvedValue({ toDataURL: () => "" }),
 }));
@@ -125,7 +125,7 @@ describe("DeletePdfPagesUI — the download always matches the visible selection
     await waitFor(() => expect(deletePdfPages).toHaveBeenCalledTimes(1));
 
     // Reset, drop a fresh document, and only THEN let the old run land.
-    fireEvent.click(screen.getByText("CHANGE FILE"));
+    fireEvent.click(screen.getByText("Start over"));
     await waitFor(() => expect(screen.getByText("drop")).toBeInTheDocument());
     fireEvent.click(screen.getByText("drop"));
     await screen.findByRole("button", { name: /^Page 1(,|$)/ });

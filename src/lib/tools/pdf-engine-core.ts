@@ -15,6 +15,7 @@ import {
   clip,
   concatTransformationMatrix,
   degrees,
+  drawObject,
   endPath,
   endText,
   LineCapStyle,
@@ -27,6 +28,7 @@ import {
   showText,
 } from "pdf-lib";
 import { readImageOrientation } from "./image-orientation";
+import { placeOnSheet, planNup, type NupOptions } from "./pdf-nup-plan";
 import {
   asExifOrientation,
   displayedDownUnit,
@@ -2520,6 +2522,195 @@ export async function flattenPdfForm(data: ArrayBuffer | Uint8Array): Promise<Ui
   if (report.needAppearances) markEveryFieldDirty(form);
   form.flatten();
   return pdf.save(SAVE_OPTIONS);
+}
+
+/* ══ Several pages per sheet ════════════════════════════════════════════ */
+
+/** Bake fields in where possible: what follows copies only what a page draws. */
+function flattenFormQuietly(doc: PDFDocument): void {
+  if (doc.catalog.get(PDFName.of("AcroForm")) === undefined) return;
+  try {
+    const report = describeForm(doc);
+    if (report.fields.length === 0 || report.flattenBlockedBy.length > 0) return;
+    const form = doc.getForm();
+    if (report.needAppearances) markEveryFieldDirty(form);
+    form.flatten();
+  } catch {
+    // A form pdf-lib cannot read stays as it is.
+  }
+}
+
+/** Turns a page's own space into the page as shown, for each /Rotate. */
+function uprightMatrix(rotation: number, width: number, height: number) {
+  if (rotation === 90) return [0, -1, 1, 0, 0, width] as const;
+  if (rotation === 180) return [-1, 0, 0, -1, width, height] as const;
+  if (rotation === 270) return [0, 1, -1, 0, height, 0] as const;
+  return [1, 0, 0, 1, 0, 0] as const;
+}
+
+export async function nupPdf(
+  data: ArrayBuffer | Uint8Array,
+  options: NupOptions,
+): Promise<Uint8Array> {
+  const src = await loadDocument(data);
+  flattenFormQuietly(src);
+  const out = await createGraftTarget();
+  copyDocInfo(src, out);
+
+  const pages = src.getPages();
+  if (pages.length === 0) throw new Error("This PDF has no pages.");
+  const rects = pages.map(visiblePageRect);
+  for (const page of pages) {
+    // Embedding a page with nothing on it throws.
+    if (!page.node.Contents()) page.node.addContentStream(src.context.register(src.context.stream("")));
+  }
+  const forms = await out.embedPages(
+    pages,
+    rects.map((r) => ({ left: r.x, bottom: r.y, right: r.x + r.width, top: r.y + r.height })),
+  );
+  const turns = pages.map((p) => displayedQuarterTurn(p.getRotation().angle));
+  const shown = rects.map((r, i) =>
+    turns[i] % 180 === 90 ? { width: r.height, height: r.width } : { width: r.width, height: r.height },
+  );
+
+  // One grid for the whole document, so every sheet reads the same way.
+  const grid = planNup(shown[0], options);
+  let sheet: PDFPage | null = null;
+  for (let i = 0; i < pages.length; i++) {
+    const slot = i % options.perSheet;
+    if (slot === 0) sheet = out.addPage([grid.width, grid.height]);
+    if (!sheet) continue;
+    const at = placeOnSheet(slot, shown[i], grid, options);
+    const name = sheet.node.newXObject("Page", forms[i].ref);
+    const [a, b, c, d, e, f] = uprightMatrix(turns[i], rects[i].width, rects[i].height);
+    sheet.pushOperators(
+      pushGraphicsState(),
+      concatTransformationMatrix(at.scale, 0, 0, at.scale, at.x, at.y),
+      concatTransformationMatrix(a, b, c, d, e, f),
+      drawObject(name),
+      popGraphicsState(),
+    );
+    if (options.border) {
+      sheet.drawRectangle({
+        x: at.x,
+        y: at.y,
+        width: at.width,
+        height: at.height,
+        borderWidth: 0.5,
+        borderColor: rgb(0.6, 0.6, 0.6),
+      });
+    }
+  }
+  return out.save(SAVE_OPTIONS);
+}
+
+/* ══ Greyscale ═══════════════════════════════════════════════════════════ */
+
+const luminance = (r: number, g: number, b: number) => 0.3 * r + 0.59 * g + 0.11 * b;
+
+/** Rewrite a /C-style colour array to one grey number. */
+function greyColour(dict: PDFDict, key: string): void {
+  const colour = dict.lookup(PDFName.of(key));
+  if (!(colour instanceof PDFArray)) return;
+  const parts = colour.asArray().map((n) => (n instanceof PDFNumber ? n.asNumber() : 0));
+  let grey: number;
+  if (parts.length === 3) grey = luminance(parts[0], parts[1], parts[2]);
+  else if (parts.length === 4) {
+    const [c, m, y, k] = parts;
+    grey = luminance(1 - Math.min(1, c + k), 1 - Math.min(1, m + k), 1 - Math.min(1, y + k));
+  } else return;
+  dict.set(PDFName.of(key), dict.context.obj([grey]));
+}
+
+/**
+ * Show every page in shades of grey, keeping its text and lines as they are.
+ *
+ * A white sheet is laid over each page with the "Saturation" blend mode: the
+ * result takes its hue and lightness from the page and its colourfulness from
+ * the sheet, which has none. White, not grey, because where a page has no paint
+ * at all the sheet shows as itself. The colours stay in the file underneath;
+ * the "pictures" method in `pdf-grey.ts` is the one that removes them.
+ */
+export async function greyPdf(data: ArrayBuffer | Uint8Array): Promise<Uint8Array> {
+  const doc = await loadDocument(data);
+  const { context } = doc;
+  const state = context.register(
+    context.obj({ Type: "ExtGState", BM: "Saturation", ca: 1, CA: 1, SMask: "None" }),
+  );
+  const wash = (x: number, y: number, width: number, height: number) =>
+    `q /TmGrey gs 1 g ${x} ${y} ${width} ${height} re f Q`;
+  const wrapped = new Map<PDFRef, PDFRef>();
+
+  /** A drawing the size of `look` that shows it and then takes its colour out. */
+  const greyAppearance = (ref: PDFRef, look: PDFRawStream | PDFStream): PDFRef => {
+    const done = wrapped.get(ref);
+    if (done) return done;
+    const box = look.dict.lookup(PDFName.of("BBox"));
+    if (!(box instanceof PDFArray)) return ref;
+    const [x1, y1, x2, y2] = box.asArray().map((n) => (n instanceof PDFNumber ? n.asNumber() : 0));
+    const matrixArray = look.dict.lookup(PDFName.of("Matrix"));
+    const [a, b, c, d, e, f] =
+      matrixArray instanceof PDFArray
+        ? matrixArray.asArray().map((n) => (n instanceof PDFNumber ? n.asNumber() : 0))
+        : [1, 0, 0, 1, 0, 0];
+    const corners = [
+      [x1, y1],
+      [x2, y1],
+      [x1, y2],
+      [x2, y2],
+    ].map(([x, y]) => [a * x + c * y + e, b * x + d * y + f]);
+    const left = Math.min(...corners.map((p) => p[0]));
+    const bottom = Math.min(...corners.map((p) => p[1]));
+    const right = Math.max(...corners.map((p) => p[0]));
+    const top = Math.max(...corners.map((p) => p[1]));
+    const made = context.register(
+      context.flateStream(`q /TmLook Do Q ${wash(left, bottom, right - left, top - bottom)}`, {
+        Type: "XObject",
+        Subtype: "Form",
+        BBox: [left, bottom, right, top],
+        Resources: { XObject: { TmLook: ref }, ExtGState: { TmGrey: state } },
+      }),
+    );
+    wrapped.set(ref, made);
+    return made;
+  };
+
+  for (const page of doc.getPages()) {
+    const media = visiblePageRect(page);
+    page.node.normalize();
+    page.node.setExtGState(PDFName.of("TmGrey"), state);
+    const start = context.register(context.flateStream("q\n"));
+    const end = context.register(
+      context.flateStream(`\nQ\n${wash(media.x, media.y, media.width, media.height)}\n`),
+    );
+    page.node.wrapContentStreams(start, end);
+
+    // Notes, links and fields are drawn after the page, so above the sheet.
+    const annots = page.node.Annots();
+    for (let i = 0; annots && i < annots.size(); i++) {
+      const annot = annots.lookup(i);
+      if (!(annot instanceof PDFDict)) continue;
+      for (const key of ["C", "IC"]) greyColour(annot, key);
+      const looks = annot.lookup(PDFName.of("MK"));
+      if (looks instanceof PDFDict) for (const key of ["BC", "BG"]) greyColour(looks, key);
+      const appearance = annot.lookup(PDFName.of("AP"));
+      if (!(appearance instanceof PDFDict)) continue;
+      for (const [key, value] of appearance.entries()) {
+        const target = context.lookup(value);
+        if (target instanceof PDFStream && value instanceof PDFRef) {
+          appearance.set(key, greyAppearance(value, target));
+        } else if (target instanceof PDFDict) {
+          for (const [name, one] of target.entries()) {
+            const look = context.lookup(one);
+            if (look instanceof PDFStream && one instanceof PDFRef) {
+              target.set(name, greyAppearance(one, look));
+            }
+          }
+        }
+      }
+    }
+  }
+  return doc.save(SAVE_OPTIONS);
 }
 
 /* ══ Metadata ═══════════════════════════════════════════════════════════ */

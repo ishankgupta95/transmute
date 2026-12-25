@@ -80,7 +80,7 @@ export default function AboutPage() {
             is to name it. {UNCAPPED_COUNT} of the {FILE_TOOLS.length} tools that take a
             file take one of any size. {ENFORCED_CAPS.length} enforce a {CAP_GB} GB cap
             and print it on the drop zone before you pick anything, and{" "}
-            {MEMORY_BOUND_COUNT} more hold the whole file in memory to do their work and
+            {MEMORY_BOUND_COUNT} more hold a whole file in memory to do their work and
             say so on the page rather than promise otherwise.
           </p>
         </section>
@@ -93,10 +93,10 @@ export default function AboutPage() {
                 key={c.text}
                 className="flex flex-col gap-[5px] bg-bg-primary px-3.5 py-3"
               >
-                <span className="font-mono text-[9.5px] leading-none font-medium tracking-[0.1em] text-accent-300">
+                <span className="font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300">
                   {c.tag}
                 </span>
-                <span className="font-body text-[12.5px] leading-[1.5] text-neutral-400">
+                <span className="font-body text-[13px] leading-[1.5] text-neutral-400">
                   {c.text}
                 </span>
               </div>

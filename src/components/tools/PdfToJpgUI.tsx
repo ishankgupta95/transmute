@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { DropZone } from "@/components/tools/DropZone";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { pdfToImages } from "@/lib/tools/pdf-engine";
 import { triggerDownload, downloadFilesAsZip } from "@/lib/utils/download";
 import {
@@ -65,6 +66,7 @@ interface PdfToJpgUIProps {
 }
 
 export function PdfToJpgUI({ defaultFormat = "jpeg" }: PdfToJpgUIProps) {
+  const latest = useLatestRun();
   const [file, setFile] = useState<File | null>(null);
   const [format, setFormat] = useState<OutputFormat>(defaultFormat);
   const [quality, setQuality] = useState(0.85);
@@ -101,6 +103,7 @@ export function PdfToJpgUI({ defaultFormat = "jpeg" }: PdfToJpgUIProps) {
 
   const handleConvert = useCallback(async () => {
     if (!file) return;
+    const isCurrent = latest.start();
     setStatus("processing");
     setError(null);
     setProgress(0);
@@ -110,7 +113,7 @@ export function PdfToJpgUI({ defaultFormat = "jpeg" }: PdfToJpgUIProps) {
       const buf = await file.arrayBuffer();
       // Pages encode in the image worker pool; progress ticks per page done.
       const images = await pdfToImages(buf, format, quality, scale, {
-        onProgress: (value) => setProgress(Math.round(value)),
+        onProgress: (value) => isCurrent() && setProgress(Math.round(value)),
       });
       // The deck tiles are ~100px wide. Feeding them the full output blob
       // decoded a 1190x1684 bitmap per tile at 2x (2380x3368 at 4x), so a
@@ -119,6 +122,7 @@ export function PdfToJpgUI({ defaultFormat = "jpeg" }: PdfToJpgUIProps) {
       const withThumbs = await Promise.all(
         images.map(async (img) => ({ ...img, thumb: await makeThumb(img.blob) })),
       );
+      if (!isCurrent()) return;
       setResults(withThumbs);
       setRenderedWith({ format, quality, scale });
       // A tiny PDF finishes in tens of milliseconds; "Done in 0.0 s" reads
@@ -127,19 +131,21 @@ export function PdfToJpgUI({ defaultFormat = "jpeg" }: PdfToJpgUIProps) {
       setElapsed(ms < 950 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
       setStatus("done");
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Failed to convert PDF");
       setStatus("error");
     }
-  }, [file, format, quality, scale]);
+  }, [file, format, quality, scale, latest]);
 
   const handleReset = useCallback(() => {
+    latest.cancel();
     setFile(null);
     setResults([]);
     setRenderedWith(null);
     setElapsed(null);
     setStatus("idle");
     setError(null);
-  }, []);
+  }, [latest]);
 
   const downloadAll = useCallback(() => {
     // Bundle into a single ZIP — firing N synchronous downloads gets throttled
@@ -210,8 +216,8 @@ export function PdfToJpgUI({ defaultFormat = "jpeg" }: PdfToJpgUIProps) {
 
             <CanvasFootnote>
               {stale
-                ? `THESE ARE THE ${outFormatLabel} PAGES AT ${renderedWith?.scale ?? scale}× — RUN CONVERT AGAIN TO APPLY THE NEW SETTINGS`
-                : "CLICK A PAGE TO SAVE IT ON ITS OWN"}
+                ? `These are the ${outFormatLabel} pages at ${renderedWith?.scale ?? scale}× — run Convert again to apply the new settings`
+                : "Click a page to save it on its own"}
             </CanvasFootnote>
           </>
         )}
@@ -239,7 +245,7 @@ export function PdfToJpgUI({ defaultFormat = "jpeg" }: PdfToJpgUIProps) {
                 primaryDisabled={status === "processing"}
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >

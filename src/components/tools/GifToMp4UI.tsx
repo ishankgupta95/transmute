@@ -15,7 +15,7 @@ import {
 import { CanvasFootnote, CanvasHeader, CanvasStage, StatStrip } from "@/components/tools/ToolCanvas";
 import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN, STAGE_GROW, STAGE_MEDIA } from "@/components/workspace/shared";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import { useFileProcessor, type FileProcessorContext } from "@/hooks/useFileProcessor";
 import { useIsClient } from "@/hooks/useIsClient";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
@@ -27,9 +27,9 @@ import {
   WEBCODECS_UNSUPPORTED_MESSAGE,
 } from "@/lib/utils/webcodecs-support";
 
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("gif-to-mp4")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["gif-to-mp4"].practicalLimitNote;
 const LOOP_CHOICES = Array.from({ length: 10 }, (_, i) => i + 1);
-const NOTE = "font-body text-[10.5px] leading-[1.5] text-text-muted";
+const NOTE = "font-body text-[12px] leading-[1.5] text-text-muted";
 
 export function GifToMp4UI() {
   // Read after mount, so the static export cannot bake in the build machine's
@@ -123,7 +123,7 @@ export function GifToMp4UI() {
 
         {result && (
           <CanvasFootnote>
-            {`${result.width}×${result.height} · ${result.frameCount} FRAMES${loops > 1 ? ` × ${loops} LOOPS` : ""}`}
+            {`${result.width}×${result.height} · ${result.frameCount} frames${loops > 1 ? ` × ${loops} loops` : ""}`}
           </CanvasFootnote>
         )}
         {larger && (
@@ -162,7 +162,7 @@ export function GifToMp4UI() {
                 primaryDisabled={unsupported}
               />
             )}
-            {!busy && <ToolResetLink onClick={handleReset} label="CHANGE FILE" />}
+            {!busy && <ToolResetLink onClick={handleReset} label="Start over" />}
           </>
         }
       >

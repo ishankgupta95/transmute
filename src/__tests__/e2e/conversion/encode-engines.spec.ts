@@ -13,8 +13,7 @@ import { compareVideoToSource, expectVideoMatches } from "./fidelity";
 
 /**
  * compress-video, judged on content. Written as the guard for two WebKit bugs
- * found and fixed 2026-11-11 (both fixes are in shipped code and harmless in
- * Chromium):
+ * found and fixed 2026-11-11 (both harmless in Chromium):
  *
  *  1. HANG. WebKit's `isConfigSupported` says yes to H.264 High and Main, but
  *     those encoders return four frames and then deadlock — nothing from the
@@ -22,10 +21,9 @@ import { compareVideoToSource, expectVideoMatches } from "./fidelity";
  *     compress-video (and webm-to-mp4, and the trimmer's Exact frame) sat at
  *     15–32% forever with no error. Fix: the picker now proves a config with an
  *     8-frame probe (`video-utils.ts`, unit-tested in h264-probe.test.ts).
- *  2. RAW LIBRARY ERROR. With the hang gone, WebKit's chunks carry
- *     `duration: null`, which mp4-muxer rejects; the page then showed "null is
- *     not an object (evaluating 'track.info.decoderConfig.colorSpace')". Fix:
- *     `mux-chunk.ts` supplies the duration (unit-tested in mux-chunk.test.ts).
+ *  2. RAW LIBRARY ERROR. With the hang gone, WebKit's chunks carried
+ *     `duration: null`, which the MP4 writer of the time (mp4-muxer) rejected
+ *     with a raw library error on the page. Mediabunny replaced it 2026-12-24.
  *
  * Chromium-only since 2026-11-11 (the product targets Chromium browsers), so
  * this now runs where both fixes are inert; it stays as the content check for

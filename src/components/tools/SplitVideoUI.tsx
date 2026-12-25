@@ -25,7 +25,7 @@ import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { CANVAS_COLUMN, STAGE_GROW, STAGE_MEDIA } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import type { MediaProbe } from "@/lib/tools/video-probe";
 import {
   MAX_SEGMENTS,
@@ -63,8 +63,8 @@ import {
   number. The fallbacks are only for the window in which this component exists
   and its registry row does not; `getToolBySlug` returns undefined then.
 */
-const TOOL = getToolBySlug("split-video");
-const ACCEPT = TOOL?.acceptFormats ?? ".mp4,.webm,.mov,.avi,.mkv";
+const TOOL = toolLimits["split-video"];
+const ACCEPT = TOOL.acceptFormats;
 
 const SIZE_CAP_REASON =
   "Each part is copied out of the source at full quality, so the tab has to hold the video and its parts at once.";
@@ -296,7 +296,7 @@ export function SplitVideoUI() {
     return (
       <DropZone
         accept={ACCEPT}
-        sizeCapMB={TOOL?.maxSizeMB}
+        sizeCapMB={TOOL.maxSizeMB}
         sizeCapReason={SIZE_CAP_REASON}
         onFiles={handleFiles}
       />
@@ -348,7 +348,7 @@ export function SplitVideoUI() {
 
         {rows.length > 0 && (
           <div className="flex flex-col overflow-hidden rounded-[10px] border border-neutral-800 bg-bg-primary">
-            <div className="grid grid-cols-[26px_1fr_84px_84px_74px] gap-3 border-b border-border px-3.5 py-[9px] font-mono text-[9.5px] leading-none font-medium tracking-[0.1em] text-text-muted">
+            <div className="grid grid-cols-[26px_1fr_84px_84px_74px] gap-3 border-b border-border px-3.5 py-[9px] font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted">
               <span>#</span>
               <span>FROM → TO</span>
               <span className="text-right">ASKED</span>
@@ -360,19 +360,19 @@ export function SplitVideoUI() {
                 key={row.key}
                 className="grid grid-cols-[26px_1fr_84px_84px_74px] items-center gap-3 border-b border-text-primary/6 px-3.5 py-[11px] font-body text-xs leading-none last:border-b-0"
               >
-                <span className="font-mono text-[10.5px] text-text-muted">
+                <span className="font-mono text-[12px] text-text-muted">
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                <span className="truncate text-neutral-300">{row.range}</span>
-                <span className="text-right font-mono text-[11px] text-text-muted">
+                <span className="truncate leading-[1.4] text-neutral-300">{row.range}</span>
+                <span className="text-right font-mono text-[12px] text-text-muted">
                   {row.asked}
                 </span>
                 {/* The measured length, accented because it is the one that
                     describes the file the user is about to download. */}
-                <span className="text-right font-mono text-[11px] text-accent-300">
+                <span className="text-right font-mono text-[12px] text-accent-300">
                   {row.actual}
                 </span>
-                <span className="text-right font-mono text-[11px] text-text-muted">
+                <span className="text-right font-mono text-[12px] text-text-muted">
                   {row.size}
                 </span>
               </div>
@@ -423,8 +423,8 @@ export function SplitVideoUI() {
 
         {result && (
           <CanvasFootnote>
-            NOT ONE FRAME WAS RE-ENCODED — EVERY PART HOLDS THE ORIGINAL PICTURE AND SOUND, BYTE
-            FOR BYTE.
+            Not one frame was re-encoded — every part holds the original picture and sound, byte
+            for byte.
           </CanvasFootnote>
         )}
       </div>
@@ -461,7 +461,7 @@ export function SplitVideoUI() {
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "SPLIT ANOTHER" : "CHANGE FILE"}
+                label="Start over"
               />
             )}
           </>
@@ -495,7 +495,7 @@ export function SplitVideoUI() {
                 }}
                 options={PART_COUNTS.map((n) => ({ value: n, label: String(n) }))}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 {sourceSeconds
                   ? `Each part is about ${formatSeconds(sourceSeconds / parts)} of this ${formatSeconds(sourceSeconds)} video.`
                   : "The video is divided into parts of the same length."}
@@ -527,7 +527,7 @@ export function SplitVideoUI() {
                 already shows that outcome before the click, so the sentence
                 has to agree with it.
               */}
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 Cuts every {formatSeconds(segmentSeconds)}. Whatever is left at the end becomes a
                 final, shorter part of its own — only a remainder under {MIN_SEGMENT_SECONDS} s,
                 too short to write as a playable file, is folded into the part before it.
@@ -549,7 +549,7 @@ export function SplitVideoUI() {
                 disabled={busy}
                 className="w-full rounded-md border border-border bg-bg-elevated px-3 py-2 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 Seconds (90) or minutes and seconds (1:30), separated by commas. Each time is where
                 one part ends and the next begins, so three times give four parts.
               </span>
@@ -569,14 +569,14 @@ export function SplitVideoUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHY THE PARTS ARE NOT EXACT">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Splitting normally means decoding every frame and encoding it again. This does not do
             that — it copies the picture and sound straight across, which is why it is fast and why
             nothing is lost. The price is that a copy can only cut at a keyframe, so each boundary
             moves back to the nearest one and a part starts slightly earlier, and runs slightly
             longer, than you asked for.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Measured in this engine on a 2.09 s clip: a part asked to be 1.000 s came out 1.022 s,
             and one asked to start at 0.5 s and run 1.0 s came out 1.510 s, because the seek
             snapped back to the keyframe at the start of the file. The ACTUAL column above is read
@@ -586,7 +586,7 @@ export function SplitVideoUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT YOU GET">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Every part keeps the original format and quality, and they are all saved together in
             one ZIP — browsers cancel most of a burst of separate downloads, so a single archive is
             the only way all of them arrive. At most {MAX_SEGMENTS} parts in one go: each part is

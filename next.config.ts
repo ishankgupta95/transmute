@@ -48,6 +48,19 @@ const nextConfig: NextConfig = {
       path: { browser: "./src/lib/empty-module.js" },
       crypto: { browser: "./src/lib/empty-module.js" },
     },
+    /*
+      `@ffmpeg/ffmpeg` can be told to use a worker from a URL of the caller's
+      choosing, and Next 16.5 fails the build because it cannot know that URL.
+      ffmpeg-loader.ts never passes one, so the line never runs; the wrapper's
+      own worker is on the branch beside it. Matched on the message as well as
+      the file, so any other problem in this package still stops the build.
+    */
+    ignoreIssue: [
+      {
+        path: "**/node_modules/@ffmpeg/ffmpeg/dist/esm/classes.js",
+        description: /which this request may evaluate to/,
+      },
+    ],
   },
 };
 

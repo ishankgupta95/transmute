@@ -85,8 +85,8 @@ const EXIF_NOTE =
  */
 function encodeNote(format: EditOutputFormat): string {
   return format === "png"
-    ? "PNG OUTPUT IS A LOSSLESS RE-ENCODE OF THE DECODED PIXELS — NO NEW COMPRESSION ARTEFACTS ARE ADDED, BUT THE ORIGINAL'S EXIF DOES NOT COME THROUGH."
-    : `${format.toUpperCase()} OUTPUT RE-ENCODES EVERY PIXEL — THE DOWNLOAD IS ONE COMPRESSION GENERATION FURTHER ON THAN THE FILE YOU DROPPED.`;
+    ? "PNG output is a lossless re-encode of the decoded pixels — no new compression artefacts are added, but the original's EXIF does not come through."
+    : `${format.toUpperCase()} output re-encodes every pixel — the download is one compression generation further on than the file you dropped.`;
 }
 
 interface FlipImageUIProps {
@@ -162,7 +162,7 @@ export function FlipImageUI({ acceptFormats }: FlipImageUIProps) {
 
   if (!file) {
     return (
-      <DropZone accept={acceptFormats} onFiles={handleFiles} label="Upload an image to flip" />
+      <DropZone accept={acceptFormats} onFiles={handleFiles} label="Drop an image to flip" />
     );
   }
 
@@ -195,7 +195,7 @@ export function FlipImageUI({ acceptFormats }: FlipImageUIProps) {
               style={mirror ? { transform: mirror } : undefined}
             />
           )}
-          <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] text-accent-300">
+          <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300">
             {result ? "FLIPPED" : `${axis.toUpperCase()} PREVIEW`}
           </span>
         </CanvasStage>
@@ -245,7 +245,7 @@ export function FlipImageUI({ acceptFormats }: FlipImageUIProps) {
                 primaryDisabled={isProcessing}
               />
             )}
-            <ToolResetLink onClick={handleReset} label={result ? "FLIP ANOTHER" : "CLEAR"} />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -259,10 +259,10 @@ export function FlipImageUI({ acceptFormats }: FlipImageUIProps) {
               onChange={handleAxis}
               options={AXES}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {axisNote(axis)}
             </span>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {EXIF_NOTE}
             </span>
           </ToolControl>
@@ -299,7 +299,7 @@ export function FlipImageUI({ acceptFormats }: FlipImageUIProps) {
         {/* Engine facts, stated only where true. */}
         <ToolAdvanced
           rows={[
-            ["EXIF orientation", "APPLIED BEFORE THE FLIP"],
+            ["EXIF orientation", "Applied before the flip"],
             ["EXIF + GPS", "STRIPPED"],
             ["Colour space", "sRGB"],
             ["Transparency", format === "jpeg" ? "WHITE FILL" : "PRESERVED"],

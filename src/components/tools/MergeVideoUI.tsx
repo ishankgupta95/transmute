@@ -19,7 +19,7 @@ import { CanvasFootnote, CanvasHeader, StatStrip } from "@/components/tools/Tool
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import {
   codecLabel,
   compareMergeInputs,
@@ -70,8 +70,8 @@ import {
   fallback covers the window in which this component exists and its registry
   row does not.
 */
-const TOOL = getToolBySlug("merge-video");
-const ACCEPT = TOOL?.acceptFormats ?? ".mp4,.mov,.mkv,.webm";
+const TOOL = toolLimits["merge-video"];
+const ACCEPT = TOOL.acceptFormats;
 
 /** "1.5 GB" — the same string the zone's own badge prints for this cap. */
 const TOTAL_CAP_LABEL = formatFileSize(MERGE_TOTAL_MAX_BYTES);
@@ -145,9 +145,9 @@ export function MergeVideoUI() {
       setFiles((prev) => [...prev, ...newFiles]);
 
       void (async () => {
-        const { checkMergeCompatibility } = await import("@/lib/tools/video-merge");
         for (const f of newFiles) {
           try {
+            const { checkMergeCompatibility } = await import("@/lib/tools/video-merge");
             // One file in, so this only probes — the comparison it also
             // returns has nothing to compare against.
             const { infos } = await checkMergeCompatibility([f]);
@@ -295,9 +295,11 @@ export function MergeVideoUI() {
         <DropZone
           accept={ACCEPT}
           multiple
-          sizeCapMB={TOOL?.maxSizeMB}
+          sizeCapMB={TOOL.maxSizeMB}
           sizeCapReason={SIZE_CAP_REASON}
           onFiles={handleFiles}
+          compact={files.length > 0}
+          label={files.length > 0 ? "Add more clips" : undefined}
           disabled={status === "processing"}
         />
 
@@ -330,11 +332,11 @@ export function MergeVideoUI() {
                     key={`${file.name}-${index}`}
                     className="flex items-center gap-3.5 border-b border-border px-4 py-3 last:border-b-0"
                   >
-                    <span className="w-5 flex-none font-mono text-[10px] leading-none text-text-muted">
+                    <span className="w-5 flex-none font-mono text-[11px] leading-none text-text-muted">
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="truncate font-body text-xs leading-none text-neutral-300">
+                      <span className="truncate font-body text-xs leading-[1.4] text-neutral-300">
                         {file.name}
                       </span>
                       {/* What is actually inside it — the fields the join is
@@ -342,7 +344,7 @@ export function MergeVideoUI() {
                           time the user sees them. */}
                       <span
                         className={cn(
-                          "truncate font-mono text-[10px] leading-none",
+                          "truncate font-mono text-[11px] leading-[1.4]",
                           // Accented on a clip that is blocking the join, so
                           // the row and the table below point at the same file.
                           offending || failed ? "text-accent-300" : "text-text-muted",
@@ -355,7 +357,7 @@ export function MergeVideoUI() {
                             : "READING…"}
                       </span>
                     </span>
-                    <span className="flex-none font-mono text-[10px] leading-none text-text-muted">
+                    <span className="flex-none font-mono text-[11px] leading-none text-text-muted">
                       {formatFileSize(file.size)}
                     </span>
                     <div className="flex flex-none items-center gap-1">
@@ -435,7 +437,7 @@ export function MergeVideoUI() {
               message={`These clips can't be joined without re-encoding, and this tool never re-encodes. ${mismatches.length === 1 ? "One thing differs" : `${mismatches.length} things differ`} from ${files[0]?.name ?? "the first clip"} — joining anyway would produce a file with clips silently missing.`}
             />
             <div className="flex flex-col overflow-hidden rounded-[10px] border border-neutral-800 bg-bg-primary">
-              <div className="grid grid-cols-[1fr_110px_100px_100px] gap-3 border-b border-border px-3.5 py-[9px] font-mono text-[9.5px] leading-none font-medium tracking-[0.1em] text-text-muted">
+              <div className="grid grid-cols-[1fr_110px_100px_100px] gap-3 border-b border-border px-3.5 py-[9px] font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted">
                 <span>CLIP</span>
                 <span>WHAT DIFFERS</span>
                 <span className="text-right">FIRST CLIP</span>
@@ -446,21 +448,21 @@ export function MergeVideoUI() {
                   key={`${m.fileName}-${m.property}-${i}`}
                   className="grid grid-cols-[1fr_110px_100px_100px] items-center gap-3 border-b border-text-primary/6 px-3.5 py-[11px] font-body text-xs leading-none last:border-b-0"
                 >
-                  <span className="truncate text-neutral-300">{m.fileName}</span>
-                  <span className="truncate font-mono text-[11px] text-text-muted">
+                  <span className="truncate leading-[1.4] text-neutral-300">{m.fileName}</span>
+                  <span className="truncate leading-[1.4] font-mono text-[12px] text-text-muted">
                     {m.property}
                   </span>
-                  <span className="truncate text-right font-mono text-[11px] text-text-muted">
+                  <span className="truncate leading-[1.4] text-right font-mono text-[12px] text-text-muted">
                     {m.expected}
                   </span>
-                  <span className="truncate text-right font-mono text-[11px] text-accent-300">
+                  <span className="truncate leading-[1.4] text-right font-mono text-[12px] text-accent-300">
                     {m.found}
                   </span>
                 </div>
               ))}
             </div>
             <CanvasFootnote>
-              MAKE THEM MATCH FIRST — THEN COME BACK AND THE JOIN COSTS NOTHING.
+              Make them match first — then come back and the join costs nothing.
             </CanvasFootnote>
           </>
         )}
@@ -491,8 +493,8 @@ export function MergeVideoUI() {
                 finished file — neither is asserted by this page. */}
             <CanvasFootnote>
               {result.streamCopied
-                ? `NOT ONE FRAME WAS RE-ENCODED — ${formatSeconds(result.outputSeconds)} OF PICTURE AND SOUND, COPIED ACROSS BYTE FOR BYTE.`
-                : "THIS RUN DID NOT COPY THE STREAMS ACROSS UNTOUCHED — THE PICTURE IN THE DOWNLOAD IS A NEW ENCODE, NOT YOUR ORIGINALS."}
+                ? `Not one frame was re-encoded — ${formatSeconds(result.outputSeconds)} of picture and sound, copied across byte for byte.`
+                : "This run did not copy the streams across untouched — the picture in the download is a new encode, not your originals."}
             </CanvasFootnote>
           </>
         )}
@@ -528,7 +530,7 @@ export function MergeVideoUI() {
               />
             )}
             {files.length > 0 && status !== "processing" && (
-              <ToolResetLink onClick={handleReset} label={result ? "START OVER" : "CLEAR ALL"} />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             )}
           </>
         }
@@ -547,7 +549,7 @@ export function MergeVideoUI() {
             number, but it enforces it per file, and on a tool that needs two
             files the per-file reading is never the one that decides a run.
           */}
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {files.length < 2
               ? "Add at least two clips to join."
               : "They join end to end, top to bottom — use the arrows to reorder."}{" "}
@@ -556,13 +558,13 @@ export function MergeVideoUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="NOTHING IS RE-ENCODED">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Nothing here is ever re-encoded: the clips are copied into one file exactly as they
             are, so they have to share a codec, a frame size, a container the copy can be written
             into, and the timing base that container counts in. That is what makes it lossless, and
             near-instant, on clips a normal editor would spend minutes re-rendering.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Every clip is read before anything runs, and any difference is listed on the left with
             the file and the property named. It is not the extension that has to match — it is what
             is inside — but a .mkv and a .mp4 holding identical H.264 were measured to lose a clip
@@ -589,7 +591,7 @@ export function MergeVideoUI() {
             row. Saying "rewrap and it will join" would be the lie this page
             exists to avoid.
           */}
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Make them match first, then come back — the join itself costs nothing. A clip in the
             wrong container or codec can be rewrapped by{" "}
             <Link href="/video-to-mp4" className="text-accent-300 underline underline-offset-2">
@@ -598,14 +600,14 @@ export function MergeVideoUI() {
             , usually without re-encoding anything. A clip at a different frame size has to be
             re-encoded to match the others, which nothing here does in one step.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             A rewrap fixes the container, but the tool doing it picks its own timing base for the
             file it writes — measured here, an MKV rewrapped to MP4 came out counting in 1/16000
             where the untouched MP4 counted in 1/57600 — so a pair can come back still refused, on
             that row instead. Clips exported by the same camera, app or settings are the ones that
             join for nothing.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             This tool will not quietly re-encode them for you. FFmpeg, asked to join clips that do
             not match, reports success and writes a file with clips missing — measured, on the
             build this page runs. Refusing and telling you why is the only honest answer.

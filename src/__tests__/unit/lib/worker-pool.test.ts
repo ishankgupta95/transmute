@@ -4,6 +4,7 @@ import {
   poolSize,
   memoryBudgetBytes,
   DEFAULT_MAX_WORKERS,
+  IDLE_WORKER_MS,
   type PoolWorkerRequest,
   type PoolWorkerResponse,
 } from "@/lib/workers/pool";
@@ -104,6 +105,35 @@ describe("WorkerPool", () => {
   });
 
   afterEach(() => vi.restoreAllMocks());
+
+  it("ends a worker that stays idle, and starts a new one for the next task", async () => {
+    vi.useFakeTimers();
+    try {
+      const { pool, workers } = makePool();
+      const first = pool.run("a");
+      workers[0].emit({ id: workers[0].lastTaskId, type: "done", result: 1 });
+      await first;
+
+      // Work inside the window keeps the same worker, however long it runs.
+      vi.advanceTimersByTime(IDLE_WORKER_MS - 1);
+      const second = pool.run("b");
+      vi.advanceTimersByTime(IDLE_WORKER_MS * 5);
+      expect(workers).toHaveLength(1);
+      expect(workers[0].terminated).toBe(false);
+
+      workers[0].emit({ id: workers[0].lastTaskId, type: "done", result: 2 });
+      await second;
+      vi.advanceTimersByTime(IDLE_WORKER_MS);
+      expect(workers[0].terminated).toBe(true);
+
+      const third = pool.run("c");
+      expect(workers).toHaveLength(2);
+      workers[1].emit({ id: workers[1].lastTaskId, type: "done", result: 3 });
+      expect(await third).toBe(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it("runs a task and resolves with the worker's result", async () => {
     const { pool, workers } = makePool();

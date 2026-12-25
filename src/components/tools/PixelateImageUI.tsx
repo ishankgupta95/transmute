@@ -438,7 +438,7 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
 
   if (!file) {
     return (
-      <DropZone accept={acceptFormats} onFiles={handleFiles} label="Upload an image to pixelate" />
+      <DropZone accept={acceptFormats} onFiles={handleFiles} label="Drop an image to pixelate" />
     );
   }
 
@@ -484,10 +484,10 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
 
         <CanvasFootnote>
           {region
-            ? "THE DASHED OUTLINE MARKS THE REGION AND IS NOT DRAWN INTO THE DOWNLOAD"
+            ? "The dashed outline marks the region and is not drawn into the download"
             : solid
-              ? "DRAG ON THE PREVIEW TO CHOOSE WHAT TO COVER"
-              : "DRAG ON THE PREVIEW TO PIXELATE ONE REGION — WITH NONE SET, THE WHOLE IMAGE IS PIXELATED"}
+              ? "Drag on the preview to choose what to cover"
+              : "Drag on the preview to pixelate one region — with none set, the whole image is pixelated"}
         </CanvasFootnote>
 
         <StatStrip
@@ -552,7 +552,7 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
             )}
             <ToolResetLink
               onClick={handleReset}
-              label={result ? (solid ? "COVER ANOTHER" : "PIXELATE ANOTHER") : "CLEAR"}
+              label="Start over"
             />
           </>
         }
@@ -569,7 +569,7 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
               disabled={isProcessing}
               options={COVER_STYLES}
             />
-            <span className="font-body text-[11px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Use Solid for text, numbers, codes and number plates. Blocks can be matched back to
               them; one flat colour cannot.
             </span>
@@ -623,7 +623,7 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
                 ] as const
               ).map(([key, label]) => (
                 <label key={key} className="flex min-w-0 flex-col gap-1">
-                  <span className="font-body text-[11px] text-text-muted">{label}</span>
+                  <span className="font-body text-[12px] text-text-muted">{label}</span>
                   <input
                     type="number"
                     min={0}
@@ -678,7 +678,7 @@ export function PixelateImageUI({ acceptFormats }: PixelateImageUIProps) {
         </ToolControlGroup>
 
         <ToolAsideSection label={solid ? "WHAT SOLID REMOVES" : "PIXELATION IS NOT REDACTION"}>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {solid ? SOLID_NOTE : NOT_REDACTION_NOTE}
           </span>
         </ToolAsideSection>

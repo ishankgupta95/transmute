@@ -54,7 +54,7 @@ const MAX_SUGGESTIONS = 8;
 const CARD =
   "flex flex-col gap-3 rounded-[11px] border border-border bg-bg-primary p-[18px]";
 const META =
-  "font-mono text-[10px] leading-none tracking-[0.05em] text-text-muted";
+  "font-mono text-[11px] leading-none tracking-[0.05em] text-text-muted";
 
 function FileCard({ file }: { file: File }) {
   const ext = extensionOf(file.name);
@@ -88,14 +88,14 @@ function FileCard({ file }: { file: File }) {
                   <span className="truncate font-body text-[13.5px] leading-[1.3] font-medium text-neutral-200">
                     {tool.name}
                   </span>
-                  <span className="line-clamp-1 font-body text-[11.5px] leading-[1.45] text-text-muted">
+                  <span className="line-clamp-1 font-body text-[12.5px] leading-[1.45] text-text-muted">
                     {tool.hubLine ?? tool.description}
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
-          <p className="m-0 font-body text-[11.5px] leading-[1.5] text-text-muted">
+          <p className="m-0 font-body text-[12.5px] leading-[1.5] text-text-muted">
             {matches.length > shown.length ? (
               <>
                 {matches.length - shown.length} more of the {tools.length} tools also take{" "}
@@ -111,7 +111,7 @@ function FileCard({ file }: { file: File }) {
           </p>
         </>
       ) : (
-        <p className="m-0 font-body text-[12.5px] leading-[1.6] text-text-muted">
+        <p className="m-0 font-body text-[13px] leading-[1.6] text-text-muted">
           No tool here opens {ext ? ext : "a file with no extension"}.{" "}
           <Link
             href="/all-tools"
@@ -173,7 +173,7 @@ export function OpenWithClient() {
               <FileCard key={`${index}-${file.name}-${file.size}`} file={file} />
             ))}
           </div>
-          <p className="m-0 max-w-[560px] font-body text-[12.5px] leading-[1.7] text-text-muted">
+          <p className="m-0 max-w-[560px] font-body text-[13px] leading-[1.7] text-text-muted">
             Opening a tool takes you to its own page, where you pick the file
             again — the file itself stays in this tab. Nothing about it was
             uploaded: the hand-off from your share sheet holds it in this
@@ -186,7 +186,7 @@ export function OpenWithClient() {
           {shareId !== null && (
             <p
               role="status"
-              className="m-0 rounded-[11px] border border-border bg-bg-primary px-[18px] py-3.5 font-body text-[12.5px] leading-[1.6] text-text-muted"
+              className="m-0 rounded-[11px] border border-border bg-bg-primary px-[18px] py-3.5 font-body text-[13px] leading-[1.6] text-text-muted"
             >
               No shared file reached this page. It may already have been handled
               by an earlier load, or your browser may not hand files to
@@ -213,7 +213,7 @@ export function OpenWithClient() {
         browser can be asked: `launchQueue` is a real feature test, so that
         half is derived. Whether this browser can SHARE a file to an installed
         app is not detectable from a page at all, so nothing is claimed about
-        it — CapabilityReadout.tsx:10-11.
+        it.
       */}
       {mounted && (
         <p className={`${META} leading-[1.7]`}>

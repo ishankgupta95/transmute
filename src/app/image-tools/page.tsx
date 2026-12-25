@@ -6,7 +6,7 @@ import { OG_LOCALE } from "@/lib/seo/locale";
 export const metadata: Metadata = {
   title: "Image Tools — Convert, Compress, Resize & More",
   description:
-    "Free browser-based image tools. Convert formats, compress to target size, resize with presets, crop, extract colors, view EXIF data, and more. No uploads — everything runs locally.",
+    "Free browser-based image tools. Convert formats, compress to target size, resize with presets, crop, combine, extract colors, view EXIF data, and more. No uploads — everything runs locally.",
   keywords: [
     "image converter",
     "image compressor",
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
   Moving the obvious converters across would have fixed five cards and left
   eleven under the same false caption, so the caption is the defect rather than
   the split. What replaces it claims only what the section actually is: the
-  complement of the converter list below it. The other three hubs carry the
+  complement of the converter list above it. The other three hubs carry the
   identical pair of strings and want the same look — not changed here, because
   their memberships were not audited. `tool-metadata.test.ts` pins this one
   against the workspace routes of the cards under it.
@@ -48,17 +48,20 @@ export const metadata: Metadata = {
 export default function ImageToolsPage() {
   const imageTools = getToolsByCategory("image-tools");
   const converters = imageTools.filter((t) => t.toolType === "image-convert");
-  const utilities = imageTools.filter((t) => t.toolType !== "image-convert");
+  // The registry opens with the JFIF renamer; the compressor is what people come for.
+  const utilities = imageTools
+    .filter((t) => t.toolType !== "image-convert")
+    .sort((a, b) => Number(a.slug === "jfif-to-jpg") - Number(b.slug === "jfif-to-jpg"));
 
   return (
     <CategoryHubPage
       breadcrumbName="Image Tools"
       breadcrumbHref="/image-tools"
       title="Image tools"
-      intro="Convert between formats, compress to an exact size, resize, crop and inspect — all in this tab. No file is uploaded to any server."
+      intro="Convert between formats, compress to an exact size, resize, crop, combine and inspect — all in this tab. No file is uploaded to any server."
       sections={[
-        { title: "Utilities", caption: "EVERYTHING ELSE IN THIS CATEGORY", tools: utilities },
         { title: "Format converters", caption: "ONE FORMAT IN, ANOTHER OUT", tools: converters },
+        { title: "Utilities", caption: "COMPRESS, RESIZE, EDIT AND INSPECT", tools: utilities },
       ]}
     />
   );

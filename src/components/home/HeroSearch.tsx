@@ -46,7 +46,7 @@ export function HeroSearch() {
           )}
         </span>
       </SearchTrigger>
-      <p className="m-0 mt-3 max-w-[520px] font-body text-[12.5px] leading-[1.6] text-text-muted">
+      <p className="m-0 mt-3 max-w-[520px] font-body text-[13px] leading-[1.6] text-text-muted">
         Type what you have and what you want — “heic jpg”, “pdf smaller”, “mp4 gif”. The
         tool opens with your file already in it.
       </p>

@@ -8,14 +8,8 @@ import type {
  * The geometry of every image EDIT verb — rotate, flip, watermark, pixelate,
  * circular crop, border, split and preset resizing — in one place.
  *
- * ONE implementation, two pipelines. `src/lib/workers/image.worker.ts` draws
- * on an OffscreenCanvas and `src/lib/tools/image-edit.ts` draws on an
- * HTMLCanvasElement, and BOTH call the functions below. That is deliberate:
- * convert/compress/resize each exist twice (see the note at the top of
- * image.worker.ts) and the two copies have to be kept in step by hand. Eight
- * more verbs done that way would be sixteen more places to drift, so the verbs
- * own no pixel maths of their own — the pipelines own the canvas, this file
- * owns the arithmetic.
+ * `image.worker.ts` draws the result with it and the pages draw their previews
+ * with it, so what is shown is what is saved.
  *
  * LEAF MODULE — no runtime imports. The image worker bundles this file, and a
  * worker entrypoint whose import chain reaches back to a module that names the
@@ -40,9 +34,8 @@ export const MAX_SPLIT_COLS = 10;
 
 /**
  * Ceiling on any single canvas edge. Chromium refuses to allocate a 2D canvas
- * past 16384 on a side and quietly hands back a blank one at the area limit;
- * the resize op already caps at 8192 (image.worker.ts resize()), so the edit
- * verbs use the same number rather than inventing a second answer.
+ * past 16384 on a side and quietly hands back a blank one at the area limit.
+ * Resize and the edit verbs share this number and the fitting rule below.
  */
 export const MAX_CANVAS_DIMENSION = 8192;
 
@@ -55,6 +48,12 @@ export interface EditPlanEntry {
   scaled: boolean;
 }
 
+/**
+ * A crop is never larger than the picture, so it keeps every pixel Chromium's
+ * canvas can hold rather than stopping at the ceiling the enlarging verbs use.
+ */
+const MAX_CROP_DIMENSION = 16384;
+
 /** Widest border a single side may add, so a typo cannot ask for a 200k canvas. */
 export const MAX_BORDER_PX = 2000;
 
@@ -64,6 +63,16 @@ export const MAX_BORDER_PX = 2000;
  * pattern still reads as a repeat, and the draw stays bounded.
  */
 export const MAX_TILE_STAMPS = 2000;
+
+/** Chromium draws nothing, and says nothing, on a canvas of more pixels than this. */
+export const MAX_CANVAS_PIXELS = 16384 * 16384;
+
+export function assertDrawable(width: number, height: number): void {
+  if (width <= 65535 && height <= 65535 && width * height <= MAX_CANVAS_PIXELS) return;
+  throw new Error(
+    `This picture is ${width.toLocaleString("en-US")} × ${height.toLocaleString("en-US")} pixels, more than a browser can save at once (268 megapixels). Pick a smaller size in Resize Image.`,
+  );
+}
 
 /** Every number that reaches a canvas dimension goes through here. */
 export function clampDimension(value: number): number {
@@ -114,13 +123,61 @@ function fitWithinCanvas(
 }
 
 /**
+ * The size a resize will really write. Shared by the worker, the main-thread
+ * mirror and the page's own readout, so none of them can promise a size
+ * another one does not deliver. `crop` is the part of the source to scale.
+ */
+export function planResize(
+  srcWidth: number,
+  srcHeight: number,
+  options: {
+    mode: "custom" | "preset" | "percentage";
+    width: number;
+    height: number;
+    percentage: number;
+    fit?: "crop" | "stretch";
+  },
+): { width: number; height: number; scaled: boolean; crop: EditRect } {
+  const whole = { x: 0, y: 0, width: srcWidth, height: srcHeight };
+  if (options.mode === "percentage") {
+    const scale = options.percentage / 100;
+    return {
+      ...fitWithinCanvas(Math.round(srcWidth * scale), Math.round(srcHeight * scale)),
+      crop: whole,
+    };
+  }
+  const size = fitWithinCanvas(options.width, options.height);
+  // A new shape either loses its edges or distorts. Rounding a locked size to
+  // whole pixels is not a new shape, and must not shave a row off the picture.
+  const reshaped = changesShape(srcWidth, srcHeight, size.width, size.height);
+  return {
+    ...size,
+    crop:
+      reshaped && options.fit !== "stretch"
+        ? coverRect(srcWidth, srcHeight, size.width, size.height)
+        : whole,
+  };
+}
+
+/** True when a size cannot be reached by scaling alone, give or take a pixel of rounding. */
+export function changesShape(srcW: number, srcH: number, outW: number, outH: number): boolean {
+  if (srcW <= 0 || srcH <= 0) return false;
+  return Math.abs(outW - (outH * srcW) / srcH) > 1 && Math.abs(outH - (outW * srcH) / srcW) > 1;
+}
+
+/**
  * The one wording for "we had to shrink this to fit the canvas". Shared so the
  * worker and the main-thread mirror cannot drift, the way `target-size.ts`
  * owns `scaledToTargetWarning` for the compressor.
  */
 export function canvasCeilingWarning(width: number, height: number): string {
-  return `Scaled to ${width} × ${height} — a browser canvas cannot hold an edge longer than ${MAX_CANVAS_DIMENSION} pixels, so the whole picture was reduced to fit rather than squashed.`;
+  // A fitted picture's longest edge IS the ceiling it was fitted to.
+  return `Scaled to ${width} × ${height} — a browser canvas cannot hold an edge longer than ${Math.max(width, height)} pixels, so the whole picture was reduced to fit rather than squashed.`;
 }
+
+/** Said when a crop that held transparency was saved as JPG. */
+export const CROP_FLATTENED_WARNING =
+  "Transparent areas were filled with white — JPG carries no alpha channel.";
 
 /** True when the format cannot carry alpha and the canvas needs a white fill first. */
 export function needsOpaqueFill(format: EditOutputFormat): boolean {
@@ -129,8 +186,6 @@ export function needsOpaqueFill(format: EditOutputFormat): boolean {
 
 /**
  * The filename stem a single-output verb earns, e.g. `photo-rotated.png`.
- * image-client.ts and image-edit.ts both name files from this, so the worker
- * path and the fallback path cannot produce differently-named downloads.
  */
 export function editVerbSuffix(edit: ImageEditOptions): string {
   switch (edit.kind) {
@@ -142,6 +197,8 @@ export function editVerbSuffix(edit: ImageEditOptions): string {
       return "watermarked";
     case "pixelate":
       return edit.solid === undefined ? "pixelated" : "covered";
+    case "crop":
+      return "cropped";
     case "crop-circle":
       return "circle";
     case "border":
@@ -151,6 +208,18 @@ export function editVerbSuffix(edit: ImageEditOptions): string {
     case "presets":
       return "preset";
   }
+}
+
+/** cropperjs reports fractions of a pixel; an output canvas has none. */
+function wholePixels(region: EditRect): EditRect {
+  // 599.9999999 is 600: the fraction is floating point, not a choice.
+  const floor = (value: number) => Math.floor(value + 1e-6);
+  return {
+    x: floor(region.x),
+    y: floor(region.y),
+    width: Math.max(1, floor(region.width)),
+    height: Math.max(1, floor(region.height)),
+  };
 }
 
 /** True for the verbs whose result is a LIST of outputs, not one image. */
@@ -187,6 +256,18 @@ export function editOutputPlan(
     case "watermark":
     case "pixelate":
       return [{ ...fitWithinCanvas(w, h), label }];
+    case "crop": {
+      const { width, height } = wholePixels(edit.region);
+      const scale = Math.min(1, MAX_CROP_DIMENSION / Math.max(width, height));
+      return [
+        {
+          width: Math.max(1, Math.round(width * scale)),
+          height: Math.max(1, Math.round(height * scale)),
+          scaled: scale < 1,
+          label,
+        },
+      ];
+    }
     case "crop-circle": {
       const frame = circleFrame(w, h, edit.region);
       return [{ ...fitWithinCanvas(frame.width, frame.height), label }];
@@ -262,6 +343,8 @@ export function editSourceRect(
     case "flip":
     case "watermark":
     case "border":
+    // A turned crop is not a rectangle of the source; `drawEdit` places it.
+    case "crop":
       return whole;
     case "pixelate":
       // The pixelated REGION, not the drawn frame — the rest of the picture is
@@ -338,6 +421,26 @@ export function editDestRect(
   };
 }
 
+/**
+ * The size of the small canvas a crop is drawn on to look for transparency.
+ * What a crop leaves uncovered is the corners of a turned picture, which
+ * survive being shrunk; reading every pixel of a 48 MP crop would not be cheap.
+ */
+export function transparencyProbeSize(width: number, height: number): { width: number; height: number } {
+  const scale = Math.min(1, 256 / Math.max(width, height));
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+}
+
+/** True when a drawn canvas holds any pixel that is not fully opaque. */
+export function hasTransparentPixel(ctx: AnyCtx): boolean {
+  const { data } = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 255) return true;
+  return false;
+}
+
 // ── drawing ──────────────────────────────────────────────────────
 
 /**
@@ -355,6 +458,8 @@ export function drawEdit(
   const srcH = positiveInt(source.height);
   const outW = positiveInt(ctx.canvas.width);
   const outH = positiveInt(ctx.canvas.height);
+  // The default skips source pixels when shrinking and leaves jagged edges.
+  ctx.imageSmoothingQuality = "high";
 
   switch (edit.kind) {
     case "rotate": {
@@ -372,6 +477,22 @@ export function drawEdit(
       const drawW = turned ? outH : outW;
       const drawH = turned ? outW : outH;
       ctx.drawImage(source, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
+      return;
+    }
+    case "crop": {
+      const region = wholePixels(edit.region);
+      const radians = (edit.degrees * Math.PI) / 180;
+      // The frame the region is measured in: the turned picture's bounding box.
+      const cos = Math.abs(Math.cos(radians));
+      const sin = Math.abs(Math.sin(radians));
+      const frameW = Math.round((srcW * cos + srcH * sin) * 1e6) / 1e6;
+      const frameH = Math.round((srcW * sin + srcH * cos) * 1e6) / 1e6;
+      ctx.save();
+      ctx.scale(outW / region.width, outH / region.height);
+      ctx.translate(frameW / 2 - region.x, frameH / 2 - region.y);
+      ctx.rotate(radians);
+      ctx.drawImage(source, -srcW / 2, -srcH / 2, srcW, srcH);
       ctx.restore();
       return;
     }
@@ -583,9 +704,7 @@ function labelToStem(label: string): string {
  * Pixelation is a downscale followed by an upscale, and the intermediate
  * cannot live on the destination canvas: the second draw's source rectangle
  * would overlap its own destination rectangle. Cloning the destination's kind —
- * rather than reaching for a global — is what keeps this module usable on the
- * main thread of a browser that has no OffscreenCanvas, which is the only
- * reason lib/tools/image-edit.ts exists at all.
+ * rather than reaching for a global — lets a page's preview canvas use it too.
  */
 function scratchContext(ctx: AnyCtx, width: number, height: number): AnyCtx {
   const target = ctx.canvas;

@@ -30,9 +30,9 @@ import type { ProcessedResult } from "@/hooks/useFileProcessor";
 
 const BRUTE_FORCE_SENTENCE =
   /every candidate can be re-rendered at the same block size and matched against these blocks/i;
-const OUTLINE_FOOTNOTE = "THE DASHED OUTLINE MARKS THE REGION AND IS NOT DRAWN INTO THE DOWNLOAD";
+const OUTLINE_FOOTNOTE = "The dashed outline marks the region and is not drawn into the download";
 const WHOLE_IMAGE_FOOTNOTE =
-  "DRAG ON THE PREVIEW TO PIXELATE ONE REGION — WITH NONE SET, THE WHOLE IMAGE IS PIXELATED";
+  "Drag on the preview to pixelate one region — with none set, the whole image is pixelated";
 
 /** The source is shown at half size, so screen pixels and image pixels differ. */
 const SOURCE_W = 1200;

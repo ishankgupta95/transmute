@@ -87,6 +87,22 @@ function collectRuntimeDeps(startNames) {
   return [...seen].sort();
 }
 
+/**
+ * Notices a package keeps somewhere other than its root, for the parts of it
+ * this site serves. pdf.js publishes its scan decoders, character
+ * maps and fonts with their own licences.
+ */
+const NESTED_NOTICES = {
+  "pdfjs-dist": [
+    "wasm/LICENSE_JBIG2",
+    "wasm/LICENSE_PDFJS_JBIG2",
+    "wasm/LICENSE_OPENJPEG",
+    "wasm/LICENSE_PDFJS_OPENJPEG",
+    "cmaps/LICENSE",
+    "standard_fonts/LICENSE_FOXIT",
+  ],
+};
+
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const names = collectRuntimeDeps(Object.keys(pkg.dependencies));
 
@@ -108,7 +124,10 @@ for (const name of names) {
   }
 
   const repo = meta.homepage || (meta.repository && (meta.repository.url || meta.repository)) || "";
-  const files = fs.readdirSync(dir).filter((f) => /^(LICEN[CS]E|COPYING|NOTICE)/i.test(f));
+  const files = fs
+    .readdirSync(dir)
+    .filter((f) => /^(LICEN[CS]E|COPYING|NOTICE)/i.test(f))
+    .concat(NESTED_NOTICES[name] ?? []);
 
   if (files.length === 0) {
     uncovered.push(`${name} ${meta.version ?? ""} (${meta.license ?? "licence not declared"})`);

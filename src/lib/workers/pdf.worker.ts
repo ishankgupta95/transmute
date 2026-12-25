@@ -56,6 +56,12 @@ self.onmessage = async (event: MessageEvent<PoolWorkerRequest>) => {
       case "compressPdf":
         result = await core.compressPdf(job.data);
         break;
+      case "nupPdf":
+        result = await core.nupPdf(job.data, job.options);
+        break;
+      case "greyPdf":
+        result = await core.greyPdf(job.data);
+        break;
       case "imagesToPdf":
         result = await core.imagesToPdf(job.images, job.pageSize);
         break;

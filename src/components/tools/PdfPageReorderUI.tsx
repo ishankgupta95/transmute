@@ -5,6 +5,7 @@ import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { DropZone } from "@/components/tools/DropZone";
 import { DownloadButton } from "@/components/tools/DownloadButton";
 import { GripVertical } from "lucide-react";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { reorderPdfPages, getPageCount, loadPdfjsDocument, renderPageFromDoc } from "@/lib/tools/pdf-engine";
 import {
   ToolActions,
@@ -20,6 +21,8 @@ import { formatFileSize } from "@/lib/utils/file-helpers";
 import { chipClass, CANVAS_COLUMN } from "@/components/workspace/shared";
 
 export function PdfPageReorderUI() {
+  const latest = useLatestRun();
+  const loads = useLatestRun();
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState(0);
   const [order, setOrder] = useState<number[]>([]);
@@ -40,6 +43,8 @@ export function PdfPageReorderUI() {
   const handleFiles = useCallback(async (files: File[]) => {
     const f = files[0];
     if (!f) return;
+    latest.cancel();
+    const isCurrent = loads.start();
     setFile(f);
     setResult(null);
     setStatus("loading");
@@ -50,14 +55,16 @@ export function PdfPageReorderUI() {
     try {
       const buf = await f.arrayBuffer();
       const count = await getPageCount(buf);
+      if (!isCurrent()) return;
       setPageCount(count);
       setOrder(Array.from({ length: count }, (_, i) => i));
       setStatus("idle");
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Failed to load PDF");
       setStatus("error");
     }
-  }, []);
+  }, [latest, loads]);
 
   // Render thumbnails once when file and pageCount are ready
   useEffect(() => {
@@ -87,16 +94,18 @@ export function PdfPageReorderUI() {
         }
         if (!cancelled) setThumbnails({ ...thumbs });
       } finally {
-        await doc.destroy();
+        await doc.loadingTask.destroy();
         doc = null;
       }
-    })();
+    })().catch(() => {
+      // No previews: the page numbers on the tiles are enough to work with.
+    });
     return () => {
       cancelled = true;
       // Cleared on teardown, not only in handleFiles / handleReset — see the
       // note on the identical effect in SplitPdfUI.
       thumbsLoadedRef.current = false;
-      void doc?.destroy();
+      void doc?.loadingTask.destroy();
     };
   }, [file, pageCount]);
 
@@ -107,6 +116,7 @@ export function PdfPageReorderUI() {
     page order the user has just moved away from, with no way to re-run.
   */
   const move = useCallback((from: number, to: number) => {
+    latest.cancel();
     setOrder((prev) => {
       if (to < 0 || to >= prev.length || from === to) return prev;
       const updated = [...prev];
@@ -116,8 +126,8 @@ export function PdfPageReorderUI() {
     });
     setResult(null);
     setElapsed(null);
-    setStatus((st) => (st === "done" ? "idle" : st));
-  }, []);
+    setStatus((s) => (s === "loading" ? s : "idle"));
+  }, [latest]);
 
   /** Bring a tile back under the caret after React has re-ordered the DOM. */
   const refocusPage = useCallback((origIdx: number) => {
@@ -159,6 +169,7 @@ export function PdfPageReorderUI() {
 
   const handleReorder = useCallback(async () => {
     if (!file || order.length === 0) return;
+    const isCurrent = latest.start();
     setStatus("processing");
     setError(null);
     setElapsed(null);
@@ -167,6 +178,7 @@ export function PdfPageReorderUI() {
       // Re-read file fresh — File objects are never detachable
       const freshData = new Uint8Array(await file.arrayBuffer());
       const bytes = await reorderPdfPages(freshData, order);
+      if (!isCurrent()) return;
       setResult(new Blob([bytes as BlobPart], { type: "application/pdf" }));
       // A tiny PDF finishes in tens of milliseconds; "Done in 0.0 s" reads
       // like a stopwatch that never started. Sub-second runs report ms.
@@ -174,12 +186,15 @@ export function PdfPageReorderUI() {
       setElapsed(ms < 950 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
       setStatus("done");
     } catch (err) {
+      if (!isCurrent()) return;
       setError(err instanceof Error ? err.message : "Failed to reorder PDF");
       setStatus("error");
     }
-  }, [file, order]);
+  }, [file, order, latest]);
 
   const handleReset = useCallback(() => {
+    latest.cancel();
+    loads.cancel();
     setFile(null);
     setPageCount(0);
     setOrder([]);
@@ -191,15 +206,16 @@ export function PdfPageReorderUI() {
     setError(null);
     setFocusedIdx(null);
     setAnnouncement("");
-  }, []);
+  }, [latest, loads]);
 
   const restoreOrder = useCallback(() => {
+    latest.cancel();
     setOrder(Array.from({ length: pageCount }, (_, i) => i));
     setResult(null);
     setElapsed(null);
-    setStatus((st) => (st === "done" ? "idle" : st));
+    setStatus((s) => (s === "loading" ? s : "idle"));
     setAnnouncement("Original page order restored.");
-  }, [pageCount]);
+  }, [pageCount, latest]);
 
   if (!file) return <DropZone accept=".pdf" onFiles={handleFiles} />;
 
@@ -258,8 +274,8 @@ export function PdfPageReorderUI() {
           ))}
         </PageDeck>
         {pageCount > 50 && (
-          <p className="m-0 font-mono text-[9.5px] leading-none tracking-[0.06em] text-text-muted">
-            THUMBNAILS RENDERED FOR THE FIRST 50 OF {pageCount} PAGES — EVERY PAGE STAYS IN THE DECK AND REORDERABLE
+          <p className="m-0 font-mono text-[11px] leading-none tracking-[0.06em] text-text-muted">
+            Thumbnails rendered for the first 50 of {pageCount} pages — every page stays in the deck and reorderable
           </p>
         )}
 
@@ -295,7 +311,7 @@ export function PdfPageReorderUI() {
                 primaryDisabled={order.length === 0 || status === "processing"}
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -309,7 +325,7 @@ export function PdfPageReorderUI() {
               disabled={focusedIdx === null || focusedIdx === 0}
               className={chipClass(
                 false,
-                "flex-1 rounded-[6px] px-2 py-[7px] text-[11.5px] disabled:cursor-not-allowed disabled:opacity-45",
+                "flex-1 rounded-[6px] px-2 py-[7px] text-[12.5px] disabled:cursor-not-allowed disabled:opacity-45",
               )}
             >
               Move left
@@ -320,13 +336,13 @@ export function PdfPageReorderUI() {
               disabled={focusedIdx === null || focusedIdx >= order.length - 1}
               className={chipClass(
                 false,
-                "flex-1 rounded-[6px] px-2 py-[7px] text-[11.5px] disabled:cursor-not-allowed disabled:opacity-45",
+                "flex-1 rounded-[6px] px-2 py-[7px] text-[12.5px] disabled:cursor-not-allowed disabled:opacity-45",
               )}
             >
               Move right
             </button>
           </div>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {focusedIdx === null
               ? "Tap or focus a page to move it, or drag it with a mouse."
               : `Moving page ${order[focusedIdx] + 1} (position ${focusedIdx + 1} of ${order.length}).`}
@@ -346,7 +362,7 @@ export function PdfPageReorderUI() {
               ["Order", isReordered ? "changed" : "original"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The number on each thumbnail is its page in the source file, so you can always see
             where a page came from. With a keyboard, focus a page and use ← / → to move it.
           </span>

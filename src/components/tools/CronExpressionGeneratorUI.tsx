@@ -9,6 +9,7 @@ import {
   ToolAsideSection,
 } from "@/components/tools/ToolAside";
 import {
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
@@ -16,16 +17,8 @@ import {
 import { cn } from "@/lib/utils/cn";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { useCopied } from "@/hooks/useCopied";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
+import { ErrorMessage } from "@/components/tools/ErrorMessage";
+import { nextCronRuns, parseCron, type CronFieldKind } from "@/lib/tools/cron";
 
 /**
  * The doc's one field box, from the RANGE strip:
@@ -43,8 +36,6 @@ const MONTHS = ["*", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "1
 const MONTH_NAMES = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["*", "0", "1", "2", "3", "4", "5", "6"];
 const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-type CronFieldKind = "minute" | "hour" | "day" | "month" | "weekday";
 
 function cronValueName(kind: CronFieldKind, v: string): string {
   if (kind === "month") return MONTH_NAMES[Number(v)] || v;
@@ -86,7 +77,7 @@ function describeCronField(field: string, kind: CronFieldKind): string | null {
   return cronValueName(kind, field);
 }
 
-function describeCron(parts: string[]): string {
+function describeCron(parts: readonly string[]): string {
   const [min, hour, day, month, weekday] = parts;
   const pieces: string[] = [];
 
@@ -137,101 +128,6 @@ function describeCron(parts: string[]): string {
   return pieces.join(" ");
 }
 
-/**
- * Match one cron field against a value.
- *
- * Handles the whole `a,b`, `a-b`, `*`, `a-b/step` and `a/step` grammar. The
- * step is counted from the term's own start, which is the part the previous
- * implementation dropped: it reduced every stepped term to `value % step === 0`,
- * so `5/15` fired at 0/15/30/45 instead of 5/20/35/50, and `*` + `/2` on
- * day-of-month picked the even days rather than starting from day 1.
- */
-function fieldMatches(field: string, current: number, min: number, max: number): boolean {
-  return field.split(",").some((term) => termMatches(term.trim(), current, min, max));
-}
-
-function termMatches(term: string, current: number, min: number, max: number): boolean {
-  const [rangePart, stepPart] = term.split("/");
-  const stepped = stepPart !== undefined;
-  const step = stepped ? Number(stepPart) : 1;
-  if (!Number.isInteger(step) || step < 1) return false;
-
-  let start: number;
-  let end: number;
-
-  if (rangePart === "*" || rangePart === "") {
-    start = min;
-    end = max;
-  } else if (rangePart.includes("-")) {
-    const [from, to] = rangePart.split("-").map(Number);
-    if (!Number.isInteger(from) || !Number.isInteger(to)) return false;
-    start = from;
-    end = to;
-  } else {
-    const only = Number(rangePart);
-    if (!Number.isInteger(only)) return false;
-    start = only;
-    // A bare value with a step ("5/15") means "from 5 to the end of the field";
-    // without one it is that single value.
-    end = stepped ? max : only;
-  }
-
-  if (current < start || current > end) return false;
-  return (current - start) % step === 0;
-}
-
-/** Cron accepts both 0 and 7 for Sunday; `Date#getDay` only ever returns 0. */
-function weekdayMatches(field: string, day: number): boolean {
-  return fieldMatches(field, day, 0, 7) || (day === 0 && fieldMatches(field, 7, 0, 7));
-}
-
-function getNextRuns(expression: string, count: number): string[] {
-  const parts = expression.split(" ");
-  if (parts.length !== 5) return [];
-
-  const runs: string[] = [];
-  const now = new Date();
-  const check = new Date(now);
-  check.setSeconds(0, 0);
-  check.setMinutes(check.getMinutes() + 1);
-
-  // POSIX/Vixie rule: when *both* day-of-month and day-of-week are restricted,
-  // the job runs when EITHER matches. Only when one of them is `*` do the two
-  // combine as an intersection. Treating it as a plain AND meant an expression
-  // like `0 9 1 * 1` ("the 1st, and every Monday") listed only the rare dates
-  // that are both — often none at all in the window we scan.
-  const domRestricted = parts[2] !== "*";
-  const dowRestricted = parts[4] !== "*";
-
-  let iterations = 0;
-  while (runs.length < count && iterations < 525600) {
-    iterations++;
-    const m = check.getMinutes();
-    const h = check.getHours();
-    const d = check.getDate();
-    const mo = check.getMonth() + 1;
-    const wd = check.getDay();
-
-    const dayOfMonthHit = fieldMatches(parts[2], d, 1, 31);
-    const weekdayHit = weekdayMatches(parts[4], wd);
-    const dayHit =
-      domRestricted && dowRestricted
-        ? dayOfMonthHit || weekdayHit
-        : dayOfMonthHit && weekdayHit;
-
-    if (
-      fieldMatches(parts[0], m, 0, 59) &&
-      fieldMatches(parts[1], h, 0, 23) &&
-      fieldMatches(parts[3], mo, 1, 12) &&
-      dayHit
-    ) {
-      runs.push(check.toLocaleString());
-    }
-    check.setMinutes(check.getMinutes() + 1);
-  }
-  return runs;
-}
-
 export function CronExpressionGeneratorUI() {
   const [minute, setMinute] = useState("0");
   const [hour, setHour] = useState("9");
@@ -251,21 +147,28 @@ export function CronExpressionGeneratorUI() {
   const expression = manualActive
     ? manualInput
     : `${minute} ${hour} ${day} ${month} ${weekday}`;
-  const parts = expression.trim().split(/\s+/);
-  const isValid = parts.length === 5;
+  const parsed = useMemo(() => parseCron(expression), [expression]);
+  const description = parsed.ok ? describeCron(parsed.schedule.fields) : "Invalid expression";
 
-  const description = useMemo(() => (isValid ? describeCron(parts) : "Invalid expression"), [parts, isValid]);
-
-  // `getNextRuns` reads the wall clock and formats with `toLocaleString`, so it
+  // Finding the next runs reads the wall clock and formats with `toLocaleString`, so it
   // cannot run during the build-time prerender that `output: "export"` does —
   // the server HTML would carry the build machine's date and locale and then
   // disagree with the browser on hydration. Gate it on the client instead.
   // (`describeCron` is pure, so the description renders on the server fine.)
   const isClient = useIsClient();
   const nextRuns = useMemo(
-    () => (isClient && isValid ? getNextRuns(expression, 5) : []),
-    [isClient, expression, isValid],
+    () =>
+      isClient && parsed.ok
+        ? nextCronRuns(parsed.schedule, 5, new Date()).map((run) => run.toLocaleString())
+        : [],
+    [isClient, parsed],
   );
+  const problem = !parsed.ok
+    ? // Nothing to complain about while the field is simply empty.
+      expression.trim() && parsed.error
+    : isClient && nextRuns.length === 0
+      ? "This schedule never runs: no month it allows has that day."
+      : null;
 
   const handleCopy = useCallback(() => {
     void copy(expression);
@@ -274,13 +177,14 @@ export function CronExpressionGeneratorUI() {
   const handleManualChange = useCallback((val: string) => {
     setManualActive(true);
     setManualInput(val);
-    const p = val.trim().split(/\s+/);
-    if (p.length === 5) {
-      setMinute(p[0]);
-      setHour(p[1]);
-      setDay(p[2]);
-      setMonth(p[3]);
-      setWeekday(p[4]);
+    const typed = parseCron(val);
+    if (typed.ok) {
+      const [min, hr, dom, mon, dow] = typed.schedule.fields;
+      setMinute(min);
+      setHour(hr);
+      setDay(dom);
+      setMonth(mon);
+      setWeekday(dow);
     }
   }, []);
 
@@ -296,9 +200,9 @@ export function CronExpressionGeneratorUI() {
               onChange={(e) => handleManualChange(e.target.value)}
               placeholder="0 9 * * 1"
               aria-label="Cron expression"
-              className={cn(TEXT_PANE_BODY, "min-h-0 py-3.5")}
+              className={cn(TEXT_PANE_BODY, "min-h-0 flex-none py-4 text-[20px] tracking-[0.04em] md:text-[24px]")}
             />
-            <p className="border-t border-border px-3.5 py-3 font-body text-[12.5px] leading-[1.4] text-text-secondary">
+            <p className="m-0 border-t border-border px-3.5 py-3.5 font-body text-[15px] leading-[1.5] text-text-primary">
               {description}
             </p>
           </TextPane>
@@ -320,12 +224,17 @@ export function CronExpressionGeneratorUI() {
             </TextPane>
           )}
         </TextPanes>
+        {problem && <ErrorMessage message={problem} />}
       </div>
 
       {/* ── Controls: the doc's right-hand rail / bottom sheet ── */}
       <ToolAside
         footer={
-          <ToolActions primaryLabel={copied ? "Copied!" : "Copy"} onPrimary={handleCopy} />
+          <ToolActions
+            primaryLabel={copied ? "Copied!" : "Copy"}
+            onPrimary={handleCopy}
+            primaryDisabled={!parsed.ok}
+          />
         }
       >
         <ToolAsideSection label="BUILDER">
@@ -341,7 +250,7 @@ export function CronExpressionGeneratorUI() {
               <div key={field.label} className="flex items-center gap-2">
                 {/* The doc's control label row: `font:400 12.5px/1.2;
                     color:var(--color-neutral-300)`. */}
-                <label className="w-16 shrink-0 font-body text-[12.5px] leading-[1.2] text-neutral-300">
+                <label className="w-16 shrink-0 font-body text-[13px] leading-[1.2] text-neutral-300">
                   {field.label}
                 </label>
                 <select
@@ -360,10 +269,11 @@ export function CronExpressionGeneratorUI() {
               </div>
             ))}
           </div>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             <code className="font-mono">*</code> means every. Type ranges, lists or steps
             (<code className="font-mono">1-5</code>, <code className="font-mono">1,15</code>,{" "}
-            <code className="font-mono">*/5</code>) straight into the expression field.
+            <code className="font-mono">*/5</code>) or names (<code className="font-mono">MON-FRI</code>)
+            straight into the expression field.
           </span>
         </ToolAsideSection>
       </ToolAside>

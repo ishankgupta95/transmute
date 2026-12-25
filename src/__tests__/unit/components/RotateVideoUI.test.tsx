@@ -20,9 +20,9 @@ import type { MediaProbe } from "@/lib/tools/video-probe";
 */
 
 const COPIED_RESULT_NOTE =
-  "NOT ONE PIXEL WAS TOUCHED — THE ROTATION FLAG WAS REWRITTEN AND THE VIDEO AND AUDIO WERE COPIED ACROSS BIT FOR BIT.";
+  "Not one pixel was touched — the rotation flag was rewritten and the video and audio were copied across bit for bit.";
 const TRANSCODED_RESULT_NOTE =
-  "THIS RUN DID NOT COPY THE STREAMS ACROSS UNTOUCHED — THE PICTURE IN THE DOWNLOAD IS A NEW ENCODE, NOT YOUR ORIGINAL.";
+  "This run did not copy the streams across untouched — the picture in the download is a new encode, not your original.";
 
 const deferred = <T,>() => {
   let resolve!: (v: T) => void;

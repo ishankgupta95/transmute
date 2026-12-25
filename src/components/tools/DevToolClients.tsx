@@ -1,98 +1,103 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { clientOnly } from "./client-only";
 
 // Text/Data Formatters
-const BcryptGeneratorUI = dynamic(() => import("./BcryptGeneratorUI").then((m) => ({ default: m.BcryptGeneratorUI })), { ssr: false });
-const CsvMarkdownTableUI = dynamic(() => import("./CsvMarkdownTableUI").then((m) => ({ default: m.CsvMarkdownTableUI })), { ssr: false });
-const ContactsCalendarCsvUI = dynamic(() => import("./ContactsCalendarCsvUI").then((m) => ({ default: m.ContactsCalendarCsvUI })), { ssr: false });
-const JsonFormatterUI = dynamic(() => import("./JsonFormatterUI").then((m) => ({ default: m.JsonFormatterUI })), { ssr: false });
-const JsonToCsvUI = dynamic(() => import("./JsonToCsvUI").then((m) => ({ default: m.JsonToCsvUI })), { ssr: false });
-const CsvToJsonUI = dynamic(() => import("./CsvToJsonUI").then((m) => ({ default: m.CsvToJsonUI })), { ssr: false });
-const SqlFormatterUI = dynamic(() => import("./SqlFormatterUI").then((m) => ({ default: m.SqlFormatterUI })), { ssr: false });
-const MarkdownToHtmlUI = dynamic(() => import("./MarkdownToHtmlUI").then((m) => ({ default: m.MarkdownToHtmlUI })), { ssr: false });
-const HtmlToMarkdownUI = dynamic(() => import("./HtmlToMarkdownUI").then((m) => ({ default: m.HtmlToMarkdownUI })), { ssr: false });
-const XmlFormatterUI = dynamic(() => import("./XmlFormatterUI").then((m) => ({ default: m.XmlFormatterUI })), { ssr: false });
+const BcryptGeneratorUI = dynamic(() => import("./BcryptGeneratorUI").then((m) => ({ default: clientOnly(m.BcryptGeneratorUI) })), { loading: () => null });
+const CsvMarkdownTableUI = dynamic(() => import("./CsvMarkdownTableUI").then((m) => ({ default: clientOnly(m.CsvMarkdownTableUI) })), { loading: () => null });
+const ContactsCalendarCsvUI = dynamic(() => import("./ContactsCalendarCsvUI").then((m) => ({ default: clientOnly(m.ContactsCalendarCsvUI) })), { loading: () => null });
+const JsonFormatterUI = dynamic(() => import("./JsonFormatterUI").then((m) => ({ default: clientOnly(m.JsonFormatterUI) })), { loading: () => null });
+const JsonToCsvUI = dynamic(() => import("./JsonToCsvUI").then((m) => ({ default: clientOnly(m.JsonToCsvUI) })), { loading: () => null });
+const CsvToJsonUI = dynamic(() => import("./CsvToJsonUI").then((m) => ({ default: clientOnly(m.CsvToJsonUI) })), { loading: () => null });
+const SqlFormatterUI = dynamic(() => import("./SqlFormatterUI").then((m) => ({ default: clientOnly(m.SqlFormatterUI) })), { loading: () => null });
+const MarkdownToHtmlUI = dynamic(() => import("./MarkdownToHtmlUI").then((m) => ({ default: clientOnly(m.MarkdownToHtmlUI) })), { loading: () => null });
+const HtmlToMarkdownUI = dynamic(() => import("./HtmlToMarkdownUI").then((m) => ({ default: clientOnly(m.HtmlToMarkdownUI) })), { loading: () => null });
+const XmlFormatterUI = dynamic(() => import("./XmlFormatterUI").then((m) => ({ default: clientOnly(m.XmlFormatterUI) })), { loading: () => null });
 // One component for both YAML directions: `yaml-to-json` and `json-to-yaml`
 // share the `yaml-json-converter` toolType and the page reads which way round
 // to open off the registry, exactly as the image and audio pair pages do.
-const YamlJsonConverterUI = dynamic(() => import("./YamlJsonConverterUI").then((m) => ({ default: m.YamlJsonConverterUI })), { ssr: false });
-const YamlFormatterUI = dynamic(() => import("./YamlFormatterUI").then((m) => ({ default: m.YamlFormatterUI })), { ssr: false });
-const JsonMinifyUI = dynamic(() => import("./JsonMinifyUI").then((m) => ({ default: m.JsonMinifyUI })), { ssr: false });
-const SortDedupeLinesUI = dynamic(() => import("./SortDedupeLinesUI").then((m) => ({ default: m.SortDedupeLinesUI })), { ssr: false });
-const XlsxToCsvUI = dynamic(() => import("./XlsxToCsvUI").then((m) => ({ default: m.XlsxToCsvUI })), { ssr: false });
-const HarViewerUI = dynamic(() => import("./HarViewerUI").then((m) => ({ default: m.HarViewerUI })), { ssr: false });
+const YamlJsonConverterUI = dynamic(() => import("./YamlJsonConverterUI").then((m) => ({ default: clientOnly(m.YamlJsonConverterUI) })), { loading: () => null });
+const YamlFormatterUI = dynamic(() => import("./YamlFormatterUI").then((m) => ({ default: clientOnly(m.YamlFormatterUI) })), { loading: () => null });
+const JsonMinifyUI = dynamic(() => import("./JsonMinifyUI").then((m) => ({ default: clientOnly(m.JsonMinifyUI) })), { loading: () => null });
+const SortDedupeLinesUI = dynamic(() => import("./SortDedupeLinesUI").then((m) => ({ default: clientOnly(m.SortDedupeLinesUI) })), { loading: () => null });
+const XlsxToCsvUI = dynamic(() => import("./XlsxToCsvUI").then((m) => ({ default: clientOnly(m.XlsxToCsvUI) })), { loading: () => null });
+const HarViewerUI = dynamic(() => import("./HarViewerUI").then((m) => ({ default: clientOnly(m.HarViewerUI) })), { loading: () => null });
 
 // Encoders/Decoders
-const Base64EncodeDecodeUI = dynamic(() => import("./Base64EncodeDecodeUI").then((m) => ({ default: m.Base64EncodeDecodeUI })), { ssr: false });
-const UrlEncodeDecodeUI = dynamic(() => import("./UrlEncodeDecodeUI").then((m) => ({ default: m.UrlEncodeDecodeUI })), { ssr: false });
-const JwtDecoderUI = dynamic(() => import("./JwtDecoderUI").then((m) => ({ default: m.JwtDecoderUI })), { ssr: false });
-const HtmlEntityEncodeDecodeUI = dynamic(() => import("./HtmlEntityEncodeDecodeUI").then((m) => ({ default: m.HtmlEntityEncodeDecodeUI })), { ssr: false });
+const Base64EncodeDecodeUI = dynamic(() => import("./Base64EncodeDecodeUI").then((m) => ({ default: clientOnly(m.Base64EncodeDecodeUI) })), { loading: () => null });
+const UrlEncodeDecodeUI = dynamic(() => import("./UrlEncodeDecodeUI").then((m) => ({ default: clientOnly(m.UrlEncodeDecodeUI) })), { loading: () => null });
+const JwtDecoderUI = dynamic(() => import("./JwtDecoderUI").then((m) => ({ default: clientOnly(m.JwtDecoderUI) })), { loading: () => null });
+const HtmlEntityEncodeDecodeUI = dynamic(() => import("./HtmlEntityEncodeDecodeUI").then((m) => ({ default: clientOnly(m.HtmlEntityEncodeDecodeUI) })), { loading: () => null });
 // `jwt-encoder` sits beside the decoder rather than inside it: signing needs a
 // secret and the decoder takes nothing but a token, so the two surfaces share
 // no control. `crlf-lf` mounts under the `line-endings` toolType — the slug is
 // what people search for, the type is what the tool writes (CR too).
-const JwtEncoderUI = dynamic(() => import("./JwtEncoderUI").then((m) => ({ default: m.JwtEncoderUI })), { ssr: false });
-const CharsetConverterUI = dynamic(() => import("./CharsetConverterUI").then((m) => ({ default: m.CharsetConverterUI })), { ssr: false });
-const CrlfLfUI = dynamic(() => import("./CrlfLfUI").then((m) => ({ default: m.CrlfLfUI })), { ssr: false });
+const JwtEncoderUI = dynamic(() => import("./JwtEncoderUI").then((m) => ({ default: clientOnly(m.JwtEncoderUI) })), { loading: () => null });
+const CharsetConverterUI = dynamic(() => import("./CharsetConverterUI").then((m) => ({ default: clientOnly(m.CharsetConverterUI) })), { loading: () => null });
+const CrlfLfUI = dynamic(() => import("./CrlfLfUI").then((m) => ({ default: clientOnly(m.CrlfLfUI) })), { loading: () => null });
 
 // Generators
-const UuidGeneratorUI = dynamic(() => import("./UuidGeneratorUI").then((m) => ({ default: m.UuidGeneratorUI })), { ssr: false });
-const PasswordGeneratorUI = dynamic(() => import("./PasswordGeneratorUI").then((m) => ({ default: m.PasswordGeneratorUI })), { ssr: false });
-const HashGeneratorUI = dynamic(() => import("./HashGeneratorUI").then((m) => ({ default: m.HashGeneratorUI })), { ssr: false });
-const LoremIpsumGeneratorUI = dynamic(() => import("./LoremIpsumGeneratorUI").then((m) => ({ default: m.LoremIpsumGeneratorUI })), { ssr: false });
-const QrCodeGeneratorUI = dynamic(() => import("./QrCodeGeneratorUI").then((m) => ({ default: m.QrCodeGeneratorUI })), { ssr: false });
+const UuidGeneratorUI = dynamic(() => import("./UuidGeneratorUI").then((m) => ({ default: clientOnly(m.UuidGeneratorUI) })), { loading: () => null });
+const PasswordGeneratorUI = dynamic(() => import("./PasswordGeneratorUI").then((m) => ({ default: clientOnly(m.PasswordGeneratorUI) })), { loading: () => null });
+const HashGeneratorUI = dynamic(() => import("./HashGeneratorUI").then((m) => ({ default: clientOnly(m.HashGeneratorUI) })), { loading: () => null });
+const LoremIpsumGeneratorUI = dynamic(() => import("./LoremIpsumGeneratorUI").then((m) => ({ default: clientOnly(m.LoremIpsumGeneratorUI) })), { loading: () => null });
+const QrCodeGeneratorUI = dynamic(() => import("./QrCodeGeneratorUI").then((m) => ({ default: clientOnly(m.QrCodeGeneratorUI) })), { loading: () => null });
 // Three that look like modes of the rows above and are not. `hmac-generator`
 // keys a hash; `file-checksum` hangs a comparison surface off the same digests
 // `hash-generator` prints; `wifi-qr-code` draws the same squares as
 // `qr-code-generator` over a payload with its own escaping rules.
-const HmacGeneratorUI = dynamic(() => import("./HmacGeneratorUI").then((m) => ({ default: m.HmacGeneratorUI })), { ssr: false });
-const FileChecksumUI = dynamic(() => import("./FileChecksumUI").then((m) => ({ default: m.FileChecksumUI })), { ssr: false });
-const WifiQrCodeUI = dynamic(() => import("./WifiQrCodeUI").then((m) => ({ default: m.WifiQrCodeUI })), { ssr: false });
+const HmacGeneratorUI = dynamic(() => import("./HmacGeneratorUI").then((m) => ({ default: clientOnly(m.HmacGeneratorUI) })), { loading: () => null });
+const FileChecksumUI = dynamic(() => import("./FileChecksumUI").then((m) => ({ default: clientOnly(m.FileChecksumUI) })), { loading: () => null });
+const WifiQrCodeUI = dynamic(() => import("./WifiQrCodeUI").then((m) => ({ default: clientOnly(m.WifiQrCodeUI) })), { loading: () => null });
 
 // CSS Tools
-const ColorPickerUI = dynamic(() => import("./ColorPickerUI").then((m) => ({ default: m.ColorPickerUI })), { ssr: false });
-const CssGradientGeneratorUI = dynamic(() => import("./CssGradientGeneratorUI").then((m) => ({ default: m.CssGradientGeneratorUI })), { ssr: false });
-const BoxShadowGeneratorUI = dynamic(() => import("./BoxShadowGeneratorUI").then((m) => ({ default: m.BoxShadowGeneratorUI })), { ssr: false });
+const ColorPickerUI = dynamic(() => import("./ColorPickerUI").then((m) => ({ default: clientOnly(m.ColorPickerUI) })), { loading: () => null });
+const CssGradientGeneratorUI = dynamic(() => import("./CssGradientGeneratorUI").then((m) => ({ default: clientOnly(m.CssGradientGeneratorUI) })), { loading: () => null });
+const BoxShadowGeneratorUI = dynamic(() => import("./BoxShadowGeneratorUI").then((m) => ({ default: clientOnly(m.BoxShadowGeneratorUI) })), { loading: () => null });
 
 // Dev Utilities
-const RegexTesterUI = dynamic(() => import("./RegexTesterUI").then((m) => ({ default: m.RegexTesterUI })), { ssr: false });
-const CronExpressionGeneratorUI = dynamic(() => import("./CronExpressionGeneratorUI").then((m) => ({ default: m.CronExpressionGeneratorUI })), { ssr: false });
-const TimestampConverterUI = dynamic(() => import("./TimestampConverterUI").then((m) => ({ default: m.TimestampConverterUI })), { ssr: false });
-const TextDiffUI = dynamic(() => import("./TextDiffUI").then((m) => ({ default: m.TextDiffUI })), { ssr: false });
-const TextCaseConverterUI = dynamic(() => import("./TextCaseConverterUI").then((m) => ({ default: m.TextCaseConverterUI })), { ssr: false });
-const WordCounterUI = dynamic(() => import("./WordCounterUI").then((m) => ({ default: m.WordCounterUI })), { ssr: false });
-const SubtitleConverterUI = dynamic(() => import("./SubtitleConverterUI").then((m) => ({ default: m.SubtitleConverterUI })), { ssr: false });
+const RegexTesterUI = dynamic(() => import("./RegexTesterUI").then((m) => ({ default: clientOnly(m.RegexTesterUI) })), { loading: () => null });
+const CronExpressionGeneratorUI = dynamic(() => import("./CronExpressionGeneratorUI").then((m) => ({ default: clientOnly(m.CronExpressionGeneratorUI) })), { loading: () => null });
+const TimestampConverterUI = dynamic(() => import("./TimestampConverterUI").then((m) => ({ default: clientOnly(m.TimestampConverterUI) })), { loading: () => null });
+const TextDiffUI = dynamic(() => import("./TextDiffUI").then((m) => ({ default: clientOnly(m.TextDiffUI) })), { loading: () => null });
+const TextCaseConverterUI = dynamic(() => import("./TextCaseConverterUI").then((m) => ({ default: clientOnly(m.TextCaseConverterUI) })), { loading: () => null });
+const WordCounterUI = dynamic(() => import("./WordCounterUI").then((m) => ({ default: clientOnly(m.WordCounterUI) })), { loading: () => null });
+const SubtitleConverterUI = dynamic(() => import("./SubtitleConverterUI").then((m) => ({ default: clientOnly(m.SubtitleConverterUI) })), { loading: () => null });
 // The six reference and calculator pages. Every one of them takes no file at
 // all — they compute from what you type — so each renders its own surface from
 // the first paint rather than waiting on a drop zone.
-const ChmodCalculatorUI = dynamic(() => import("./ChmodCalculatorUI").then((m) => ({ default: m.ChmodCalculatorUI })), { ssr: false });
-const HttpStatusCodesUI = dynamic(() => import("./HttpStatusCodesUI").then((m) => ({ default: m.HttpStatusCodesUI })), { ssr: false });
-const TimezoneConverterUI = dynamic(() => import("./TimezoneConverterUI").then((m) => ({ default: m.TimezoneConverterUI })), { ssr: false });
-const ByteConverterUI = dynamic(() => import("./ByteConverterUI").then((m) => ({ default: m.ByteConverterUI })), { ssr: false });
-const AspectRatioCalculatorUI = dynamic(() => import("./AspectRatioCalculatorUI").then((m) => ({ default: m.AspectRatioCalculatorUI })), { ssr: false });
-const UrlParserUI = dynamic(() => import("./UrlParserUI").then((m) => ({ default: m.UrlParserUI })), { ssr: false });
+const ChmodCalculatorUI = dynamic(() => import("./ChmodCalculatorUI").then((m) => ({ default: clientOnly(m.ChmodCalculatorUI) })), { loading: () => null });
+const HttpStatusCodesUI = dynamic(() => import("./HttpStatusCodesUI").then((m) => ({ default: clientOnly(m.HttpStatusCodesUI) })), { loading: () => null });
+const TimezoneConverterUI = dynamic(() => import("./TimezoneConverterUI").then((m) => ({ default: clientOnly(m.TimezoneConverterUI) })), { loading: () => null });
+const ByteConverterUI = dynamic(() => import("./ByteConverterUI").then((m) => ({ default: clientOnly(m.ByteConverterUI) })), { loading: () => null });
+const AspectRatioCalculatorUI = dynamic(() => import("./AspectRatioCalculatorUI").then((m) => ({ default: clientOnly(m.AspectRatioCalculatorUI) })), { loading: () => null });
+const UrlParserUI = dynamic(() => import("./UrlParserUI").then((m) => ({ default: clientOnly(m.UrlParserUI) })), { loading: () => null });
 
 // Archives. `create-zip` and `unzip-files` share `zip-tools.ts` but not a
 // surface — one picks files and writes an index, the other reads an index and
 // picks entries — and `extract-archive` is a third page rather than a mode of
 // the second: it loads a WebAssembly libarchive to reach TAR, 7z, RAR and the
 // compressed-tar family, and that engine is read-only by construction.
-const CreateZipUI = dynamic(() => import("./CreateZipUI").then((m) => ({ default: m.CreateZipUI })), { ssr: false });
-const UnzipFilesUI = dynamic(() => import("./UnzipFilesUI").then((m) => ({ default: m.UnzipFilesUI })), { ssr: false });
-const ExtractArchiveUI = dynamic(() => import("./ExtractArchiveUI").then((m) => ({ default: m.ExtractArchiveUI })), { ssr: false });
+const CreateZipUI = dynamic(() => import("./CreateZipUI").then((m) => ({ default: clientOnly(m.CreateZipUI) })), { loading: () => null });
+const UnzipFilesUI = dynamic(() => import("./UnzipFilesUI").then((m) => ({ default: clientOnly(m.UnzipFilesUI) })), { loading: () => null });
+const ExtractArchiveUI = dynamic(() => import("./ExtractArchiveUI").then((m) => ({ default: clientOnly(m.ExtractArchiveUI) })), { loading: () => null });
 // Codes, both directions. `barcode-generator` runs BWIPP over eleven
 // symbologies with their own alphabets and check digits, which is not
 // `qr-code-generator` with a picker on it; `qr-code-reader` goes the other way
 // entirely and shares a LIB with `wifi-qr-code`, not a UI.
-const BarcodeGeneratorUI = dynamic(() => import("./BarcodeGeneratorUI").then((m) => ({ default: m.BarcodeGeneratorUI })), { ssr: false });
-const QrCodeReaderUI = dynamic(() => import("./QrCodeReaderUI").then((m) => ({ default: m.QrCodeReaderUI })), { ssr: false });
+const BarcodeGeneratorUI = dynamic(() => import("./BarcodeGeneratorUI").then((m) => ({ default: clientOnly(m.BarcodeGeneratorUI) })), { loading: () => null });
+const QrCodeReaderUI = dynamic(() => import("./QrCodeReaderUI").then((m) => ({ default: clientOnly(m.QrCodeReaderUI) })), { loading: () => null });
 // Two document readers. `svg-optimizer` sits beside `xml-formatter` in kind —
 // an SVG is XML — and `docx-to-markdown` feeds mammoth's HTML into the same
 // turndown chain `html-to-markdown` configures, off a binary package instead
 // of pasted text.
-const SvgOptimizerUI = dynamic(() => import("./SvgOptimizerUI").then((m) => ({ default: m.SvgOptimizerUI })), { ssr: false });
-const DocxToMarkdownUI = dynamic(() => import("./DocxToMarkdownUI").then((m) => ({ default: m.DocxToMarkdownUI })), { ssr: false });
+const SvgOptimizerUI = dynamic(() => import("./SvgOptimizerUI").then((m) => ({ default: clientOnly(m.SvgOptimizerUI) })), { loading: () => null });
+const DocxToMarkdownUI = dynamic(() => import("./DocxToMarkdownUI").then((m) => ({ default: clientOnly(m.DocxToMarkdownUI) })), { loading: () => null });
+const EncryptFileUI = dynamic(() => import("./EncryptFileUI").then((m) => ({ default: clientOnly(m.EncryptFileUI) })), { loading: () => null });
+const ToExcelUI = dynamic(() => import("./ToExcelUI").then((m) => ({ default: clientOnly(m.ToExcelUI) })), { loading: () => null });
+const JsonCompareUI = dynamic(() => import("./JsonCompareUI").then((m) => ({ default: clientOnly(m.JsonCompareUI) })), { loading: () => null });
+const XmlToJsonUI = dynamic(() => import("./XmlToJsonUI").then((m) => ({ default: clientOnly(m.XmlToJsonUI) })), { loading: () => null });
 
 export function BcryptGeneratorClient() {
   return <BcryptGeneratorUI />;
@@ -161,3 +166,23 @@ export function BarcodeGeneratorClient() { return <BarcodeGeneratorUI />; }
 export function QrCodeReaderClient() { return <QrCodeReaderUI />; }
 export function SvgOptimizerClient() { return <SvgOptimizerUI />; }
 export function DocxToMarkdownClient() { return <DocxToMarkdownUI />; }
+
+export function EncryptFileClient() {
+  return <EncryptFileUI />;
+}
+
+export function CsvToExcelClient() {
+  return <ToExcelUI from="csv" />;
+}
+
+export function JsonToExcelClient() {
+  return <ToExcelUI from="json" />;
+}
+
+export function JsonCompareClient() {
+  return <JsonCompareUI />;
+}
+
+export function XmlToJsonClient() {
+  return <XmlToJsonUI />;
+}

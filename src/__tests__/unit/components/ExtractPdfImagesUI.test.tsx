@@ -183,7 +183,7 @@ describe("ExtractPdfImagesUI — the canvas says what actually came out", () => 
     await runFinished();
 
     expect(
-      screen.getByText("THE ONE IMAGE IN THIS PDF CAME OUT — NOTHING WAS LEFT BEHIND"),
+      screen.getByText("The one image in this PDF came out — nothing was left behind"),
     ).toBeInTheDocument();
   });
 
@@ -210,7 +210,7 @@ describe("ExtractPdfImagesUI — the canvas says what actually came out", () => 
 
     expect(
       screen.getByText(
-        "7 OF 9 IMAGES WERE LEFT IN THE DOCUMENT — 1 IS A TRANSPARENCY MASK, OR CARRIES ONE, 4 ARE NEITHER JPEGS NOR RAW PIXEL BITMAPS (JPXDECODE, CCITTFAXDECODE), 2 ARE IN COLOUR SPACES THIS TOOL WILL NOT GUESS AT (DEVICECMYK)",
+        "7 of 9 images were left in the document — 1 is a transparency mask, or carries one, 4 are neither JPEGs nor raw pixel bitmaps (JPXDECODE, CCITTFAXDECODE), 2 are in colour spaces this tool will not guess at (DEVICECMYK)",
       ),
     ).toBeInTheDocument();
   });
@@ -228,7 +228,7 @@ describe("ExtractPdfImagesUI — the canvas says what actually came out", () => 
 
     expect(
       screen.getByText(
-        "IMAGES COME OUT AT THE RESOLUTION THEY ARE STORED AT, WHICH IS OFTEN SMALLER THAN THEY LOOK ON THE PAGE — THIS IS NOT A SCREENSHOT OF THE PAGE",
+        "Images come out at the resolution they are stored at, which is often smaller than they look on the page — this is not a screenshot of the page",
       ),
     ).toBeInTheDocument();
   });
@@ -242,7 +242,7 @@ describe("ExtractPdfImagesUI — the canvas says what actually came out", () => 
 
     expect(
       screen.getByText(
-        "THIS PDF STORES NO IMAGES AT ALL — THERE IS NOTHING IN IT FOR THIS TOOL TO LIFT OUT",
+        "This PDF stores no images at all — there is nothing in it for this tool to lift out",
       ),
     ).toBeInTheDocument();
     expect(warningBanner()).toHaveTextContent(
@@ -282,7 +282,7 @@ describe("ExtractPdfImagesUI — the canvas says what actually came out", () => 
 
     expect(
       screen.getByText(
-        "1 OF 1 IMAGE WAS LEFT IN THE DOCUMENT — 1 IS TOO BIG FOR THIS TOOL TO REBUILD IN THE TAB — THE FILE IS FINE (12000 × 12000)",
+        "1 of 1 image was left in the document — 1 is too big for this tool to rebuild in the tab — the file is fine (12000 × 12000)",
       ),
     ).toBeInTheDocument();
   });
@@ -397,7 +397,7 @@ describe("ExtractPdfImagesUI — the size filter hides, and says it hid", () => 
     await runFinished();
 
     expect(tiles()).toHaveLength(3);
-    expect(screen.queryByText(/HIDDEN BY THE SIZE FILTER/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/HIDDEN BY THE SIZE FILTER/i)).not.toBeInTheDocument();
   });
 
   it("counts what it hides, and drops it from the download too", async () => {
@@ -417,7 +417,7 @@ describe("ExtractPdfImagesUI — the size filter hides, and says it hid", () => 
     expect(tiles()).toEqual([expect.stringContaining("image-01.jpg")]);
     expect(
       screen.getByText(
-        "2 MORE IMAGES ARE SMALLER THAN 64 PX AND ARE HIDDEN BY THE SIZE FILTER — CHOOSE ALL TO INCLUDE THEM",
+        "2 more images are smaller than 64 px and are hidden by the size filter — choose All to include them",
       ),
     ).toBeInTheDocument();
 
@@ -460,7 +460,7 @@ describe("ExtractPdfImagesUI — the size filter hides, and says it hid", () => 
     expect(warningBanner()).toHaveTextContent(
       "The one image that came out is smaller than 256 px, so the size filter is hiding it.",
     );
-    expect(screen.queryByText(/8 images/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/8 (more )?images (that came out|are smaller)/)).not.toBeInTheDocument();
   });
 
   it("explains the empty grid when the filter is what emptied it", async () => {
@@ -479,7 +479,7 @@ describe("ExtractPdfImagesUI — the size filter hides, and says it hid", () => 
     expect(screen.queryByText(/could not be written out/)).not.toBeInTheDocument();
     // Nor say it twice: "2 MORE IMAGES ARE HIDDEN" over an empty grid is both
     // redundant with the sentence above and wrong about the word "more".
-    expect(screen.queryByText(/HIDDEN BY THE SIZE FILTER/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/HIDDEN BY THE SIZE FILTER/i)).not.toBeInTheDocument();
   });
 });
 
@@ -504,7 +504,7 @@ describe("ExtractPdfImagesUI — a run that is overtaken must not land", () => {
     await waitFor(() => expect(extractPdfImages).toHaveBeenCalledTimes(1));
 
     // Reset, then drop again — the path a second file takes.
-    fireEvent.click(screen.getByText("CHANGE FILE"));
+    fireEvent.click(screen.getByText("Start over"));
     fireEvent.click(screen.getByText("drop"));
     await runFinished();
     await waitFor(() => expect(extractPdfImages).toHaveBeenCalledTimes(2));
@@ -569,7 +569,7 @@ describe("ExtractPdfImagesUI — failures and limits", () => {
     expect(tiles()).toHaveLength(48);
     expect(tiles()[47]).toContain("image-48.jpg");
     expect(
-      screen.getByText("SHOWING THE FIRST 48 OF 60 IMAGES — THE DOWNLOAD CARRIES ALL OF THEM"),
+      screen.getByText("Showing the first 48 of 60 images — the download carries all of them"),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Download 60 images (ZIP)" }));
@@ -612,7 +612,7 @@ describe("ExtractPdfImagesUI — failures and limits", () => {
     */
     vi.useFakeTimers();
     try {
-      fireEvent.click(screen.getByText("CHANGE FILE"));
+      fireEvent.click(screen.getByText("Start over"));
       act(() => {});
       act(() => {
         vi.advanceTimersByTime(1500);

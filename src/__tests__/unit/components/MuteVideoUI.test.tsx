@@ -20,9 +20,9 @@ import type { RemuxResult } from "@/lib/tools/video-remux";
 const NO_AUDIO_MESSAGE =
   "This video has no audio track, so there is nothing here to remove. Muting it would hand you back a copy of the file you already have.";
 const COPIED_RESULT_NOTE =
-  "THE AUDIO TRACK IS GONE AND THE PICTURE WAS NOT RE-ENCODED — THE VIDEO WAS COPIED ACROSS BIT FOR BIT.";
+  "The audio track is gone and the picture was not re-encoded — the video was copied across bit for bit.";
 const TRANSCODED_RESULT_NOTE =
-  "THE AUDIO TRACK IS GONE, BUT THIS RUN DID NOT COPY THE VIDEO ACROSS UNTOUCHED — THE PICTURE IN THE DOWNLOAD IS A NEW ENCODE.";
+  "The audio track is gone, but this run did not copy the video across untouched — the picture in the download is a new encode.";
 
 const deferred = <T,>() => {
   let resolve!: (v: T) => void;

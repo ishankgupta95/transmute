@@ -15,7 +15,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 
 const resizeBuffer = vi.fn();
 vi.mock("pica", () => ({
-  default: class {
+  Pica: class {
     resizeBuffer = resizeBuffer;
   },
 }));

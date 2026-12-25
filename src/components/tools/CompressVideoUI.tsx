@@ -14,6 +14,7 @@ import { useFileProcessor, type FileProcessorContext } from "@/hooks/useFileProc
 import { useIsClient } from "@/hooks/useIsClient";
 import {
   isWebCodecsEncodeSupported,
+  WEBCODECS_MP4_METADATA_MESSAGE,
   WEBCODECS_UNSUPPORTED_MESSAGE,
 } from "@/lib/utils/webcodecs-support";
 import { videoMeta, type Dimensions } from "@/lib/utils/canvas-meta";
@@ -37,7 +38,7 @@ import {
 } from "@/components/tools/ToolCanvas";
 import { extractFilmstrip } from "@/lib/tools/media-preview";
 import { cn } from "@/lib/utils/cn";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 
 /** Frame count the doc's strip draws. */
 const FILMSTRIP_FRAMES = 16;
@@ -56,14 +57,14 @@ export type CompressVideoMode = "preset" | "target-size";
 
   One entry per slug this component serves. Deliberately looked up HERE rather
   than taken as a prop: size-claims.test.ts scans this file for
-  `getToolBySlug("…")?.practicalLimitNote` and asserts the registry actually
+  `toolLimits["…"].practicalLimitNote` and asserts the registry actually
   carries a sentence for each slug it finds. A prop would satisfy the scan
   while quietly passing `undefined`, and the drop zone would print
-  "NO SIZE CAP" over a path that reads the whole file into one buffer.
+  "No size limit" over a path that reads the whole file into one buffer.
 */
 const PRACTICAL_LIMIT_NOTE: Record<CompressVideoMode, string | undefined> = {
-  preset: getToolBySlug("compress-video")?.practicalLimitNote,
-  "target-size": getToolBySlug("compress-video-to-size")?.practicalLimitNote,
+  preset: toolLimits["compress-video"].practicalLimitNote,
+  "target-size": toolLimits["compress-video-to-size"].practicalLimitNote,
 };
 
 const PRESETS: { value: CompressionPreset; label: string; desc: string }[] = [
@@ -92,30 +93,24 @@ const FALLBACK_TARGET_MB = 25;
 /*
   ── THE PRE-FLIGHT, and why the typeof check was not one ──────────────
 
-  `isWebCodecsEncodeSupported` asks whether VideoEncoder, AudioEncoder,
-  VideoFrame and requestVideoFrameCallback EXIST. Modern WebKit and Gecko
+  `isWebCodecsEncodeSupported` asks whether VideoEncoder, VideoDecoder,
+  AudioEncoder and VideoFrame EXIST. Modern WebKit and Gecko
   define all four, so `unsupported` stayed false on both of this component's
   slugs, no banner rendered, Compress was enabled, and the failure arrived
-  from inside the encode — in Safari as mp4-muxer's own
+  from inside the encode — in Safari as the old MP4 writer's own
   "null is not an object (evaluating 'track.info.decoderConfig.colorSpace')".
   The page's copy asserts the opposite in two places ("Safari and Firefox are
   told so up front rather than part-way through an encode"), so the question
   has to actually be asked, of the codecs, before a file is dropped.
 
-  Two things are asked, both cheap and both deterministic:
+  What is asked is H.264, and then the codec description the encoder is supposed
+  to return with its first chunk. An encoder that omits it cannot write an MP4
+  here whatever `isConfigSupported` said — and `isConfigSupported` is the only
+  thing that can be asked without encoding. One 64 × 48 frame settles it, in
+  milliseconds, with no DOM and none of the user's video.
 
-    1. AAC. `mp4a.40.2` is the only audio codec this pipeline muxes, and
-       Firefox ships no AAC encoder at all. `assertAacEncodable` in the engine
-       already refuses — but only after a file is dropped, only after Compress
-       is clicked, and only for a clip whose audio actually decoded, so a
-       SILENT clip in Firefox slipped past it entirely.
-
-    2. H.264, and then the codec description the encoder is supposed to return
-       with its first chunk. mp4-muxer reads that description out of the
-       metadata, so an encoder that omits it cannot write an MP4 here whatever
-       `isConfigSupported` said — and `isConfigSupported` is the only thing
-       that can be asked without encoding. One 64 × 48 frame settles it, in
-       milliseconds, with no DOM and none of the user's video.
+  AAC is NOT asked. A browser without an AAC encoder (Chromium on Linux) still
+  gets its sound copied or written as Opus, and the result says which.
 
   ANYTHING THAT THROWS IS INCONCLUSIVE, NOT A REFUSAL. A browser that behaves
   unexpectedly under the probe must not be locked out of a tool that may work
@@ -123,27 +118,13 @@ const FALLBACK_TARGET_MB = 25;
   no `decoderConfig`, disables the button.
 */
 
-/*
-  Both sentences are duplicated from video-compress.ts rather than imported,
-  and they have to stay identical to the constants exported there. A static
-  import of that module would pull mp4-muxer and the whole encode path into
-  the eager bundle of two tool pages that mostly never encode anything — the
-  same trade `pdf-extract-images.ts` documents for its two load-failure
-  sentences. If one changes, both change.
-*/
-const PREFLIGHT_AAC_MESSAGE =
-  "This browser can't encode the audio track — its WebCodecs implementation doesn't support AAC. Please use Chrome or Edge.";
-
-const PREFLIGHT_MP4_METADATA_MESSAGE =
-  "This browser can't write the compressed MP4 — its video encoder doesn't return the H.264 codec description the container needs. Please use Chrome or Edge.";
-
 /** Big enough for a real H.264 macroblock grid, small enough to be free. */
 const PROBE_WIDTH = 64;
 const PROBE_HEIGHT = 48;
 
 /**
  * Encode one frame and report whether the encoder returned a codec
- * description with it — the exact thing mp4-muxer will reach for.
+ * description with it — the exact thing an MP4 cannot be written without.
  *
  * An I420 buffer rather than a canvas, so the probe touches no DOM and runs
  * the same way in a page and in a test.
@@ -193,18 +174,7 @@ async function returnsDecoderConfig(): Promise<boolean> {
  */
 export async function encodePipelineProblem(): Promise<string | null> {
   try {
-    const aac = await AudioEncoder.isConfigSupported({
-      codec: "mp4a.40.2",
-      numberOfChannels: 2,
-      sampleRate: 48_000,
-      bitrate: 128_000,
-    });
-    if (aac.supported === false) return PREFLIGHT_AAC_MESSAGE;
-  } catch {
-    // Inconclusive — see the block above.
-  }
-  try {
-    if (!(await returnsDecoderConfig())) return PREFLIGHT_MP4_METADATA_MESSAGE;
+    if (!(await returnsDecoderConfig())) return WEBCODECS_MP4_METADATA_MESSAGE;
   } catch {
     // Inconclusive.
   }
@@ -221,14 +191,14 @@ export interface CompressVideoUIProps {
   mode?: CompressVideoMode;
   /** Registry seed for the MB field in target mode. A starting point, not a lock. */
   defaultTargetSizeKb?: number;
-  acceptFormats?: string;
+  acceptFormats: string;
 }
 
 export function CompressVideoUI({
   mode = "preset",
   defaultTargetSizeKb,
-  acceptFormats = ".mp4,.webm,.mov",
-}: CompressVideoUIProps = {}) {
+  acceptFormats,
+}: CompressVideoUIProps) {
   const targetMode = mode === "target-size";
   // Read only after mount so the static export can't bake the build
   // machine's (absent) encoder support into the prerendered HTML.
@@ -438,7 +408,7 @@ export function CompressVideoUI({
               onLoadedMetadata={readSourceMeta}
               className={cn(STAGE_MEDIA, "bg-black")}
             />
-            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] text-accent-300">
+            <span className="absolute top-3 right-3.5 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-accent-300">
               MP4
             </span>
           </CanvasStage>
@@ -491,6 +461,9 @@ export function CompressVideoUI({
         {status === "error" && (
           <ErrorMessage message={error} />
         )}
+        {result?.warnings?.map((warning) => (
+          <WarningMessage key={warning} message={warning} />
+        ))}
         {/* The same pre-flight banner as the drop state — it is what explains
             the disabled primary once a file is already loaded. */}
         {unsupportedMessage && status !== "error" && (
@@ -573,7 +546,7 @@ export function CompressVideoUI({
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "COMPRESS ANOTHER" : "CANCEL"}
+                label="Start over"
               />
             )}
           </>
@@ -623,7 +596,7 @@ export function CompressVideoUI({
                 on the canvas afterwards, against the file that actually
                 exists.
               */}
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 A ceiling this aims at, not one it can promise. The bitrate is solved from your
                 clip&rsquo;s length, encoded once, and the finished file is then weighed against
                 the number above — whatever it says, the size you see after the run is the size
@@ -636,7 +609,7 @@ export function CompressVideoUI({
                 watchable video, BEFORE spending the encode.
               */}
               {targetValid && source.duration && (
-                <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                   {`${targetLabel} across ${formatClock(source.duration)} is about ${Math.round(
                     (targetMb * 1024 * 1024 * 8) / source.duration / 1000,
                   )} kbps for the whole file, audio included.`}{" "}
@@ -688,14 +661,14 @@ export function CompressVideoUI({
             ]}
           />
           {result && result.newSize >= file.size && (
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {targetMode
                 ? "Re-encoding did not make this clip any smaller — keep your original."
                 : "This clip was already smaller than the preset’s target — keep the original."}
             </span>
           )}
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
-            Re-encoded with WebCodecs in this tab. Long clips take a while — keep the tab open.
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
+            Re-encoded with WebCodecs in this browser. You can switch tabs while it runs; just don’t close this one.
           </span>
         </ToolAsideSection>
       </ToolAside>
@@ -723,16 +696,16 @@ export function targetOutcomeText(
 ): string {
   const achieved = formatFileSize(achievedBytes);
   if (outcome.met) {
-    return `UNDER THE ${targetLabel} CEILING — THIS FILE IS ${achieved}`;
+    return `Under the ${targetLabel} ceiling — this file is ${achieved}`;
   }
   if (outcome.atFloor) {
     // The duration is what makes this branch legible ("of course 40 minutes
     // doesn't fit"), but it comes off the preview's metadata and a
     // MediaRecorder WebM declares none. Say the rest rather than say nothing.
-    const span = durationSeconds ? `${formatClock(durationSeconds)} OF VIDEO` : "A CLIP THIS LONG";
-    return `COULD NOT REACH ${targetLabel} — ${span} WILL NOT FIT UNDER IT AT THE LOWEST BITRATE THIS TOOL WILL ENCODE (${Math.round(
+    const span = durationSeconds ? `${formatClock(durationSeconds)} of video` : "a clip this long";
+    return `Could not reach ${targetLabel} — ${span} will not fit under it at the lowest bitrate this tool will encode (${Math.round(
       outcome.videoBitrate / 1000,
-    )} KBPS), AND THE CLOSEST IT GOT IS ${achieved}`;
+    )} kbps), and the closest it got is ${achieved}`;
   }
   /*
     Deliberately NOT "the encoder spent more than it was given". An overshoot
@@ -740,9 +713,9 @@ export function targetOutcomeText(
     back for it, and blaming the encoder for that would be a guess dressed as
     a diagnosis. State what is certain: the budget, the outcome, the fix.
   */
-  return `MISSED THE ${targetLabel} CEILING — ${Math.round(
+  return `Missed the ${targetLabel} ceiling — ${Math.round(
     outcome.videoBitrate / 1000,
-  )} KBPS SHOULD HAVE FIT, BUT THE FINISHED FILE CAME BACK AT ${achieved}. RATE CONTROL IS NOT EXACT; A SMALLER TARGET WILL GET YOU UNDER IT.`;
+  )} kbps should have fit, but the finished file came back at ${achieved}. Rate control is not exact; a smaller target will get you under it.`;
 }
 
 /**
@@ -774,11 +747,11 @@ export function sourceCappedText(
   // lands on the floor instead — the number below is true in both.
   const kbps = Math.round(outcome.videoBitrate / 1000);
   if (achievedBytes >= sourceBytes) {
-    return `THIS CLIP ALREADY SPENDS LESS THAN ${targetLabel} ALLOWS, BUT ${kbps} KBPS IS THE LOWEST THIS TOOL ENCODES AND YOUR CLIP SPENDS LESS THAN THAT — SO THE RE-ENCODE CAME BACK AT ${formatFileSize(
+    return `This clip already spends less than ${targetLabel} allows, but ${kbps} kbps is the lowest this tool encodes and your clip spends less than that — so the re-encode came back at ${formatFileSize(
       achievedBytes,
-    )}, LARGER THAN THE ${formatFileSize(sourceBytes)} YOU STARTED WITH. KEEP YOUR ORIGINAL.`;
+    )}, larger than the ${formatFileSize(sourceBytes)} you started with. Keep your original.`;
   }
-  return `THIS CLIP ALREADY SPENDS LESS THAN ${targetLabel} ALLOWS, SO IT WAS ENCODED AT ${kbps} KBPS RATHER THAN THE HIGHER BITRATE ${targetLabel} WOULD HAVE PAID FOR — THIS TOOL DOES NOT INFLATE A FILE TO FILL A CEILING`;
+  return `This clip already spends less than ${targetLabel} allows, so it was encoded at ${kbps} kbps rather than the higher bitrate ${targetLabel} would have paid for — this tool does not inflate a file to fill a ceiling`;
 }
 
 /** `m:ss.d`, matching the doc's clip readouts. */

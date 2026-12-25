@@ -63,7 +63,7 @@ export function UpdateBanner({
       aria-live="polite"
       className="fixed inset-x-3 bottom-3 z-[9000] mx-auto flex max-w-[520px] flex-col gap-2.5 rounded-[11px] border border-border bg-bg-secondary p-[15px] shadow-[0_10px_30px_rgba(0,0,0,.45)] sm:flex-row sm:items-center sm:gap-4"
     >
-      <p className="m-0 flex-1 font-body text-[12.5px] leading-[1.55] text-neutral-300">
+      <p className="m-0 flex-1 font-body text-[13px] leading-[1.55] text-neutral-300">
         A new version of Transmute is ready.{" "}
         <span className="text-text-muted">
           It takes effect on reload — finish anything you have running first.
@@ -73,7 +73,7 @@ export function UpdateBanner({
         <button
           type="button"
           onClick={onDismiss}
-          className="rounded-[7px] border border-border px-3 py-1.5 font-mono text-[10px] leading-none tracking-[0.08em] text-text-muted transition-colors duration-200 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="rounded-[7px] border border-border px-3 py-1.5 font-mono text-[11px] leading-none tracking-[0.08em] text-text-muted transition-colors duration-200 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           NOT NOW
         </button>
@@ -81,7 +81,7 @@ export function UpdateBanner({
           type="button"
           onClick={onApply}
           disabled={applying}
-          className="rounded-[7px] border border-accent bg-accent/10 px-3 py-1.5 font-mono text-[10px] leading-none tracking-[0.08em] text-accent-200 transition-colors duration-200 hover:bg-accent/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+          className="rounded-[7px] border border-accent bg-accent/10 px-3 py-1.5 font-mono text-[11px] leading-none tracking-[0.08em] text-accent-200 transition-colors duration-200 hover:bg-accent/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
         >
           {applying ? "RELOADING…" : "RELOAD NOW"}
         </button>

@@ -67,7 +67,7 @@ const NUMBER_FIELD_CLASS =
 const TEXT_FIELD_CLASS =
   "w-full rounded-md border border-border bg-bg-elevated px-2.5 py-2 text-sm text-text-primary placeholder:text-text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45";
 
-const HINT_CLASS = "font-body text-[10.5px] leading-[1.5] text-text-muted";
+const HINT_CLASS = "font-body text-[12px] leading-[1.5] text-text-muted";
 
 /**
  * The characters pdf-lib's standard fonts can draw, as a codepoint test.
@@ -323,14 +323,14 @@ export function WatermarkPdfUI() {
         setError(err instanceof Error ? err.message : "Could not render the first page.");
         setStatus("error");
       } finally {
-        await doc?.destroy();
+        await doc?.loadingTask.destroy();
         doc = null;
       }
     })();
     return () => {
       cancelled = true;
       previewLoadedRef.current = false;
-      void doc?.destroy();
+      void doc?.loadingTask.destroy();
     };
   }, [file]);
 
@@ -737,8 +737,8 @@ export function WatermarkPdfUI() {
 
         <CanvasFootnote>
           {tile
-            ? "TILING IGNORES THE ANCHOR — THE MARK REPEATS ON A FIXED 3 × 4 GRID ON EVERY CHOSEN PAGE"
-            : "THE RING IS THE ANCHOR · TEXT SITS ON IT AS A BASELINE AND RUNS RIGHT · AN IMAGE HANGS FROM IT BY ITS TOP-LEFT CORNER"}
+            ? "Tiling ignores the anchor — the mark repeats on a fixed 3 × 4 grid on every chosen page"
+            : "The ring is the anchor · text sits on it as a baseline and runs right · an image hangs from it by its top-left corner"}
         </CanvasFootnote>
 
         {/*
@@ -750,21 +750,21 @@ export function WatermarkPdfUI() {
           button labelled CONFIDENTIAL would be the lie worth avoiding.
         */}
         <CanvasFootnote>
-          THE MARK IS DRAWN INTO THE PAGE, NOT ATTACHED AS AN ANNOTATION — NO TOOL HERE CAN REMOVE
-          IT AGAIN. IT IS A VISIBLE LABEL, NOT PROTECTION.
+          The mark is drawn into the page, not attached as an annotation — no tool here can remove
+          it again. It is a visible label, not protection.
         </CanvasFootnote>
 
         {behind && (
           <CanvasFootnote>
-            THE PREVIEW CANNOT SHOW &ldquo;UNDER THE PAGE CONTENT&rdquo; — THE PAGE ABOVE IS ONE
-            FLAT PICTURE, SO THE MARK IS DRAWN ON TOP HERE AND UNDERNEATH IN THE DOWNLOAD
+            The preview cannot show &ldquo;under the page content&rdquo; — the page above is one
+            flat picture, so the mark is drawn on top here and underneath in the download
           </CanvasFootnote>
         )}
 
         {pageCount > 1 && (
           <CanvasFootnote>
-            PAGE 1 IS THE PREVIEW · THE ANCHOR IS A SHARE OF EACH PAGE, SO IT LANDS IN THE SAME
-            RELATIVE SPOT ON PAGES OF A DIFFERENT SIZE
+            Page 1 is the preview · the anchor is a share of each page, so it lands in the same
+            relative spot on pages of a different size
           </CanvasFootnote>
         )}
 
@@ -816,7 +816,7 @@ export function WatermarkPdfUI() {
                 primaryDisabled={!canRun}
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -878,7 +878,7 @@ export function WatermarkPdfUI() {
               </ToolControl>
 
               <ToolControl label="STYLE">
-                <label className="flex cursor-pointer items-center justify-between gap-3 font-body text-[12.5px] text-neutral-300">
+                <label className="flex cursor-pointer items-center justify-between gap-3 font-body text-[13px] text-neutral-300">
                   Colour
                   <input
                     type="color"
@@ -892,7 +892,7 @@ export function WatermarkPdfUI() {
                     className="size-8 cursor-pointer rounded-sm border border-border"
                   />
                 </label>
-                <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+                <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
                   <input
                     type="checkbox"
                     checked={bold}
@@ -970,7 +970,7 @@ export function WatermarkPdfUI() {
                 ] as const
               ).map(([axis, label]) => (
                 <label key={axis} className="flex min-w-0 flex-col gap-1">
-                  <span className="font-body text-[11px] text-text-muted">{label}</span>
+                  <span className="font-body text-[12px] text-text-muted">{label}</span>
                   <input
                     type="number"
                     min={0}
@@ -1030,7 +1030,7 @@ export function WatermarkPdfUI() {
           </ToolControl>
 
           <ToolControl label="REPEAT AND DEPTH">
-            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
               <input
                 type="checkbox"
                 checked={tile}
@@ -1043,7 +1043,7 @@ export function WatermarkPdfUI() {
               />
               Tile across the page
             </label>
-            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
               <input
                 type="checkbox"
                 checked={behind}
@@ -1128,9 +1128,9 @@ export function WatermarkPdfUI() {
 
         <ToolAdvanced
           rows={[
-            ["Mark", "DRAWN INTO PAGE CONTENT"],
-            ["Text font", "HELVETICA · LATIN ONLY"],
-            ["Your pages", "NOT RE-ENCODED"],
+            ["Mark", "Drawn into page content"],
+            ["Text font", "Helvetica · Latin only"],
+            ["Your pages", "Not re-encoded"],
             ["Links, bookmarks, form fields", "KEPT"],
           ]}
         />

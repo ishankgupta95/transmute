@@ -87,16 +87,16 @@ export function CanvasHeader({
 }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <span className="min-w-0 truncate font-display text-[12.5px] leading-none font-medium text-text-primary">
+      <span className="min-w-0 truncate font-display text-[13px] leading-[1.4] font-medium text-text-primary">
         {file}
       </span>
       {meta && (
-        <span className="font-mono text-[10.5px] leading-none text-text-muted">{meta}</span>
+        <span className="font-mono text-[12px] leading-none text-text-muted">{meta}</span>
       )}
       {trailing && (
         <span
           className={cn(
-            "ml-auto font-mono text-[10.5px] leading-none",
+            "ml-auto font-mono text-[12px] leading-none",
             trailingTone === "muted" ? "text-text-muted" : "text-accent-300",
           )}
         >
@@ -150,7 +150,10 @@ export function Waveform({
   className?: string;
 }) {
   return (
-    <div className={cn("relative flex h-full min-h-[180px] items-center gap-0.5 px-3.5", className)}>
+    // The bars sit in an absolute layer because their heights are percentages:
+    // where the column has no set height (every phone), those came out as zero.
+    <div className={cn("relative h-full min-h-[180px]", className)}>
+      <div data-waveform className="absolute inset-0 flex items-center gap-px px-3.5 sm:gap-0.5">
       {peaks.map((h, i) => {
         const pos = (i / peaks.length) * 100;
         const inSelection = pos >= startPct && pos <= endPct;
@@ -174,6 +177,7 @@ export function Waveform({
           />
         );
       })}
+      </div>
     </div>
   );
 }
@@ -181,7 +185,8 @@ export function Waveform({
 /** A placeholder waveform while the file is still decoding. */
 export function WaveformSkeleton() {
   return (
-    <div className="flex h-full min-h-[180px] items-center gap-0.5 px-3.5" aria-hidden="true">
+    <div className="relative h-full min-h-[180px]" aria-hidden="true">
+      <div className="absolute inset-0 flex items-center gap-px px-3.5 sm:gap-0.5">
       {Array.from({ length: 90 }, (_, i) => (
         <span
           key={i}
@@ -189,6 +194,7 @@ export function WaveformSkeleton() {
           style={{ height: `${8 + ((i * 37) % 22)}%` }}
         />
       ))}
+      </div>
     </div>
   );
 }
@@ -281,7 +287,7 @@ export function TrimControls({
         />
         <span
           style={readout}
-          className="flex-none text-right font-mono text-[11px] leading-none font-medium text-accent-300"
+          className="flex-none text-right font-mono text-[12px] leading-none font-medium text-accent-300"
         >
           {format(start)}
         </span>
@@ -302,13 +308,13 @@ export function TrimControls({
         />
         <span
           style={readout}
-          className="flex-none text-right font-mono text-[11px] leading-none font-medium text-accent-300"
+          className="flex-none text-right font-mono text-[12px] leading-none font-medium text-accent-300"
         >
           {format(end)}
         </span>
       </div>
 
-      <span className="font-mono text-[10.5px] leading-none whitespace-nowrap text-text-muted">
+      <span className="font-mono text-[12px] leading-none whitespace-nowrap text-text-muted">
         {summaryLabel} {format(Math.max(0, end - start))}
       </span>
     </div>
@@ -410,7 +416,7 @@ export function PageTile({
       {badge}
       <span
         className={cn(
-          "absolute inset-x-0 bottom-0 py-0.5 text-center font-mono text-[9.5px] leading-[1.4] font-medium",
+          "absolute inset-x-0 bottom-0 py-0.5 text-center font-mono text-[11px] leading-[1.4] font-medium",
           selected ? "bg-accent text-bg-primary" : "bg-[rgba(22,24,38,.6)] text-[#cfd3e5]",
         )}
       >
@@ -472,7 +478,7 @@ export function PageDeck({ children, label }: { children: ReactNode; label?: str
   return (
     // `STAGE_GROW` so a short deck fills the canvas it was given; the vh cap so
     // a 60-page deck scrolls inside the plate instead of growing the page to
-    // 1500px and pushing the status bar off the bottom.
+    // 1500px and pushing everything below it off the screen.
     <CanvasStage className={cn(STAGE_GROW, "flex flex-col p-4")}>
       <div
         className={cn("min-h-0 flex-1 overflow-y-auto max-h-[min(62vh,720px)]", SCROLL_CLASS)}
@@ -575,7 +581,7 @@ export function RecordStage({
           {elapsed}
         </div>
 
-        <div className="flex flex-wrap justify-center gap-[22px] font-mono text-[10.5px] leading-none tracking-[0.06em] whitespace-nowrap text-text-muted">
+        <div className="flex flex-wrap justify-center gap-[22px] font-mono text-[12px] leading-none tracking-[0.06em] whitespace-nowrap text-text-muted">
           {meta.map((m, i) => (
             <span key={m} className="contents">
               {i > 0 && <span className="opacity-40">·</span>}
@@ -585,7 +591,7 @@ export function RecordStage({
         </div>
 
         <div className="flex w-full flex-col gap-[7px]">
-          <div className="flex justify-between font-mono text-[9.5px] leading-none tracking-[0.1em] text-text-muted">
+          <div className="flex justify-between font-mono text-[11px] leading-none tracking-[0.06em] text-text-muted">
             <span>INPUT LEVEL</span>
             <span>{level === null ? "NO MIC" : `${Math.round(level * 100)}%`}</span>
           </div>
@@ -629,7 +635,7 @@ export function RangeField({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2.5">
-      <span className="font-mono text-[10.5px] leading-none tracking-[0.1em] text-text-muted">
+      <span className="font-mono text-[12px] leading-none tracking-[0.06em] text-text-muted">
         RANGE
       </span>
       <input
@@ -654,7 +660,7 @@ export function RangeField({
         // fill. neutral-600 measures 4.30:1 outside and 3.52:1 inside.
         className="h-[30px] w-[200px] rounded-[7px] border border-neutral-600 bg-bg-elevated px-2.5 font-mono text-xs leading-none text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none disabled:opacity-45"
       />
-      <span className="font-body text-[11px] leading-[1.4] text-text-muted">{hint}</span>
+      <span className="font-body text-[12px] leading-[1.4] text-text-muted">{hint}</span>
     </div>
   );
 }
@@ -665,7 +671,7 @@ export function RangeField({
    than in the string so the label a tool already uses stays intact. */
 
 const PANE_HEAD =
-  "flex h-8 flex-none items-center justify-between gap-3 border-b border-border px-3.5 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] uppercase";
+  "flex h-8 flex-none items-center justify-between gap-3 border-b border-border px-3.5 font-mono text-[11px] leading-none font-medium tracking-[0.06em] uppercase";
 
 /** Body styling for whatever sits in a text pane — textarea, pre or div. */
 export const TEXT_PANE_BODY = cn(
@@ -675,9 +681,20 @@ export const TEXT_PANE_BODY = cn(
   SCROLL_CLASS,
 );
 
+/**
+ * Focus ring for a pane that scrolls but is not a form field, beside
+ * `tabIndex={0}`. `outline-solid` is needed: `TEXT_PANE_BODY` ends in
+ * `focus:outline-none`, which sets the style variable a bare `outline-2` reads.
+ */
+export const PANE_FOCUS =
+  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
+
 /** Line count for a pane header; empty text is 0 lines, not 1. */
 export function lineCount(text: string): number {
-  return text ? text.split("\n").length : 0;
+  if (!text) return 0;
+  let lines = 1;
+  for (let at = text.indexOf("\n"); at !== -1; at = text.indexOf("\n", at + 1)) lines++;
+  return lines;
 }
 
 /** One pane. `tone="out"` marks it as the result side, as the doc does. */
@@ -705,19 +722,27 @@ export function TextPane({
     <div
       className={cn(
         "flex min-h-0 min-w-0 flex-col",
+        "@container",
         tone === "out" ? "bg-bg-primary" : "bg-nocturne-sunken",
       )}
     >
       <div className={cn(PANE_HEAD, tone === "out" ? "text-accent-300" : "text-text-muted")}>
-        <span className="truncate">{label}</span>
+        <span className="truncate leading-[1.4]">{label}</span>
         <span className="flex flex-none items-center gap-3 text-text-muted">
           {size && <span>{size}</span>}
-          {size && lines !== undefined && (
-            <span aria-hidden="true" className="opacity-40">
-              ·
+          {lines !== undefined && (
+            // In a narrow pane the title matters more than a second measure.
+            <span className={cn("flex gap-3", size && "@max-md:hidden")}>
+              {size && (
+                <span aria-hidden="true" className="opacity-40">
+                  ·
+                </span>
+              )}
+              <span>
+                {lines.toLocaleString("en-US")} {lines === 1 ? "LINE" : "LINES"}
+              </span>
             </span>
           )}
-          {lines !== undefined && <span>{lines} LINES</span>}
           {action}
         </span>
       </div>
@@ -762,28 +787,31 @@ export interface StatCell {
   tone?: "accent" | "ok" | "neutral";
 }
 
-/** The doc's four-up stat strip under an image or document canvas. */
+/** Facts about the file, then the result. A value still to come takes no room. */
 export function StatStrip({ stats }: { stats: StatCell[] }) {
+  const known = stats.filter((s) => s.value !== "—");
+  // One fact on its own is already in the header above.
+  if (known.length < 2) return null;
   return (
     <div
       className={cn(
         "grid gap-px overflow-hidden rounded-[9px] border border-border bg-border",
-        // A fixed 4-up dropped a 5th stat onto its own row beside three empty
-        // cells. Literal class names so Tailwind's scanner still sees them.
-        // The doc's Phone screen draws a 3-stat strip 3-up rather than 2-up.
-        stats.length === 5
-          ? "grid-cols-2 sm:grid-cols-5"
-          : stats.length === 3
-            ? "grid-cols-3"
-            : "grid-cols-2 sm:grid-cols-4",
+        // Literal class names so Tailwind's scanner still sees them.
+        ({ 2: "grid-cols-2", 3: "grid-cols-3" } as Record<number, string>)[known.length] ??
+          cn(
+            "grid-cols-2",
+            known.length === 5 ? "sm:grid-cols-5" : "sm:grid-cols-4",
+            // An odd count would leave a hole in the two-up phone grid.
+            "max-sm:[&>*:last-child:nth-child(odd)]:col-span-2",
+          ),
       )}
     >
-      {stats.map((s) => (
+      {known.map((s) => (
         <div
           key={s.label}
           className="flex flex-col gap-[5px] bg-bg-primary px-2.5 py-[9px] lg:px-3.5 lg:py-[11px]"
         >
-          <span className="font-mono text-[9px] leading-none tracking-[0.12em] text-text-muted lg:text-[9.5px]">
+          <span className="font-mono text-[11px] leading-none tracking-[0.06em] text-text-muted lg:text-[11px]">
             {s.label}
           </span>
           <span
@@ -817,7 +845,7 @@ export function CodeBlock({
     <div className="flex flex-col gap-2">
       {(action || label) && (
         <div className="flex items-center justify-between">
-          <span className="font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] uppercase text-text-muted">
+          <span className="font-mono text-[11px] leading-none font-medium tracking-[0.06em] uppercase text-text-muted">
             {label}
           </span>
           {action}
@@ -833,7 +861,7 @@ export function CodeBlock({
         aria-label={label ?? "Generated code"}
         className={cn(
           "m-0 overflow-auto rounded-[9px] border border-neutral-800 bg-nocturne-sunken p-[13px]",
-          "font-mono text-[11.5px] leading-[1.8] whitespace-pre-wrap text-neutral-400",
+          "font-mono text-[12.5px] leading-[1.8] whitespace-pre-wrap text-neutral-400",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
           SCROLL_CLASS,
         )}
@@ -872,11 +900,11 @@ export function SwatchRow({
               className="block h-11 rounded-[7px] border border-neutral-800"
               style={{ background: hex }}
             />
-            <span className="font-mono text-[10.5px] leading-none font-medium text-neutral-300">
+            <span className="font-mono text-[12px] leading-none font-medium text-neutral-300">
               {hex}
             </span>
             {meta && (
-              <span className="font-mono text-[9.5px] leading-none text-text-muted">{meta}</span>
+              <span className="font-mono text-[11px] leading-none text-text-muted">{meta}</span>
             )}
           </Tag>
         );
@@ -907,16 +935,16 @@ export function GenList({
           key={`${row.value}-${i}`}
           className="flex items-center gap-3.5 border-b border-border px-4 py-3 last:border-b-0"
         >
-          <span className="w-5 flex-none font-mono text-[10px] leading-none text-text-muted">
+          <span className="w-5 flex-none font-mono text-[11px] leading-none text-text-muted">
             {String(i + 1).padStart(2, "0")}
           </span>
           {/* A <code> rather than a <span>: every generator's value is a
               literal you are meant to copy verbatim. */}
-          <code className="min-w-0 flex-1 truncate font-mono text-[12.5px] leading-none font-medium text-neutral-200">
+          <code className="min-w-0 flex-1 truncate font-mono text-[13px] leading-[1.4] font-medium text-neutral-200">
             {row.value}
           </code>
           {row.meta && (
-            <span className="flex-none font-mono text-[10px] leading-none text-text-muted">
+            <span className="flex-none font-mono text-[11px] leading-none text-text-muted">
               {row.meta}
             </span>
           )}
@@ -925,7 +953,7 @@ export function GenList({
               type="button"
               onClick={() => onCopy(row.value, i)}
               aria-label={`Copy value ${i + 1}`}
-              className="flex-none cursor-pointer font-body text-[10.5px] leading-none text-accent transition-colors hover:text-accent-hover"
+              className="flex-none cursor-pointer font-body text-[12px] leading-none text-accent transition-colors hover:text-accent-hover"
             >
               {/* The doc sets this lowercase; the app's own string wins so the
                   label stays consistent with every other copy button. */}
@@ -958,10 +986,10 @@ export function TagGrid({
           key={`${label}-${i}`}
           className="flex items-center justify-between gap-3.5 bg-bg-primary px-4 py-[11px]"
         >
-          <span className="font-body text-[11.5px] leading-none text-text-muted">{label}</span>
+          <span className="font-body text-[12.5px] leading-none text-text-muted">{label}</span>
           <span
             className={cn(
-              "truncate text-right font-mono text-[11.5px] leading-none font-medium",
+              "truncate text-right font-mono text-[12.5px] leading-[1.4] font-medium",
               identifying?.(label) ? "text-warning" : "text-neutral-300",
             )}
           >
@@ -976,7 +1004,7 @@ export function TagGrid({
 /** The mono footnote the doc runs under several canvases. */
 export function CanvasFootnote({ children }: { children: ReactNode }) {
   return (
-    <span className="font-mono text-[10.5px] leading-none text-text-muted">{children}</span>
+    <p className="m-0 max-w-[75ch] font-body text-[12.5px] leading-[1.55] text-text-muted">{children}</p>
   );
 }
 
@@ -1012,10 +1040,10 @@ export function IconSizes({
             )}
           </div>
           <div className="flex flex-col items-center gap-0.5">
-            <span className="font-mono text-[10.5px] leading-none font-medium text-neutral-300">
+            <span className="font-mono text-[12px] leading-none font-medium text-neutral-300">
               {px}×{px}
             </span>
-            <span className="max-w-[82px] text-center font-body text-[9.5px] leading-[1.3] text-text-muted">
+            <span className="max-w-[82px] text-center font-body text-[11px] leading-[1.3] text-text-muted">
               {use}
             </span>
           </div>
@@ -1052,7 +1080,7 @@ export function ColorStage({
     >
       {children}
       {caption && (
-        <span className="absolute bottom-3 left-3.5 font-mono text-[9.5px] leading-none text-[rgba(233,233,237,.6)]">
+        <span className="absolute bottom-3 left-3.5 rounded bg-black/70 px-1.5 py-1 font-mono text-[11px] leading-none text-white/90">
           {caption}
         </span>
       )}
@@ -1087,7 +1115,7 @@ export function CompareStage({
   className?: string;
 }) {
   const BADGE =
-    "absolute top-3 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em]";
+    "pointer-events-none absolute top-3 rounded-sm bg-[rgba(12,14,23,.72)] px-[7px] py-1 font-mono text-[11px] leading-none font-medium tracking-[0.06em]";
 
   // The doc's three view modes. Split is the interactive default; the tabs
   // only appear once there is an "after" to compare against.
@@ -1242,9 +1270,9 @@ export function CompareStage({
         </>
       )}
 
-      <span className={cn(BADGE, "left-3.5 text-neutral-300")}>{inLabel}</span>
+      <span className={cn(BADGE, "left-3.5 text-neutral-300", showTabs && "max-sm:top-auto max-sm:bottom-3")}>{inLabel}</span>
       {afterUrl && mode !== "diff" && (
-        <span className={cn(BADGE, "right-3.5 text-accent-300")}>{outLabel}</span>
+        <span className={cn(BADGE, "right-3.5 text-accent-300", showTabs && "max-sm:top-auto max-sm:bottom-3")}>{outLabel}</span>
       )}
 
       {showTabs && (
@@ -1252,9 +1280,9 @@ export function CompareStage({
         <div className="absolute top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-[7px] border border-border bg-[rgba(12,14,23,.72)] p-[3px]">
           {(
             [
-              ["split", "SPLIT"],
-              ["side", "SIDE BY SIDE"],
-              ["diff", "DIFF"],
+              ["split", "Split"],
+              ["side", "Side by side"],
+              ["diff", "Diff"],
             ] as const
           ).map(([value, tabLabel]) => (
             <button
@@ -1263,7 +1291,7 @@ export function CompareStage({
               aria-pressed={view === value}
               onClick={() => setView(value)}
               className={cn(
-                "cursor-pointer rounded-[5px] px-2.5 py-1 font-mono text-[10.5px] leading-none font-medium transition-colors duration-150",
+                "cursor-pointer rounded-[5px] px-2.5 py-1 font-body text-[12px] leading-none font-medium whitespace-nowrap transition-colors duration-150",
                 "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
                 view === value
                   ? "bg-accent/18 text-accent-300"
@@ -1277,12 +1305,12 @@ export function CompareStage({
       )}
 
       {mode === "diff" ? (
-        <span className="absolute bottom-3 left-3.5 font-mono text-[9.5px] leading-none text-[rgba(233,233,237,.5)]">
-          PIXEL DIFF ×4 — BLACK MEANS IDENTICAL
+        <span className="absolute bottom-3 left-3.5 font-mono text-[11px] leading-none text-[rgba(233,233,237,.5)]">
+          Pixel diff ×4 — black means identical
         </span>
       ) : (
         caption && (
-          <span className="absolute bottom-3 left-3.5 font-mono text-[9.5px] leading-none text-[rgba(233,233,237,.5)]">
+          <span className="absolute bottom-3 left-3.5 max-sm:hidden font-mono text-[11px] leading-none text-[rgba(233,233,237,.5)]">
             {caption}
           </span>
         )
@@ -1327,7 +1355,9 @@ export interface QueueRow {
   state: "DONE" | "RUNNING" | "QUEUED" | "FAILED";
 }
 
-const QUEUE_GRID = "grid grid-cols-[26px_1fr_92px_92px_120px_74px] gap-3";
+/** On a phone each row stacks: name and state, sizes before and after, the bar. */
+const QUEUE_GRID =
+  "grid gap-x-3 gap-y-2.5 grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[24px_minmax(0,1fr)_76px_76px_80px_64px]";
 
 /** The doc's batch queue: one row per file, with progress and state. */
 export function QueueTable({ rows, footnote }: { rows: QueueRow[]; footnote?: string }) {
@@ -1337,7 +1367,7 @@ export function QueueTable({ rows, footnote }: { rows: QueueRow[]; footnote?: st
         <div
           className={cn(
             QUEUE_GRID,
-            "border-b border-border px-3.5 py-[9px] font-mono text-[9.5px] leading-none font-medium tracking-[0.1em] text-text-muted",
+            "border-b border-border px-3.5 py-[9px] max-sm:hidden font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted",
           )}
         >
           <span>#</span>
@@ -1369,12 +1399,12 @@ export function QueueTable({ rows, footnote }: { rows: QueueRow[]; footnote?: st
                 "items-center border-b border-text-primary/6 px-3.5 py-[11px] font-body text-xs leading-none last:border-b-0",
               )}
             >
-              <span className="font-mono text-[10.5px] text-text-muted">
+              <span className="font-mono text-[12px] text-text-muted max-sm:hidden">
                 {String(i + 1).padStart(2, "0")}
               </span>
-              <span className="truncate text-neutral-300">{r.name}</span>
-              <span className="text-right font-mono text-[11px] text-text-muted">{r.inSize}</span>
-              <span className="text-right font-mono text-[11px] text-accent-300">{r.outSize}</span>
+              <span className="truncate leading-[1.4] text-neutral-300 max-sm:text-sm">{r.name}</span>
+              <span className="font-mono text-[12px] text-text-muted max-sm:order-2 sm:text-right">{r.inSize}</span>
+              <span className="text-right font-mono text-[12px] text-accent-300 max-sm:order-3">{r.outSize}</span>
               {/*
                 1.4.11 on a progress bar is a THREE-way constraint, and the two
                 halves fight: the track has to be visible against the plate
@@ -1400,7 +1430,7 @@ export function QueueTable({ rows, footnote }: { rows: QueueRow[]; footnote?: st
                 `outline` and not `border` because outline is painted outside
                 the box — the 3px bar keeps its 3px.
               */}
-              <span className="block h-[3px] overflow-hidden rounded-[2px] bg-neutral-800 outline-1 outline-neutral-600">
+              <span className="block h-[3px] overflow-hidden max-sm:order-4 max-sm:col-span-full rounded-[2px] bg-neutral-800 outline-1 outline-neutral-600">
                 <span
                   className={cn(
                     "block h-full rounded-[2px] transition-[width] duration-[400ms] ease-out",
@@ -1415,7 +1445,7 @@ export function QueueTable({ rows, footnote }: { rows: QueueRow[]; footnote?: st
               </span>
               <span
                 className={cn(
-                  "text-right font-mono text-[9.5px] leading-none font-medium tracking-[0.08em]",
+                  "text-right font-mono text-[11px] leading-none font-medium tracking-[0.04em] max-sm:order-1 max-sm:self-center",
                   r.state === "DONE" && "text-success",
                   r.state === "RUNNING" && "text-accent",
                   r.state === "QUEUED" && "text-text-muted",
@@ -1483,11 +1513,11 @@ export function DocCard({
             <div className="h-[3px] w-[60%] rounded-[2px] bg-[#b2b6ca]" />
           </div>
         )}
-        <span className="absolute top-2.5 left-2.5 size-5 rounded-[5px] bg-bg-primary text-center font-mono text-[10.5px] leading-5 font-medium text-accent-300">
+        <span className="absolute top-2.5 left-2.5 size-5 rounded-[5px] bg-bg-primary text-center font-mono text-[12px] leading-5 font-medium text-accent-300">
           {index}
         </span>
         {badge && (
-          <span className="absolute right-2.5 bottom-2.5 rounded-sm bg-[rgba(22,24,38,.82)] px-1.5 py-1 font-mono text-[9.5px] leading-none font-medium text-neutral-300">
+          <span className="absolute right-2.5 bottom-2.5 rounded-sm bg-[rgba(22,24,38,.82)] px-1.5 py-1 font-mono text-[11px] leading-none font-medium text-neutral-300">
             {badge}
           </span>
         )}
@@ -1496,17 +1526,17 @@ export function DocCard({
             type="button"
             onClick={onRemove}
             aria-label={`Remove ${name}`}
-            className="absolute top-2.5 right-2.5 cursor-pointer rounded-[5px] bg-[rgba(22,24,38,.82)] px-1.5 py-1 font-mono text-[9.5px] leading-none text-neutral-300 transition-colors hover:text-error"
+            className="absolute top-2.5 right-2.5 min-h-6 min-w-6 cursor-pointer rounded-[5px] bg-[rgba(22,24,38,.82)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300 transition-colors hover:text-error"
           >
             ✕
           </button>
         )}
       </div>
       <div className="flex flex-col gap-[3px]">
-        <span className="truncate font-body text-[11.5px] leading-[1.3] text-neutral-300">
+        <span className="truncate font-body text-[12.5px] leading-[1.3] text-neutral-300">
           {name}
         </span>
-        <span className="font-mono text-[10px] leading-none text-text-muted">{meta}</span>
+        <span className="font-mono text-[11px] leading-none text-text-muted">{meta}</span>
       </div>
     </div>
   );

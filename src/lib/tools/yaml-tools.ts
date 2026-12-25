@@ -832,3 +832,40 @@ export const KEY_KIND_LABEL: Record<KeyKind, string> = {
   sequence: "a sequence",
   mapping: "a mapping",
 };
+
+/* ── One call per page, failures included ─────────────────────────────────── */
+
+export interface YamlJsonRun {
+  yaml: YamlToJsonResult | null;
+  json: JsonToYamlResult | null;
+  failure: ParseFailure | null;
+}
+
+export function convertYamlJson(
+  text: string,
+  { toJson, indent, lineWidth }: { toJson: boolean; indent: Indent; lineWidth: LineWidth },
+): YamlJsonRun {
+  const none: YamlJsonRun = { yaml: null, json: null, failure: null };
+  if (!text.trim()) return none;
+  try {
+    return toJson
+      ? { ...none, yaml: yamlToJson(text, indent) }
+      : { ...none, json: jsonToYaml(text, { indent, lineWidth }) };
+  } catch (err) {
+    return { ...none, failure: toJson ? describeYamlFailure(err) : describeJsonFailure(err, text) };
+  }
+}
+
+export interface YamlFormatRun {
+  result: YamlFormatResult | null;
+  failure: ParseFailure | null;
+}
+
+export function tryFormatYaml(text: string, options: YamlDumpOptions): YamlFormatRun {
+  if (!text.trim()) return { result: null, failure: null };
+  try {
+    return { result: formatYaml(text, options), failure: null };
+  } catch (err) {
+    return { result: null, failure: describeYamlFailure(err) };
+  }
+}

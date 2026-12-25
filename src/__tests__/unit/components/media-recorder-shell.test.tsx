@@ -576,7 +576,7 @@ describe("ScreenRecorderUI keeps the surface its e2e specs and CLS budget pin", 
       fireEvent.click(stopButton());
     });
     expect(downloadName()).toMatch(/^screen-recording-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.webm$/);
-    expect(screen.getByText("RECORD ANOTHER")).toBeVisible();
+    expect(screen.getByText("Start over")).toBeVisible();
   });
 
   it("still says 'Screen sharing was cancelled or denied.' on NotAllowedError", async () => {
@@ -597,7 +597,7 @@ describe("ScreenRecorderUI keeps the surface its e2e specs and CLS budget pin", 
     expect(screen.getByText("MIC OFF")).toBeVisible();
 
     fireEvent.click(stopButton());
-    fireEvent.click(screen.getByText("RECORD ANOTHER"));
+    fireEvent.click(screen.getByText("Start over"));
     fireEvent.click(screen.getByLabelText(/Include microphone audio/i, { selector: "input" }));
     await start();
 
@@ -659,7 +659,7 @@ describe("WebcamRecorderUI", () => {
     });
 
     fireEvent.click(stopButton());
-    fireEvent.click(screen.getByText("RECORD ANOTHER"));
+    fireEvent.click(screen.getByText("Start over"));
     fireEvent.click(screen.getByLabelText(/Include microphone audio/i, { selector: "input" }));
     mediaDevices().getUserMedia.mockResolvedValue(fakeStream([CAMERA_TRACK()]));
     await start();

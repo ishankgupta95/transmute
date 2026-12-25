@@ -333,29 +333,29 @@ export function RemoveMetadataUI({
     if (!run) return null;
     const v = run.verified;
     if (v.kind === "unavailable") {
-      return "THE DOWNLOAD COULD NOT BE RE-READ HERE, SO NOTHING ON THIS PAGE HAS CHECKED IT";
+      return "The download could not be re-read here, so nothing on this page has checked it";
     }
     if (v.kind === "pdf") {
       return v.infoFields === 0 && v.xmpStreams === 0
-        ? "RE-READ FROM THE DOWNLOAD: NO /INFO ENTRIES AND NO XMP PACKETS LEFT"
-        : `RE-READ FROM THE DOWNLOAD: ${v.infoFields} /INFO ENTRIES AND ${v.xmpStreams} XMP PACKETS STILL PRESENT`;
+        ? "Re-read from the download: no /Info entries and no XMP packets left"
+        : `Re-read from the download: ${v.infoFields} /Info entries and ${v.xmpStreams} XMP packets still present`;
     }
     return v.tags === 0
-      ? "RE-READ FROM THE DOWNLOAD WITH THE SAME READER: NO EXIF, GPS, IPTC, XMP OR COLOUR-PROFILE TAGS LEFT"
-      : `RE-READ FROM THE DOWNLOAD WITH THE SAME READER: ${v.tags} TAG${
-          v.tags === 1 ? "" : "S"
-        } LEFT IN ${v.groups.map((g) => (GROUP_LABELS[g] ?? g).toUpperCase()).join(", ")}`;
+      ? "Re-read from the download with the same reader: no EXIF, GPS, IPTC, XMP or colour-profile tags left"
+      : `Re-read from the download with the same reader: ${v.tags} tag${
+          v.tags === 1 ? "" : "s"
+        } left in ${v.groups.map((g) => GROUP_LABELS[g] ?? g).join(", ")}`;
   })();
 
   const advancedRows: (readonly [string, string])[] = pdf
     ? [
-        ["/Info entries", "DELETED, NOT BLANKED"],
-        ["XMP packets", "DELETED EVERYWHERE FOUND"],
+        ["/Info entries", "Deleted, not blanked"],
+        ["XMP packets", "Deleted everywhere found"],
         ["Page content", "UNTOUCHED"],
-        ["Trailer /ID", "LEFT IN PLACE"],
+        ["Trailer /ID", "Left in place"],
       ]
     : [
-        ["Pixel data", "DECODED AND RE-ENCODED"],
+        ["Pixel data", "Decoded and re-encoded"],
         ["Colour space", "sRGB"],
         ["Bit depth", "8 PER CHANNEL"],
         [
@@ -425,7 +425,7 @@ export function RemoveMetadataUI({
         {/* Once a cleaned copy exists the listing is history, not the state of
             the file the user now has. */}
         {run && (infoEntries.length > 0 || entries.length > 0) && (
-          <p className="font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] uppercase text-text-muted">
+          <p className="font-mono text-[11px] leading-none font-medium tracking-[0.06em] uppercase text-text-muted">
             Original file — these are gone from the cleaned copy
           </p>
         )}
@@ -443,7 +443,7 @@ export function RemoveMetadataUI({
         {!pdf &&
           Object.entries(groupedEntries).map(([group, groupEntries]) => (
             <div key={group} className="space-y-2">
-              <h3 className="flex items-baseline gap-2 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] uppercase text-text-muted">
+              <h3 className="flex items-baseline gap-2 font-mono text-[11px] leading-none font-medium tracking-[0.06em] uppercase text-text-muted">
                 {GROUP_LABELS[group] ?? group.toUpperCase()}
                 {group === "gps" && !run && (
                   <span className="text-warning">⚠ Contains location data</span>
@@ -475,16 +475,16 @@ export function RemoveMetadataUI({
         {nothingFound && !run && (
           <CanvasFootnote>
             {pdf
-              ? "NO /INFO ENTRIES AND NO XMP PACKETS WERE FOUND — A RUN WOULD ONLY RE-SAVE THIS DOCUMENT"
-              : "NO EXIF, GPS, IPTC, XMP OR COLOUR-PROFILE TAGS WERE FOUND — A RUN STILL RE-ENCODES THE PICTURE, WHICH DROPS BLOCKS THIS READER CANNOT SEE"}
+              ? "No /Info entries and no XMP packets were found — a run would only re-save this document"
+              : "No EXIF, GPS, IPTC, XMP or colour-profile tags were found — a run still re-encodes the picture, which drops blocks this reader cannot see"}
           </CanvasFootnote>
         )}
 
         {!run && (
           <CanvasFootnote>
             {pdf
-              ? "ONLY WHAT THE FILE SAYS ABOUT ITSELF IS REMOVED — A NAME PRINTED INSIDE A PAGE STAYS ON THE PAGE"
-              : "THIS IS A RE-ENCODE, NOT AN EDIT — THE DOWNLOAD IS A NEW PICTURE BUILT FROM THE PIXELS. KEEP YOUR ORIGINAL."}
+              ? "Only what the file says about itself is removed — a name printed inside a page stays on the page"
+              : "This is a re-encode, not an edit — the download is a new picture built from the pixels. Keep your original."}
           </CanvasFootnote>
         )}
       </div>
@@ -518,7 +518,7 @@ export function RemoveMetadataUI({
                 primaryDisabled={status === "reading" || status === "processing" || !found}
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -543,7 +543,7 @@ export function RemoveMetadataUI({
                   hint={`The cleaned copy is encoded as ${planned.label} at this quality. Lower means a smaller file and visibly softer detail; the pixels given up here cannot be recovered from the download.`}
                 />
               ) : (
-                <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                   PNG comes off the canvas losslessly — every pixel the browser decoded is written
                   back — so there is no quality to set. The decode itself still reduces anything
                   deeper than 8 bits per channel.
@@ -574,7 +574,7 @@ export function RemoveMetadataUI({
                   ]
             }
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {run
               ? "The cleaned file went to your browser's downloads the moment the run finished. Download saves it again — use it if you want a second copy, or if your browser held the first one back."
               : "One press cleans the file and saves it. You do not have to press anything else afterwards."}
@@ -584,18 +584,18 @@ export function RemoveMetadataUI({
         <ToolAsideSection label={pdf ? "WHAT IS REMOVED" : "WHAT THE CLEAN COSTS"}>
           {pdf ? (
             <>
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 Every key in the document&apos;s <strong>/Info</strong> dictionary is deleted
                 rather than emptied — Title, Author, Subject, Keywords, Creator, Producer and both
                 dates — and so is every <strong>XMP</strong> packet: the one on the catalog, any a
                 page carries, and the ones that arrived inside embedded photographs.
               </span>
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 Clearing the properties alone would not be enough. An XMP packet routinely repeats
                 the title and the author, so a tool that only touched /Info would report success
                 over a document still naming you.
               </span>
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 Nothing on the pages changes: no text, image, annotation or form field is
                 rewritten, so the file still looks and prints exactly as it did. What a page shows
                 is not metadata — a name typed into the document stays visible. The trailer&apos;s
@@ -604,20 +604,20 @@ export function RemoveMetadataUI({
             </>
           ) : (
             <>
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 The picture is decoded, drawn onto a canvas and encoded again — that is what leaves
                 the tags behind, and it means the download is a{" "}
                 <strong>new image built from the pixels</strong> rather than your bytes with the
                 tags cut out. Keep the original if you need it untouched.
               </span>
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 What the round trip costs: the embedded colour profile is not carried over, because
                 the canvas works in sRGB; anything deeper than 8 bits per channel comes back at 8;
                 an animated PNG or WebP keeps only its first frame and a multi-page TIFF only its
                 first page; and transparency survives only in PNG and WebP, since a JPEG has no
                 alpha channel and transparent areas are filled white.
               </span>
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 PNG stays PNG and WebP stays WebP, but HEIC, HEIF and TIFF come back as JPEG — no
                 browser can write those containers from a canvas. When the output is a JPEG, every
                 APP1 segment is then swept out of the encoded bytes, because Safari writes a fresh

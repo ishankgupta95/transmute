@@ -23,18 +23,15 @@ import {
 import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { useFileProcessor, type FileProcessorContext } from "@/hooks/useFileProcessor";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { videoMeta, type Dimensions } from "@/lib/utils/canvas-meta";
 import { CANVAS_COLUMN, STAGE_GROW, STAGE_MEDIA } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { resolveDuration } from "@/lib/tools/video-utils";
+import { readClip } from "@/lib/tools/clip-info";
 import {
   captureVideoThumbnail,
-  planThumbnailWindow,
   scaleThumbnail,
-  UNPLAYABLE_SOURCE_MESSAGE,
-  UNREADABLE_DURATION_MESSAGE,
   type FrameImageFormat,
   type ThumbnailResult,
 } from "@/lib/tools/video-frames";
@@ -45,12 +42,10 @@ import {
   TWO THINGS ARE REPORTED RATHER THAN ASSUMED, because in both cases what you
   asked for and what you get can differ:
 
-    1. THE TIME. A video only carries pictures at its own frame times, and the
-       decoder presents the first one at or after where the playhead landed. So
-       the result's `timeSeconds` — not the slider — is what the readouts and
-       the filename use. A request inside the last quarter-second is also
-       pulled back (the frame walk needs a window to present into), which is
-       the same thing said louder.
+    1. THE TIME. A video only carries pictures at its own frame times, so the
+       still is the one showing at the moment picked, which usually started a
+       few milliseconds earlier. The result's `timeSeconds`, not the slider, is
+       what the readouts and the filename use.
     2. THE SIZE. `scaleThumbnail` never upscales, so asking a 640-wide clip for
        a 1280-wide still returns 640. The OUTPUT rows print the size that was
        really written.
@@ -58,19 +53,19 @@ import {
   No FFmpeg: the picture comes off the browser's own decoder through a canvas.
 */
 
-const ACCEPT = getToolBySlug("video-thumbnail")?.acceptFormats ?? ".mp4,.webm,.mov,.avi,.mkv";
+const ACCEPT = toolLimits["video-thumbnail"].acceptFormats;
 /**
  * Looked up here rather than passed in, matching `CompressVideoUI`: the sentence
  * belongs to the registry so the drop zone and the page header cannot disagree.
  *
  * The slug is spelled out as a LITERAL, not read from a constant, on purpose.
  * `size-claims.test.ts` scans this file's raw source for
- * `getToolBySlug("…")?.practicalLimitNote` and checks the registry really
+ * `toolLimits["…"].practicalLimitNote` and checks the registry really
  * carries a note for that slug — the gate that stops this line silently
- * rendering "NO SIZE CAP" if the registry entry ever loses its note. Hiding the
+ * rendering "No size limit" if the registry entry ever loses its note. Hiding the
  * slug behind a constant would slip past the scan.
  */
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("video-thumbnail")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["video-thumbnail"].practicalLimitNote;
 
 const FORMATS: readonly { value: FrameImageFormat; label: string }[] = [
   { value: "jpeg", label: "JPEG" },
@@ -100,6 +95,8 @@ const FORMAT_NOTE: Record<FrameImageFormat, string> = {
 
 export function VideoThumbnailUI() {
   const [file, setFile] = useState<File | null>(null);
+  /** The file on screen, so a slow answer about an earlier one is dropped. */
+  const currentFileRef = useRef<File | null>(null);
   // The hook revokes on unmount and on swap, so navigating away cannot pin the
   // source blob for the tab.
   const videoUrl = useObjectUrl(file);
@@ -159,6 +156,7 @@ export function VideoThumbnailUI() {
       if (!f) return;
       reset();
       setFile(f);
+      currentFileRef.current = f;
       setDuration(0);
       setVideoDims(null);
       setTimeSeconds(0);
@@ -167,37 +165,20 @@ export function VideoThumbnailUI() {
     [reset],
   );
 
-  /*
-    Duration comes off the <video> already on screen, through the shared probe:
-    a screen recording made by this site's own /screen-recorder declares no
-    duration, and without the probe the slider would sit dead at max 0.
-  */
-  const handleVideoLoadedMetadata = useCallback(async () => {
-    const v = videoRef.current;
-    if (!v) return;
-    if (v.videoWidth > 0 && v.videoHeight > 0) {
-      setVideoDims({ w: v.videoWidth, h: v.videoHeight });
+  const readSource = useCallback(async (player: HTMLVideoElement | null) => {
+    const f = currentFileRef.current;
+    if (!f) return;
+    try {
+      const { seconds, dims } = await readClip(f, player);
+      if (currentFileRef.current !== f) return;
+      setLoadError(null);
+      setVideoDims(dims);
+      setDuration(seconds);
+      // Open on the middle: most videos start on a black leader.
+      setTimeSeconds(seconds / 2);
+    } catch (err) {
+      if (currentFileRef.current === f) setLoadError(err instanceof Error ? err.message : "Couldn't read this video.");
     }
-    const seconds = await resolveDuration(v);
-    if (!Number.isFinite(seconds) || seconds <= 0) {
-      // Metadata arrived, length did not — the case
-      // UNREADABLE_DURATION_MESSAGE was written for and, until now, the one
-      // nobody could ever read.
-      setLoadError(UNREADABLE_DURATION_MESSAGE);
-      return;
-    }
-    setLoadError(null);
-    setDuration(seconds);
-    // Open on the middle of the clip rather than on the black leader most
-    // videos start with — the same reasoning the filmstrip uses.
-    setTimeSeconds(seconds / 2);
-  }, []);
-
-  /* The element refused the file outright, so `loadedmetadata` never fires. */
-  const handleVideoError = useCallback(() => {
-    setDuration(0);
-    setVideoDims(null);
-    setLoadError(UNPLAYABLE_SOURCE_MESSAGE);
   }, []);
 
   /** Take the moment the user has already scrubbed to; it is the frame they can see. */
@@ -211,6 +192,7 @@ export function VideoThumbnailUI() {
   const handleReset = useCallback(() => {
     reset();
     setFile(null);
+    currentFileRef.current = null;
     setDuration(0);
     setVideoDims(null);
     setTimeSeconds(0);
@@ -230,25 +212,10 @@ export function VideoThumbnailUI() {
   const busy = status === "processing";
   const lossy = format !== "png";
 
-  /*
-    What the run will really do, computed with the engine's own functions so
-    the preview of the answer and the answer cannot drift. `planThumbnailWindow`
-    throws while the duration is still unknown, which reads here as "nothing to
-    promise yet".
-  */
-  let clampedTime: number | null = null;
-  if (duration > 0) {
-    try {
-      clampedTime = planThumbnailWindow(duration, timeSeconds).startSeconds;
-    } catch {
-      clampedTime = null;
-    }
-  }
+  // The engine's own function, so the preview and the answer cannot drift.
   const plannedSize = videoDims
     ? scaleThumbnail(videoDims.w, videoDims.h, width > 0 ? width : undefined)
     : null;
-  const heldBack = clampedTime !== null && Math.abs(clampedTime - timeSeconds) > 0.005;
-
   return (
     <>
       {/* ── Canvas: the clip to scrub, then the still it gave up ── */}
@@ -285,8 +252,8 @@ export function VideoThumbnailUI() {
                 ref={videoRef}
                 src={videoUrl}
                 controls
-                onLoadedMetadata={handleVideoLoadedMetadata}
-                onError={handleVideoError}
+                onLoadedMetadata={(e) => readSource(e.currentTarget)}
+                onError={() => readSource(null)}
                 className={cn(STAGE_MEDIA, "bg-black")}
               />
             </CanvasStage>
@@ -299,8 +266,8 @@ export function VideoThumbnailUI() {
               label: "AT",
               value: thumb
                 ? formatTime(thumb.timeSeconds)
-                : clampedTime !== null
-                  ? formatTime(clampedTime)
+                : duration > 0
+                  ? formatTime(timeSeconds)
                   : "—",
             },
             {
@@ -328,20 +295,14 @@ export function VideoThumbnailUI() {
         {/* Not an error: the request was simply too near the end for the
             decoder to present anything, so it was pulled back — said before
             the click rather than discovered in the filename afterwards. */}
-        {!thumb && heldBack && clampedTime !== null && (
-          <WarningMessage
-            message={`A still cannot be taken from the last quarter-second of a clip — the decoder needs a moment after the seek to present a frame. This run will capture at ${formatTime(clampedTime)} instead of ${formatTime(timeSeconds)}.`}
-          />
-        )}
-
         {thumb?.warnings?.map((warning) => (
           <WarningMessage key={warning} message={warning} />
         ))}
 
         {thumb && (
           <CanvasFootnote>
-            CAPTURED AT {formatTime(thumb.timeSeconds)} — THE FRAME THE DECODER ACTUALLY
-            PRESENTED, WHICH IS THE TIME IN THE FILENAME
+            Captured at {formatTime(thumb.timeSeconds)} — the frame the decoder actually
+            presented, which is the time in the filename
           </CanvasFootnote>
         )}
       </div>
@@ -377,7 +338,7 @@ export function VideoThumbnailUI() {
             {!busy && (
               <ToolResetLink
                 onClick={handleReset}
-                label={thumb ? "CAPTURE ANOTHER" : "CHANGE FILE"}
+                label="Start over"
               />
             )}
           </>
@@ -400,7 +361,7 @@ export function VideoThumbnailUI() {
               type="button"
               onClick={useCurrentPosition}
               disabled={busy || duration <= 0}
-              className="h-8 w-full cursor-pointer rounded-md border border-border bg-transparent font-display text-[12px] leading-none font-medium text-text-primary transition-colors duration-200 hover:border-accent/40 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+              className="h-8 w-full cursor-pointer rounded-md border border-border bg-transparent font-display text-[12.5px] leading-none font-medium text-text-primary transition-colors duration-200 hover:border-accent/40 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
             >
               Use the player&rsquo;s position
             </button>
@@ -414,7 +375,7 @@ export function VideoThumbnailUI() {
               onChange={touch(setWidth)}
               options={WIDTHS}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Never upscaled. A width wider than the video keeps the video&rsquo;s own size, so
               the still is always real pixels.
             </span>
@@ -428,7 +389,7 @@ export function VideoThumbnailUI() {
               onChange={touch(setFormat)}
               options={FORMATS}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {FORMAT_NOTE[format]}
             </span>
           </ToolControl>
@@ -462,21 +423,21 @@ export function VideoThumbnailUI() {
               ["File", thumb ? formatFileSize(thumb.newSize) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The two time rows are not always the same number, and that is the
             point: a video carries pictures only at its own frame times, so the
-            still is the first frame at or after the moment you picked. The
+            still is the one showing at the moment you picked. The
             filename carries the time it really came from.
           </span>
         </ToolAsideSection>
 
         <ToolAsideSection label="HOW THE FRAME IS TAKEN">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
-            The clip is seeked with the browser&rsquo;s own video decoder and the
-            first frame it presents is drawn onto a canvas and encoded there.
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
+            The browser&rsquo;s own video decoder reads the clip, and the frame at
+            your moment is drawn onto a canvas and encoded there.
             Nothing is uploaded, and no conversion engine is downloaded for it.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             One frame is one frame: this is a still from your video, not a
             re-encode of it, so the picture quality is whatever the source
             carries at that moment.

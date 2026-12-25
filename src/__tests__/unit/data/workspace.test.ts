@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  pipelineByArchetype,
   workspaceTools,
   getWorkspaceTool,
   workspaceToolCount,
@@ -10,8 +9,8 @@ import { tools } from "@/data/tools";
 
 /*
   Since Phase 4 the workspace mounts the real tool components, so this module
-  is pure metadata: the rail entries (slug/name/category/route/engine/accept),
-  the per-archetype pipeline chips, and nothing else. These tests pin the one
+  is pure metadata: the rail entries (slug/name/category/route/engine/accept)
+  and nothing else. These tests pin the one
   thing that can silently rot: the metadata staying in step with the registry.
 */
 
@@ -79,14 +78,10 @@ describe("workspace config tracks the tool registry", () => {
     },
   );
 
-  it.each(ARCHETYPES)("archetype %s has pipeline chips", (kind) => {
-    expect(pipelineByArchetype[kind].length).toBeGreaterThan(0);
-  });
 });
 
 /*
-  The ACCEPTS line (ToolPageLayout's pipeline strip, its spec tile and the
-  workspace PipelineBar) all render `WorkspaceTool.accept`, while the file
+  The ACCEPTS line (ToolPageLayout's spec panel) renders `WorkspaceTool.accept`, while the file
   picker on the same screen is built from `Tool.acceptFormats`. These used to
   be two hand-written lists and drifted 16 ways — mp4-to-mp3 advertised M4V
   the picker rejects, crop-image hid the GIF/BMP/AVIF it takes. `accept` is

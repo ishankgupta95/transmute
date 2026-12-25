@@ -159,7 +159,7 @@ export function ExifViewerUI({ acceptFormats }: ExifViewerUIProps) {
   const readAs = containerFromName(file.name);
   const writtenAs = cleanResult ? containerFromMime(cleanResult.blob.type) : null;
   const advancedRows: (readonly [string, string])[] = [
-    ["Pixel data", "DECODED AND RE-ENCODED"],
+    ["Pixel data", "Decoded and re-encoded"],
     ["Colour space", "sRGB"],
   ];
   if (cleanResult) {
@@ -220,7 +220,7 @@ export function ExifViewerUI({ acceptFormats }: ExifViewerUIProps) {
         {/* Once a cleaned copy exists the listing below is history, not the
             current state of the file the user is about to download. */}
         {cleanResult && entries.length > 0 && (
-          <p className="font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] uppercase text-text-muted">
+          <p className="font-mono text-[11px] leading-none font-medium tracking-[0.06em] uppercase text-text-muted">
             Original file — these tags are gone from the cleaned copy
           </p>
         )}
@@ -241,7 +241,7 @@ export function ExifViewerUI({ acceptFormats }: ExifViewerUIProps) {
               the outline with no level skipped — level 4 would reintroduce a
               gap. If that h2 is ever removed, these become orphans again.
             */}
-            <h3 className="flex items-baseline gap-2 font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] uppercase text-text-muted">
+            <h3 className="flex items-baseline gap-2 font-mono text-[11px] leading-none font-medium tracking-[0.06em] uppercase text-text-muted">
               {groupLabels[group] ?? group.toUpperCase()}
               {group === "gps" && !cleanResult && (
                 <span className="text-warning">⚠ Contains location data</span>
@@ -256,7 +256,7 @@ export function ExifViewerUI({ acceptFormats }: ExifViewerUIProps) {
 
         {entries.length > 0 && (
           <CanvasFootnote>
-            READ IN THIS TAB · GPS SHOWN ONLY TO YOU · STRIP BEFORE SHARING
+            Read in this tab · GPS shown only to you · strip before sharing
           </CanvasFootnote>
         )}
       </div>
@@ -280,7 +280,7 @@ export function ExifViewerUI({ acceptFormats }: ExifViewerUIProps) {
                 primaryDisabled={isStripping || entries.length === 0}
               />
             )}
-            <ToolResetLink onClick={handleReset} label={cleanResult ? "VIEW ANOTHER" : "CANCEL"} />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -292,7 +292,7 @@ export function ExifViewerUI({ acceptFormats }: ExifViewerUIProps) {
               ["Cleaned", cleanResult ? formatFileSize(cleanResult.newSize) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {cleanResult
               ? "The cleaned copy is ready to download — every metadata block was dropped."
               : hasGps

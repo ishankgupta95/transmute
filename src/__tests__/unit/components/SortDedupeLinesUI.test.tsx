@@ -132,15 +132,15 @@ describe("SortDedupeLinesUI truncation notice", () => {
     expect(shown.endsWith("\n")).toBe(true);
     expect(shown.length).toBeLessThan(40_000);
 
-    const footnote = screen.getByText(/SHOWS THE FIRST/);
+    const footnote = screen.getByText(/SHOWS THE FIRST/i);
     expect(footnote.textContent).toContain(shown.length.toLocaleString());
     expect(footnote.textContent).toContain("108,890");
-    expect(footnote.textContent).toContain("COPY AND DOWNLOAD CARRY ALL OF IT");
+    expect(footnote.textContent).toContain("copy and download carry all of it");
   });
 
   it("says nothing when the whole result fits", async () => {
     await dropFile("b\na\n");
-    expect(screen.queryByText(/SHOWS THE FIRST/)).toBeNull();
+    expect(screen.queryByText(/SHOWS THE FIRST/i)).toBeNull();
   });
 });
 

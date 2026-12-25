@@ -95,7 +95,7 @@ export function HtmlEntityEncodeDecodeUI() {
               action={
                 <button
                   onClick={handleCopy}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                  className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                 >
                   {copied ? "Copied!" : "Copy"}
                 </button>
@@ -128,7 +128,7 @@ export function HtmlEntityEncodeDecodeUI() {
               { value: "decode" as const, label: "Decode" },
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Converts as you type — nothing to run.
           </span>
         </ToolAsideSection>

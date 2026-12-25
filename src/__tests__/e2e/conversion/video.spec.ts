@@ -21,9 +21,9 @@ import {
 } from "./fidelity";
 
 /**
- * The heaviest pipelines: FFmpeg.wasm (trim, audio extraction), WebCodecs +
- * mp4-muxer (compression, WebM→MP4) and <video> + gifenc (GIF — no FFmpeg
- * involved, which is why it is the fast one). The fixture is a genuine
+ * The heaviest pipelines: FFmpeg.wasm (trim, audio extraction) and the video
+ * worker, which is WebCodecs + Mediabunny (compression, WebM→MP4) and gifenc
+ * (GIF). The fixture is a genuine
  * 2-second 320x240 H.264 clip with an AAC track and moving, detailed frames,
  * so "did anything actually get encoded" is answerable.
  *

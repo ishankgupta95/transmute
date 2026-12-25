@@ -77,7 +77,7 @@ describe("painting", () => {
 
 describe("what it refuses", () => {
   const source = (numPages: number) => {
-    const doc = { numPages, getPage: vi.fn(), destroy: vi.fn(async () => {}) };
+    const doc = { numPages, getPage: vi.fn(), loadingTask: { destroy: vi.fn(async () => {}) } };
     loadPdfjsDocument.mockResolvedValue(doc);
     return doc;
   };
@@ -92,7 +92,7 @@ describe("what it refuses", () => {
     const doc = source(2);
     await expect(redactPdf(file, { boxes, dpi: 200 }, {})).rejects.toThrow(message);
     expect(doc.getPage).not.toHaveBeenCalled();
-    expect(doc.destroy).toHaveBeenCalledTimes(1);
+    expect(doc.loadingTask.destroy).toHaveBeenCalledTimes(1);
   });
 
   it("does nothing once cancelled", async () => {
@@ -131,7 +131,7 @@ describe("the check on the finished file", () => {
       cleanup: vi.fn(),
     };
     loadPdfjsDocument
-      .mockResolvedValueOnce({ numPages: 1, getPage: async () => page, destroy: vi.fn(async () => {}) })
+      .mockResolvedValueOnce({ numPages: 1, getPage: async () => page, loadingTask: { destroy: vi.fn(async () => {}) } })
       .mockResolvedValueOnce({
         numPages: output.numPages ?? 1,
         getPage: async () => ({
@@ -139,7 +139,7 @@ describe("the check on the finished file", () => {
           getAnnotations: async () => output.annotations ?? [],
           cleanup: vi.fn(),
         }),
-        destroy: vi.fn(async () => {}),
+        loadingTask: { destroy: vi.fn(async () => {}) },
       });
     return redactPdf(file, { boxes: [box], dpi: 150 }, {});
   };

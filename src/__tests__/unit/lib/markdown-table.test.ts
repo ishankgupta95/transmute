@@ -86,4 +86,12 @@ describe("round trip", () => {
       ["1", "2"],
     ]);
   });
+
+  it("treats a quote in the middle of a value as a character", () => {
+    expect(parseCsv('item,size\nPipe,5" steel\nBolt,2')).toEqual([
+      ["item", "size"],
+      ["Pipe", '5" steel'],
+      ["Bolt", "2"],
+    ]);
+  });
 });

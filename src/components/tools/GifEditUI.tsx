@@ -12,10 +12,12 @@ import {
   ToolDone,
   ToolOutput,
   ToolResetLink,
+  ToolSlider,
 } from "@/components/tools/ToolAside";
 import { CanvasFootnote, CanvasHeader } from "@/components/tools/ToolCanvas";
 import { ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { MIN_GIF_DELAY_MS, type GifEditResult } from "@/lib/tools/gif-edit";
 
@@ -34,6 +36,7 @@ type Outcome =
   | { kind: "zip"; blob: Blob; frameCount: number; width: number; height: number };
 
 export function GifEditUI({ verb }: { verb: GifVerb }) {
+  const latest = useLatestRun();
   const [file, setFile] = useState<File | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [scale, setScale] = useState(50);
@@ -65,7 +68,8 @@ export function GifEditUI({ verb }: { verb: GifVerb }) {
 
   const run = useCallback(
     async (f: File) => {
-      setOutcome(null);
+      const isCurrent = latest.start();
+    setOutcome(null);
       setError(null);
       setElapsed(null);
       setPercent(0);
@@ -75,30 +79,33 @@ export function GifEditUI({ verb }: { verb: GifVerb }) {
         if (verb === "split") {
           const { splitGif } = await import("@/lib/tools/gif-edit");
           const { zipFrames } = await import("@/lib/tools/video-frames");
-          const { frames, width, height } = await splitGif(f, (p) => setPercent(Math.round(p * 100)));
+          const { frames, width, height } = await splitGif(f, (p) => isCurrent() && setPercent(Math.round(p * 100)));
           const zipped = await zipFrames(frames.map((fr) => ({ fileName: fr.name, blob: fr.blob })));
-          setOutcome({ kind: "zip", blob: zipped, frameCount: frames.length, width, height });
+          if (!isCurrent()) return;
+      setOutcome({ kind: "zip", blob: zipped, frameCount: frames.length, width, height });
         } else {
           const { editGif } = await import("@/lib/tools/gif-edit");
           const result = await editGif(f, {
             scale: verb === "resize" ? scale / 100 : 1,
             speed: verb === "speed" ? 100 / speed : 1,
             reverse: verb === "reverse",
-            onProgress: (p) => setPercent(Math.round(p * 100)),
+            onProgress: (p) => isCurrent() && setPercent(Math.round(p * 100)),
           });
-          setOutcome({ kind: "gif", result });
+          if (!isCurrent()) return;
+      setOutcome({ kind: "gif", result });
         }
         const ms = performance.now() - startedAt;
         setElapsed(ms < 950 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
         setStatus("done");
       } catch (err) {
+      if (!isCurrent()) return;
         setError(err instanceof Error ? err.message : "Could not read this GIF");
         setStatus("error");
       } finally {
-        setPercent(null);
+        if (isCurrent()) setPercent(null);
       }
     },
-    [scale, speed, verb],
+    [scale, speed, verb, latest],
   );
 
   const handleFiles = useCallback(
@@ -112,13 +119,14 @@ export function GifEditUI({ verb }: { verb: GifVerb }) {
   );
 
   const handleReset = useCallback(() => {
+    latest.cancel();
     setFile(null);
     setOutcome(null);
     setError(null);
     setElapsed(null);
     setPercent(null);
     setStatus("idle");
-  }, []);
+  }, [latest]);
 
   if (!file) return <DropZone accept=".gif" onFiles={handleFiles} />;
 
@@ -163,15 +171,15 @@ export function GifEditUI({ verb }: { verb: GifVerb }) {
             <CanvasFootnote>
               {outcome.kind === "gif"
                 ? `${outcome.result.width}×${outcome.result.height} · ${frameCount} FRAMES · ${(outcome.result.durationMs / 1000).toFixed(2)}s · ${formatFileSize(blob.size)}`
-                : `${outcome.width}×${outcome.height} · ${frameCount} PNG FRAMES · ${formatFileSize(blob.size)}`}
+                : `${outcome.width}×${outcome.height} · ${frameCount} PNG frames · ${formatFileSize(blob.size)}`}
             </CanvasFootnote>
           </>
         )}
 
         {verb === "speed" && (
           <CanvasFootnote>
-            GIF STORES DELAY IN HUNDREDTHS OF A SECOND, SO {MIN_GIF_DELAY_MS} MS PER FRAME IS THE
-            FLOOR — PAST IT THE FILE CANNOT SAY FASTER
+            GIF stores delay in hundredths of a second, so {MIN_GIF_DELAY_MS} ms per frame is the
+            floor — past it the file cannot say faster
           </CanvasFootnote>
         )}
 
@@ -196,27 +204,16 @@ export function GifEditUI({ verb }: { verb: GifVerb }) {
                 <ToolActions primaryLabel="Try again" onPrimary={() => void run(file)} />
               )
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
         {verb === "resize" && (
           <ToolAsideSection label="SIZE">
-            <label className="flex flex-col gap-1.5 font-body text-[12.5px] text-neutral-300">
-              <span>Scale: {scale}%</span>
-              <input
-                type="range"
-                min={10}
-                max={100}
-                step={5}
-                value={scale}
-                onChange={(e) => setScale(Number(e.target.value))}
-                className="accent-accent"
-              />
-            </label>
+            <ToolSlider label="Scale" display={`${scale}%`} min={10} max={100} step={5} value={scale} onChange={setScale} />
             <button
               onClick={() => void run(file)}
-              className="mt-1 cursor-pointer self-start text-[12px] text-accent hover:text-accent-hover"
+              className="mt-1 cursor-pointer self-start text-[12.5px] text-accent hover:text-accent-hover"
             >
               {LABEL.resize.action}
             </button>
@@ -225,21 +222,10 @@ export function GifEditUI({ verb }: { verb: GifVerb }) {
 
         {verb === "speed" && (
           <ToolAsideSection label="SPEED">
-            <label className="flex flex-col gap-1.5 font-body text-[12.5px] text-neutral-300">
-              <span>{speed}% of the original</span>
-              <input
-                type="range"
-                min={25}
-                max={400}
-                step={25}
-                value={speed}
-                onChange={(e) => setSpeed(Number(e.target.value))}
-                className="accent-accent"
-              />
-            </label>
+            <ToolSlider label="Speed" display={`${speed}% of the original`} min={25} max={400} step={25} value={speed} onChange={setSpeed} />
             <button
               onClick={() => void run(file)}
-              className="mt-1 cursor-pointer self-start text-[12px] text-accent hover:text-accent-hover"
+              className="mt-1 cursor-pointer self-start text-[12.5px] text-accent hover:text-accent-hover"
             >
               {LABEL.speed.action}
             </button>
@@ -267,7 +253,7 @@ export function GifEditUI({ verb }: { verb: GifVerb }) {
         </ToolAsideSection>
 
         <ToolAsideSection label="THE ENGINE">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Decoded by your browser where it can, and by a small bundled reader where it cannot —
             Safari has no built-in image decoder for this. Re-encoded with gifenc, which this site
             already carries. Nothing is fetched and nothing is uploaded.
@@ -275,7 +261,7 @@ export function GifEditUI({ verb }: { verb: GifVerb }) {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT YOU GET">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {verb === "split"
               ? "One PNG per frame in a ZIP, numbered in order. PNG rather than GIF because the frames come out fully composited, and writing them back through a 256-colour palette would throw that away."
               : "A GIF re-encoded from every frame, with a fresh 256-colour palette per frame. Re-encoding is not lossless: a palette is chosen again, so flat colour survives and fine gradients may band."}

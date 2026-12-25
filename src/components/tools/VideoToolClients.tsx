@@ -1,29 +1,34 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { clientOnly } from "./client-only";
 import type { Tool } from "@/data/tools";
 import type { VideoContainer } from "@/lib/tools/video-remux";
 
-const VideoToGifUI = dynamic(() => import("./VideoToGifUI").then((m) => ({ default: m.VideoToGifUI })), { ssr: false });
-const GifToMp4UI = dynamic(() => import("./GifToMp4UI").then((m) => ({ default: m.GifToMp4UI })), { ssr: false });
-const VideoTrimmerUI = dynamic(() => import("./VideoTrimmerUI").then((m) => ({ default: m.VideoTrimmerUI })), { ssr: false });
-const Mp4ToMp3UI = dynamic(() => import("./Mp4ToMp3UI").then((m) => ({ default: m.Mp4ToMp3UI })), { ssr: false });
-const WebmToMp4UI = dynamic(() => import("./WebmToMp4UI").then((m) => ({ default: m.WebmToMp4UI })), { ssr: false });
-const CompressVideoUI = dynamic(() => import("./CompressVideoUI").then((m) => ({ default: m.CompressVideoUI })), { ssr: false });
-const ScreenRecorderUI = dynamic(() => import("./ScreenRecorderUI").then((m) => ({ default: m.ScreenRecorderUI })), { ssr: false });
-const VideoRemuxUI = dynamic(() => import("./VideoRemuxUI").then((m) => ({ default: m.VideoRemuxUI })), { ssr: false });
-const MuteVideoUI = dynamic(() => import("./MuteVideoUI").then((m) => ({ default: m.MuteVideoUI })), { ssr: false });
-const RotateVideoUI = dynamic(() => import("./RotateVideoUI").then((m) => ({ default: m.RotateVideoUI })), { ssr: false });
+const VideoToGifUI = dynamic(() => import("./VideoToGifUI").then((m) => ({ default: clientOnly(m.VideoToGifUI) })), { loading: () => null });
+const GifToMp4UI = dynamic(() => import("./GifToMp4UI").then((m) => ({ default: clientOnly(m.GifToMp4UI) })), { loading: () => null });
+const VideoTrimmerUI = dynamic(() => import("./VideoTrimmerUI").then((m) => ({ default: clientOnly(m.VideoTrimmerUI) })), { loading: () => null });
+const Mp4ToMp3UI = dynamic(() => import("./Mp4ToMp3UI").then((m) => ({ default: clientOnly(m.Mp4ToMp3UI) })), { loading: () => null });
+const WebmToMp4UI = dynamic(() => import("./WebmToMp4UI").then((m) => ({ default: clientOnly(m.WebmToMp4UI) })), { loading: () => null });
+const CompressVideoUI = dynamic(() => import("./CompressVideoUI").then((m) => ({ default: clientOnly(m.CompressVideoUI) })), { loading: () => null });
+const ScreenRecorderUI = dynamic(() => import("./ScreenRecorderUI").then((m) => ({ default: clientOnly(m.ScreenRecorderUI) })), { loading: () => null });
+const VideoRemuxUI = dynamic(() => import("./VideoRemuxUI").then((m) => ({ default: clientOnly(m.VideoRemuxUI) })), { loading: () => null });
+const MuteVideoUI = dynamic(() => import("./MuteVideoUI").then((m) => ({ default: clientOnly(m.MuteVideoUI) })), { loading: () => null });
+const RotateVideoUI = dynamic(() => import("./RotateVideoUI").then((m) => ({ default: clientOnly(m.RotateVideoUI) })), { loading: () => null });
 /*
   The frame, cut, join and camera pages. All five are single-slug tools with no
   registry-driven variant, so these wrappers pass nothing — the accept list and
   the size cap are read from the registry inside each component, by slug.
 */
-const VideoToImagesUI = dynamic(() => import("./VideoToImagesUI").then((m) => ({ default: m.VideoToImagesUI })), { ssr: false });
-const VideoThumbnailUI = dynamic(() => import("./VideoThumbnailUI").then((m) => ({ default: m.VideoThumbnailUI })), { ssr: false });
-const SplitVideoUI = dynamic(() => import("./SplitVideoUI").then((m) => ({ default: m.SplitVideoUI })), { ssr: false });
-const MergeVideoUI = dynamic(() => import("./MergeVideoUI").then((m) => ({ default: m.MergeVideoUI })), { ssr: false });
-const WebcamRecorderUI = dynamic(() => import("./WebcamRecorderUI").then((m) => ({ default: m.WebcamRecorderUI })), { ssr: false });
+const VideoToImagesUI = dynamic(() => import("./VideoToImagesUI").then((m) => ({ default: clientOnly(m.VideoToImagesUI) })), { loading: () => null });
+const VideoThumbnailUI = dynamic(() => import("./VideoThumbnailUI").then((m) => ({ default: clientOnly(m.VideoThumbnailUI) })), { loading: () => null });
+const SplitVideoUI = dynamic(() => import("./SplitVideoUI").then((m) => ({ default: clientOnly(m.SplitVideoUI) })), { loading: () => null });
+const MergeVideoUI = dynamic(() => import("./MergeVideoUI").then((m) => ({ default: clientOnly(m.MergeVideoUI) })), { loading: () => null });
+const WebcamRecorderUI = dynamic(() => import("./WebcamRecorderUI").then((m) => ({ default: clientOnly(m.WebcamRecorderUI) })), { loading: () => null });
+const CropVideoUI = dynamic(() => import("./CropVideoUI").then((m) => ({ default: clientOnly(m.CropVideoUI) })), { loading: () => null });
+const ResizeVideoUI = dynamic(() => import("./ResizeVideoUI").then((m) => ({ default: clientOnly(m.ResizeVideoUI) })), { loading: () => null });
+const VideoSpeedUI = dynamic(() => import("./VideoSpeedUI").then((m) => ({ default: clientOnly(m.VideoSpeedUI) })), { loading: () => null });
+const VideoSubtitlesUI = dynamic(() => import("./VideoSubtitlesUI").then((m) => ({ default: clientOnly(m.VideoSubtitlesUI) })), { loading: () => null });
 
 const VIDEO_CONTAINERS = ["mp4", "mov", "mkv"] as const;
 
@@ -72,8 +77,8 @@ export function WebmToMp4Client() {
   return <WebmToMp4UI />;
 }
 
-export function CompressVideoClient() {
-  return <CompressVideoUI />;
+export function CompressVideoClient({ tool }: { tool: Tool }) {
+  return <CompressVideoUI acceptFormats={tool.acceptFormats} />;
 }
 
 /**
@@ -135,4 +140,20 @@ export function MergeVideoClient() {
 
 export function WebcamRecorderClient() {
   return <WebcamRecorderUI />;
+}
+
+export function CropVideoClient() {
+  return <CropVideoUI />;
+}
+
+export function ResizeVideoClient() {
+  return <ResizeVideoUI />;
+}
+
+export function VideoSpeedClient() {
+  return <VideoSpeedUI />;
+}
+
+export function VideoSubtitlesClient() {
+  return <VideoSubtitlesUI />;
 }

@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { pcm16WavToAudioBuffer } from "@/lib/tools/audio-decode";
+import { decodePcm16Wav, pcm16Peaks, readPcm16Header } from "@/lib/tools/wav-pcm16";
+
+const decode = (bytes: Uint8Array) => decodePcm16Wav(new Blob([bytes as BlobPart]));
 
 /*
  * The FFmpeg decode fallback builds its AudioBuffer from the s16le WAV itself
- * instead of handing it back to decodeAudioData, because Chromium's Web Audio
- * rejects 6-channel audio declared as 5.1 with back surrounds (mask 0x3F) —
+ * instead of handing it back to decodeAudioData, and so does every 16-bit WAV
+ * a tool opens (an hour of one cost 4 GB in the decoder). Chromium's Web Audio
+ * also rejects 6-channel audio declared as 5.1 with back surrounds (mask 0x3F) —
  * measured 2026-11-11 — and FFmpeg writes exactly that for a 5.1 source.
  * jsdom has no AudioBuffer, so a minimal stand-in records what is built.
  */
@@ -20,8 +23,8 @@ class FakeAudioBuffer {
     this.sampleRate = o.sampleRate;
     this.data = Array.from({ length: o.numberOfChannels }, () => new Float32Array(o.length));
   }
-  copyToChannel(src: Float32Array, ch: number) {
-    this.data[ch].set(src);
+  getChannelData(ch: number) {
+    return this.data[ch];
   }
 }
 
@@ -59,14 +62,14 @@ function wav(frames: number[][], rate: number, opts: { extensible?: number; bits
   return out;
 }
 
-describe("pcm16WavToAudioBuffer", () => {
-  it("builds a 5.1 buffer from the extensible WAV Chromium refuses (mask 0x3F)", () => {
+describe("decodePcm16Wav", () => {
+  it("builds a 5.1 buffer from the extensible WAV Chromium refuses (mask 0x3F)", async () => {
     vi.stubGlobal("AudioBuffer", FakeAudioBuffer);
     const frames = [
       [16384, -16384, 8192, 0, 4096, -4096],
       [0, 32767, -32768, 1, 2, 3],
     ];
-    const buf = pcm16WavToAudioBuffer(wav(frames, 48000, { extensible: 0x3f })) as unknown as FakeAudioBuffer;
+    const buf = (await decode(wav(frames, 48000, { extensible: 0x3f }))) as unknown as FakeAudioBuffer;
     expect(buf).not.toBeNull();
     expect([buf.numberOfChannels, buf.length, buf.sampleRate]).toEqual([6, 2, 48000]);
     // De-interleaved, channel by channel, s16 / 32768.
@@ -76,20 +79,32 @@ describe("pcm16WavToAudioBuffer", () => {
     expect(Array.from(buf.data[5])).toEqual([-0.125, 3 / 32768]);
   });
 
-  it("reads a plain PCM WAV at its own rate", () => {
+  it("reads a plain PCM WAV at its own rate", async () => {
     vi.stubGlobal("AudioBuffer", FakeAudioBuffer);
-    const buf = pcm16WavToAudioBuffer(wav([[100, -100]], 96000)) as unknown as FakeAudioBuffer;
+    const buf = (await decode(wav([[100, -100]], 96000))) as unknown as FakeAudioBuffer;
     expect([buf.numberOfChannels, buf.sampleRate]).toEqual([2, 96000]);
   });
 
-  it("returns null for anything it should not guess at, so the browser decode still runs", () => {
+  it("returns null for anything it should not guess at, so the browser decode still runs", async () => {
     vi.stubGlobal("AudioBuffer", FakeAudioBuffer);
-    expect(pcm16WavToAudioBuffer(wav([[1, 2]], 44100, { bits: 24 }))).toBeNull(); // not 16-bit
-    expect(pcm16WavToAudioBuffer(new TextEncoder().encode("ID3 not a wav at all, padded out to length.."))).toBeNull();
-    expect(pcm16WavToAudioBuffer(new Uint8Array(10))).toBeNull();
+    expect(await decode(wav([[1, 2]], 44100, { bits: 24 }))).toBeNull(); // not 16-bit
+    expect(await decode(new TextEncoder().encode("ID3 not a wav at all, padded out to length.."))).toBeNull();
+    expect(await decode(new Uint8Array(10))).toBeNull();
   });
 
-  it("returns null where AudioBuffer does not exist rather than throwing", () => {
-    expect(pcm16WavToAudioBuffer(wav([[1, 2]], 44100))).toBeNull();
+  it("returns null where AudioBuffer does not exist rather than throwing", async () => {
+    expect(await decode(wav([[1, 2]], 44100))).toBeNull();
+  });
+});
+
+describe("pcm16Peaks", () => {
+  it("takes the loudest first-channel sample of each part, across a chunk in front", async () => {
+    const bytes = wav([[100, 9], [-16384, 9], [0, 9], [8192, -32768]], 44100);
+    // A LIST chunk of odd length sits between the format and the sound.
+    const list = new Uint8Array([...new TextEncoder().encode("LIST"), 3, 0, 0, 0, 1, 2, 3, 0]);
+    const file = new Blob([bytes.slice(0, 36), list, bytes.slice(36)]);
+    const header = await readPcm16Header(file);
+    expect(header).toEqual({ channels: 2, sampleRate: 44100, frames: 4, dataAt: 56 });
+    expect(await pcm16Peaks(file, header!, 2)).toEqual([0.5, 0.25]);
   });
 });

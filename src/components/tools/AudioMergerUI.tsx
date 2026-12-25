@@ -18,14 +18,14 @@ import {
 import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { CanvasHeader, StatStrip } from "@/components/tools/ToolCanvas";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 
 /*
   Read from the registry so the zone and the spec panel say one thing. This is
   a disclosure, not a check — nothing is compared against `file.size`, and the
   tool still accepts every queue it accepted before.
 */
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("merge-audio")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["merge-audio"].practicalLimitNote;
 
 export function AudioMergerUI() {
   const [files, setFiles] = useState<File[]>([]);
@@ -105,6 +105,8 @@ export function AudioMergerUI() {
           multiple
           practicalLimitNote={PRACTICAL_LIMIT_NOTE}
           onFiles={handleFiles}
+          compact={files.length > 0}
+          label={files.length > 0 ? "Add more files" : undefined}
           disabled={status === "processing"}
         />
 
@@ -125,13 +127,13 @@ export function AudioMergerUI() {
                   key={`${file.name}-${index}`}
                   className="flex items-center gap-3.5 border-b border-border px-4 py-3 last:border-b-0"
                 >
-                  <span className="w-5 flex-none font-mono text-[10px] leading-none text-text-muted">
+                  <span className="w-5 flex-none font-mono text-[11px] leading-none text-text-muted">
                     {String(index + 1).padStart(2, "0")}
                   </span>
-                  <span className="min-w-0 flex-1 truncate font-body text-xs leading-none text-neutral-300">
+                  <span className="min-w-0 flex-1 truncate font-body text-xs leading-[1.4] text-neutral-300">
                     {file.name}
                   </span>
-                  <span className="flex-none font-mono text-[10px] leading-none text-text-muted">
+                  <span className="flex-none font-mono text-[11px] leading-none text-text-muted">
                     {formatFileSize(file.size)}
                   </span>
                   <div className="flex flex-none items-center gap-1">
@@ -230,7 +232,7 @@ export function AudioMergerUI() {
             {files.length > 0 && status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "START OVER" : "CLEAR ALL"}
+                label="Start over"
               />
             )}
           </>
@@ -270,7 +272,7 @@ export function AudioMergerUI() {
                 disabled={status === "processing"}
                 options={[128, 192, 256, 320].map((b) => ({ value: b, label: String(b) }))}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 kbps
               </span>
             </ToolControl>
@@ -285,7 +287,7 @@ export function AudioMergerUI() {
               ["Out", result ? formatFileSize(result.newSize) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {files.length < 2
               ? "Add at least two files to merge."
               : "They join end to end, top to bottom — use the arrows to reorder."}

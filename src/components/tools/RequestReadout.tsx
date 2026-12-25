@@ -10,13 +10,10 @@ import {
 } from "@/lib/privacy/request-monitor";
 
 /**
- * The status bar's network cell, measured instead of asserted.
+ * The page's network count, measured instead of asserted.
  *
  * It replaced the literal string `0 BYTES SENT`. That was true and
- * unfalsifiable — the same objection that took the word READY off the ENGINE
- * cell one wave ago, and the same cure: `CapabilityReadout` renders the
- * machine's own SIMD and thread count rather than the design doc's seeded
- * sample, because "a capability claim we can't verify is a claim we don't make".
+ * unfalsifiable — and a claim we can't verify is a claim we don't make.
  *
  * Two deliberate narrowings, both because the wider claim is not measurable:
  *
@@ -100,8 +97,8 @@ export function RequestReadout() {
   if (!tally) return null;
 
   return (
-    <span title="Counted on this device from the browser's own resource timeline. Open DevTools › Network to check it yourself.">
-      {describeTally(tally)}
-    </span>
+    <p className="m-0 font-body text-[12.5px] leading-[1.5] text-text-muted">
+      {describeTally(tally)} You can check in DevTools › Network.
+    </p>
   );
 }

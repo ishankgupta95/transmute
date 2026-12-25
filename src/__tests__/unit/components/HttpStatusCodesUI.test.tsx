@@ -10,8 +10,8 @@ import { HttpStatusCodesUI } from "@/components/tools/HttpStatusCodesUI";
  * English.
  */
 const search = () => screen.getByLabelText("Search");
-const GENERAL_RULE = "SEARCH MATCHES THE CODE, THE REASON PHRASE, THE DESCRIPTION AND THE RFC";
-const NUMERIC_RULE = "A BARE NUMBER MATCHES THE START OF A CODE, AND AN RFC NUMBER";
+const GENERAL_RULE = "Search matches the code, the reason phrase, the description and the RFC";
+const NUMERIC_RULE = "A bare number matches the start of a code, and an RFC number";
 
 describe("HttpStatusCodesUI", () => {
   it("pluralises the copy button on a single match", () => {

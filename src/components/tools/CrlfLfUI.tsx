@@ -17,13 +17,15 @@ import {
   CanvasHeader,
   lineCount,
   StatStrip,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
-import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
+import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { useCopied } from "@/hooks/useCopied";
+import { useTextJob } from "@/hooks/useTextJob";
 import {
   convertLineEndings,
   EOL_NAME,
@@ -34,16 +36,6 @@ import {
 } from "@/lib/tools/line-tools";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { cn } from "@/lib/utils/cn";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 /**
  * How much of either pane is drawn. A `<pre>` lays out every character it is
@@ -94,13 +86,12 @@ export function CrlfLfUI() {
 
   const source = mode === "paste" ? pasted : fileText;
 
-  const result = useMemo(
-    () =>
-      source
-        ? convertLineEndings(source, { target, ensureTrailingNewline, stripBom })
-        : null,
-    [source, target, ensureTrailingNewline, stripBom],
+  const options = useMemo(
+    () => ({ target, ensureTrailingNewline, stripBom }),
+    [target, ensureTrailingNewline, stripBom],
   );
+  const job = useTextJob("convertLineEndings", convertLineEndings, source, options);
+  const result = source ? job.value : null;
 
   const output = result?.text ?? "";
   const before = result?.before;
@@ -175,16 +166,16 @@ export function CrlfLfUI() {
     than the file has — hence the parenthetical. The source pane only draws a
     preview in file mode; the paste arm is a textarea bound to the whole string.
   */
-  const marked = showMarks ? " (␍␊ MARKS INCLUDED)" : "";
+  const marked = showMarks ? " (␍␊ marks included)" : "";
   const cuts: string[] = [];
   if (mode === "file" && sourcePreview.length < shownSource.length) {
     cuts.push(
-      `SOURCE SHOWS THE FIRST ${sourcePreview.length.toLocaleString()} OF ${shownSource.length.toLocaleString()} CHARACTERS${marked}`,
+      `Source shows the first ${sourcePreview.length.toLocaleString()} of ${shownSource.length.toLocaleString()} characters${marked}`,
     );
   }
   if (preview.length < shown.length) {
     cuts.push(
-      `OUTPUT SHOWS THE FIRST ${preview.length.toLocaleString()} OF ${shown.length.toLocaleString()} CHARACTERS${marked} — COPY AND DOWNLOAD CARRY ALL OF IT`,
+      `Output shows the first ${preview.length.toLocaleString()} of ${shown.length.toLocaleString()} characters${marked} — copy and download carry all of it`,
     );
   }
 
@@ -219,6 +210,7 @@ export function CrlfLfUI() {
             )}
 
             {readError && <ErrorMessage message={readError} />}
+            {job.error && <ErrorMessage message={job.error} />}
 
             {mode === "paste" && (
               <WarningMessage
@@ -310,7 +302,7 @@ export function CrlfLfUI() {
                     <button
                       onClick={handleCopy}
                       aria-label={copied ? "Copied output" : "Copy output"}
-                      className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                      className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                     >
                       {copied ? "Copied!" : "Copy"}
                     </button>
@@ -336,6 +328,7 @@ export function CrlfLfUI() {
       <ToolAside
         footer={
           <>
+            {job.working && <ToolProgress phase="CONVERTING" percent={null} label="Converting" />}
             {output && (
               <DownloadButton
                 blob={blob}
@@ -344,7 +337,7 @@ export function CrlfLfUI() {
               />
             )}
             {mode === "file" && file && (
-              <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             )}
           </>
         }
@@ -369,7 +362,7 @@ export function CrlfLfUI() {
               onChange={setTarget}
               options={TARGETS}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {EOL_NAME[target]} — {EOL_WHERE[target]}.
             </span>
           </ToolControl>
@@ -397,7 +390,7 @@ export function CrlfLfUI() {
             ].map((row) => (
               <label
                 key={row.id}
-                className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300"
+                className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300"
               >
                 <input
                   type="checkbox"
@@ -408,10 +401,10 @@ export function CrlfLfUI() {
                 {row.label}
               </label>
             ))}
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               The marks are drawn in the preview only — they are never written to the file
               you download. POSIX defines a line as ending in a newline, which is why{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">wc -l</code> and
+              <code className="font-mono text-[12px] text-neutral-300">wc -l</code> and
               a great many parsers miss the last line of a file that has none.
             </span>
           </ToolControl>
@@ -440,7 +433,7 @@ export function CrlfLfUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT CHANGES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Line endings, and the byte-order mark and final newline if you ask for them.
             Every other character is copied through untouched, so the byte figure above is
             fully accounted for: one byte per CRLF collapsed to LF, one gained per LF
@@ -448,7 +441,7 @@ export function CrlfLfUI() {
             what it already was, because a file that is not valid UTF-8 is refused rather
             than read with substitutions.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             A lone CR followed by an LF is one CRLF, never a CR plus an LF, so the three
             counts add up to the number of line breaks rather than over-reporting a
             Windows file as mixed.

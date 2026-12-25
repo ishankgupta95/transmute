@@ -111,7 +111,7 @@ export function CssGradientGeneratorUI() {
           action={
             <button
               onClick={handleCopy}
-              className="cursor-pointer font-body text-[11px] leading-none text-accent transition-colors hover:text-accent-hover"
+              className="cursor-pointer font-body text-[12px] leading-none text-accent transition-colors hover:text-accent-hover"
             >
               {copied ? "Copied!" : "Copy"}
             </button>
@@ -194,7 +194,7 @@ export function CssGradientGeneratorUI() {
             <button
               type="button"
               onClick={addStop}
-              className="cursor-pointer self-start rounded-md border border-dashed border-border px-2.5 py-1.5 font-body text-[11.5px] text-text-muted transition-colors duration-200 hover:border-accent/50 hover:text-accent-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="cursor-pointer self-start rounded-md border border-dashed border-border px-2.5 py-1.5 font-body text-[12.5px] text-text-muted transition-colors duration-200 hover:border-accent/50 hover:text-accent-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               + Add Stop
             </button>

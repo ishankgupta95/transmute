@@ -54,7 +54,7 @@ import { TrimOverlay } from "@/components/tools/ToolCanvas";
 import { computeWaveform } from "@/lib/tools/media-preview";
 import { CANVAS_COLUMN, STAGE_GROW } from "@/components/workspace/shared";
 import { cn } from "@/lib/utils/cn";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 
 /** Bar count the doc's waveform draws at; wide enough to read as a shape. */
 const WAVEFORM_BARS = 90;
@@ -64,7 +64,7 @@ const WAVEFORM_BARS = 90;
   a disclosure, not a check — nothing is compared against `file.size`, and the
   tool still accepts every file it accepted before.
 */
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("audio-trimmer")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["audio-trimmer"].practicalLimitNote;
 
 export function AudioTrimmerUI() {
   const [file, setFile] = useState<File | null>(null);
@@ -264,7 +264,7 @@ export function AudioTrimmerUI() {
         accept=".mp3,.wav,.ogg,.m4a,.flac,.aac"
         practicalLimitNote={PRACTICAL_LIMIT_NOTE}
         onFiles={handleFiles}
-        label="Upload an audio file to trim"
+        label="Drop an audio file to trim"
       />
     );
   }
@@ -298,10 +298,10 @@ export function AudioTrimmerUI() {
             <WaveformSkeleton />
           )}
           <TrimOverlay trimA={startPct} trimB={endPct} />
-          <span className="absolute bottom-2.5 left-3.5 font-mono text-[9.5px] leading-none text-text-muted">
+          <span className="absolute bottom-2 left-2 rounded-sm bg-[rgba(12,14,23,.72)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300">
             {formatTime(0)}
           </span>
-          <span className="absolute right-3.5 bottom-2.5 font-mono text-[9.5px] leading-none text-text-muted">
+          <span className="absolute right-2 bottom-2 rounded-sm bg-[rgba(12,14,23,.72)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300">
             {formatTime(duration)}
           </span>
         </CanvasStage>
@@ -391,7 +391,7 @@ export function AudioTrimmerUI() {
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "TRIM ANOTHER" : "START OVER"}
+                label="Start over"
               />
             )}
           </>
@@ -429,7 +429,7 @@ export function AudioTrimmerUI() {
                 disabled={status === "processing"}
                 options={[128, 192, 256, 320].map((b) => ({ value: b, label: String(b) }))}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 kbps
               </span>
             </ToolControl>

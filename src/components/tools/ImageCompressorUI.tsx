@@ -30,7 +30,6 @@ import {
 // Worker-pool path: compression runs off the main thread, one file per
 // worker, so a batch is genuinely parallel (Phase 3).
 import { compressImage } from "@/lib/workers/image-client";
-import { poolSize } from "@/lib/workers/pool";
 import { ssimFromBlobs } from "@/lib/tools/image-metrics";
 import type { ProcessedResult } from "@/hooks/useFileProcessor";
 import { useBatchProcessor } from "@/hooks/useBatchProcessor";
@@ -188,7 +187,6 @@ export function ImageCompressorUI({
   }
 
   const inputTotal = files.reduce((s, f) => s + f.size, 0);
-  const threads = Math.min(poolSize(), files.length);
   // What the OUTPUT panel's Dimensions row shows: the result's own measured
   // dims when there is one, the source's until then. Single-file only.
   const singleDims = files.length === 1 ? (resultDims ?? sourceDims) : null;
@@ -206,16 +204,20 @@ export function ImageCompressorUI({
         ) : (
           /*
             The doc's batch branch heads the canvas with the queue itself:
-            "Queue · 6 FILES · 38.2 MB IN · 4 THREADS" on the left, the live
-            state counts on the right. Every number here is measured — the
-            thread count is the real pool size for this batch.
+            "Queue · 6 FILES · 38.2 MB IN" on the left, the live
+            state counts on the right. Every number here is measured.
           */
           <CanvasHeader
             file="Queue"
-            meta={`${files.length} FILES · ${formatFileSize(inputTotal)} IN · ${threads} THREADS`}
-            trailing={`${successCount} DONE · ${runningCount} RUNNING · ${
-              files.length - successCount - runningCount - failedCount
-            } QUEUED`}
+            meta={`${files.length} FILES · ${formatFileSize(inputTotal)} IN`}
+            trailing={[
+              [successCount, "DONE"],
+              [runningCount, "RUNNING"],
+              [files.length - successCount - runningCount - failedCount, "QUEUED"],
+            ]
+              .filter(([count]) => Number(count) > 0)
+              .map((part) => part.join(" "))
+              .join(" · ")}
           />
         )}
 
@@ -255,7 +257,6 @@ export function ImageCompressorUI({
               line that was always true and is not repeated anywhere else on a
               desktop tool page: the batch runs here.
             */
-            footnote="RUNS ON THIS DEVICE"
           />
         )}
 
@@ -346,12 +347,12 @@ export function ImageCompressorUI({
               <ToolActions primaryLabel="Compress" onPrimary={handleCompress} />
             )}
             {successCount > 0 && !isProcessing && (
-              <ToolResetLink onClick={handleCompress} label="COMPRESS AGAIN" />
+              <ToolResetLink onClick={handleCompress} label="Compress again" />
             )}
             {!isProcessing && (
               <ToolResetLink
                 onClick={handleReset}
-                label={results.length > 0 ? "START OVER" : "CLEAR"}
+                label="Start over"
               />
             )}
           </>
@@ -422,7 +423,7 @@ export function ImageCompressorUI({
                   label: kb >= 1024 ? `${kb / 1024} MB` : `${kb} KB`,
                 }))}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 Quality is binary-searched to land just under the ceiling. If
                 quality alone can&apos;t get there, the image is scaled down —
                 the result says so.
@@ -438,9 +439,9 @@ export function ImageCompressorUI({
           rows={[
             ["EXIF + GPS", "STRIPPED"],
             ["Colour space", "sRGB"],
-            ["Binary-search passes", "UP TO 10 PER STEP"],
-            ["Downscale steps", "UP TO 6 — TARGET MODE"],
-            ["Transparency", "KEPT — WEBP PATH"],
+            ["Binary-search passes", "Up to 10 per step"],
+            ["Downscale steps", "Up to 6 — target mode"],
+            ["Transparency", "Kept — WebP path"],
           ]}
         />
 

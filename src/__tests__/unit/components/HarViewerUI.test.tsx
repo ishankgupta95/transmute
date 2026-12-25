@@ -14,7 +14,7 @@ import { HarViewerUI } from "@/components/tools/HarViewerUI";
     · "N credential values" counted with request bodies folded in, so a HAR
       with no credentials at all announced some.
     · A detail card left on screen for a request the filter had removed.
-    · "NO SIZE CAP" over a pipeline that holds several copies of the file.
+    · "No size limit" over a pipeline that holds several copies of the file.
 
   There is no HarViewerUI.test.tsx before this one, so none of those had a gate.
 */
@@ -29,14 +29,10 @@ const NOTE = vi.hoisted(
 // The registry note is applied by `size-claims.test.ts`; what this file checks
 // is that the UI READS it and hands it to the zone. `importOriginal` keeps the
 // rest of the module intact for anything else in the tree that needs it.
-vi.mock("@/data/tools", async (importOriginal) => {
-  const mod = await importOriginal<typeof import("@/data/tools")>();
+vi.mock("@/data/tool-limits", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/data/tool-limits")>();
   return {
-    ...mod,
-    getToolBySlug: (slug: string) =>
-      slug === "har-viewer"
-        ? { ...mod.getToolBySlug(slug), practicalLimitNote: NOTE }
-        : mod.getToolBySlug(slug),
+    toolLimits: { ...mod.toolLimits, "har-viewer": { practicalLimitNote: NOTE } },
   };
 });
 
@@ -188,7 +184,7 @@ const load = async (doc: unknown) => {
   dropped.text = JSON.stringify(doc);
   render(<HarViewerUI />);
   fireEvent.click(screen.getByTestId("dropzone"));
-  await screen.findByText(/REQUESTS MATCH|MATCHING REQUESTS/);
+  await screen.findByText(/REQUESTS MATCH|MATCHING REQUESTS/i);
 };
 
 /** The value cell of a stat, found through its label. */
@@ -200,7 +196,7 @@ describe("HarViewerUI", () => {
     redactCalls.n = 0;
   });
 
-  it("hands the drop zone the ceiling it has, instead of letting it print NO SIZE CAP", () => {
+  it("hands the drop zone the ceiling it has, instead of letting it print No size limit", () => {
     dropped.text = JSON.stringify(SAMPLE);
     render(<HarViewerUI />);
     expect(screen.getByTestId("dropzone")).toHaveAttribute("data-practical-limit-note", NOTE);

@@ -14,6 +14,7 @@ import {
   CanvasFootnote,
   lineCount,
   StatStrip,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
@@ -48,22 +49,12 @@ import {
   type KeyEncoding,
 } from "@/lib/tools/hmac";
 
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
-
 /** The one field box the redesign doc specifies — same as SubtitleConverterUI. */
 const FIELD_CLASS =
   "h-[30px] rounded-[7px] border border-border bg-bg-elevated px-2.5 font-mono text-xs leading-none text-text-primary focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /** An action chip, drawn like `ToolChoice`'s unselected state. */
-const CLAIM_CHIP = chipClass(false, "rounded-[6px] px-2 py-[7px] text-[11.5px]");
+const CLAIM_CHIP = chipClass(false, "rounded-[6px] px-2 py-[7px] text-[12.5px]");
 
 /*
   `TEXT_PANE_BODY` floors every pane at 12rem, which is right for a tool whose
@@ -76,7 +67,7 @@ const CLAIM_CHIP = chipClass(false, "rounded-[6px] px-2 py-[7px] text-[11.5px]")
 const HEADER_BODY = "min-h-[7rem] md:min-h-[12rem]";
 const PAYLOAD_BODY = "min-h-[8.5rem] md:min-h-[12rem]";
 
-const RAIL_NOTE = "font-body text-[10.5px] leading-[1.5] text-text-muted";
+const RAIL_NOTE = "font-body text-[12px] leading-[1.5] text-text-muted";
 
 /*
   ── Two disclosures, both modelled on `ToolAdvanced` in ToolAside.tsx ──────
@@ -140,7 +131,7 @@ function RailDrawer({
         )}
       >
         <span className={cn(MONO_LABEL, "flex-none text-text-muted")}>{label}</span>
-        <span className="truncate font-mono text-[10px] leading-none text-text-muted opacity-60">
+        <span className="truncate font-mono text-[11px] leading-[1.4] text-text-muted">
           {hint}
         </span>
         <span
@@ -434,7 +425,7 @@ export function JwtEncoderUI() {
                   <button
                     onClick={() => handleCopy(token, "token")}
                     aria-label={copied === "token" ? "Copied token" : "Copy token"}
-                    className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                    className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                   >
                     {copied === "token" ? "Copied!" : "Copy"}
                   </button>
@@ -470,7 +461,7 @@ export function JwtEncoderUI() {
                 ].map((part) => (
                   <span
                     key={part.label}
-                    className="flex items-center gap-[6px] font-mono text-[10px] leading-none tracking-[0.12em] text-text-muted"
+                    className="flex items-center gap-[6px] font-mono text-[11px] leading-none tracking-[0.06em] text-text-muted"
                   >
                     <span aria-hidden="true" className={cn("text-[13px] leading-none", part.tone)}>
                       ■
@@ -516,8 +507,8 @@ export function JwtEncoderUI() {
               />
 
               <CanvasFootnote>
-                THE FIRST TWO SEGMENTS ARE BASE64URL, NOT ENCRYPTION — ANYONE HOLDING THIS
-                TOKEN CAN READ EVERY CLAIM IN IT WITHOUT THE SECRET
+                The first two segments are Base64url, not encryption — anyone holding this
+                token can read every claim in it without the secret
               </CanvasFootnote>
             </div>
           </>
@@ -546,7 +537,7 @@ export function JwtEncoderUI() {
             {!headerWritable && (
               <span className={RAIL_NOTE}>
                 The header pane is not valid JSON right now, so the picker cannot write{" "}
-                <code className="font-mono text-[10.5px] text-neutral-300">alg</code> into it
+                <code className="font-mono text-[12px] text-neutral-300">alg</code> into it
                 — and it will not move on its own while it cannot, because the two disagreeing
                 is exactly what makes this page refuse to sign. Fix the header pane and it
                 works again.
@@ -556,7 +547,7 @@ export function JwtEncoderUI() {
               RS256, PS256 and ES256 sign with an RSA or EC private key, and this site will
               not ask you to paste a private key into a web page — so those are absent by
               choice rather than missing. Picking one here writes it into the{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">alg</code> claim in
+              <code className="font-mono text-[12px] text-neutral-300">alg</code> claim in
               the header pane.
             </RailNote>
           </ToolControl>
@@ -643,10 +634,10 @@ export function JwtEncoderUI() {
                 {timeReadouts.map((row) => (
                   <div
                     key={row.key}
-                    className="flex items-baseline justify-between gap-2 font-mono text-[10.5px] leading-[1.5] text-text-muted"
+                    className="flex items-baseline justify-between gap-2 font-mono text-[12px] leading-[1.5] text-text-muted"
                   >
                     <span className="flex-none text-neutral-300">{row.key}</span>
-                    <span className="truncate text-right">
+                    <span className="truncate leading-[1.4] text-right">
                       {row.raw === undefined
                         ? "not set"
                         : row.utc
@@ -678,7 +669,7 @@ export function JwtEncoderUI() {
               <div key={claim.key} className="flex flex-col gap-1.5">
                 <label
                   htmlFor={`claim-${claim.key}`}
-                  className="font-body text-[12.5px] leading-[1.2] text-neutral-300"
+                  className="font-body text-[13px] leading-[1.2] text-neutral-300"
                 >
                   {claim.label} — {claim.hint}
                 </label>
@@ -708,7 +699,7 @@ export function JwtEncoderUI() {
           <span className={RAIL_NOTE}>
             Clearing a field deletes the claim. Every edit rewrites one span of the payload
             text and copies the rest byte for byte, so a 64-bit id, a{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">1.0</code> and a
+            <code className="font-mono text-[12px] text-neutral-300">1.0</code> and a
             duplicate key all survive being edited around.
           </span>
         </RailDrawer>

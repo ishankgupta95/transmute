@@ -242,7 +242,7 @@ export function CropPdfUI() {
         }
       } finally {
         // `doc` is nulled so the teardown below cannot destroy it twice.
-        await doc?.destroy();
+        await doc?.loadingTask.destroy();
         doc = null;
       }
     })();
@@ -253,7 +253,7 @@ export function CropPdfUI() {
       // Leaving it true survives StrictMode's double mount and Fast Refresh,
       // and the canvas never renders again.
       previewLoadedRef.current = false;
-      void doc?.destroy();
+      void doc?.loadingTask.destroy();
     };
   }, [file]);
 
@@ -510,8 +510,8 @@ export function CropPdfUI() {
           rail.
         */}
         <CanvasFootnote>
-          CROPPING HIDES CONTENT — IT DOES NOT DELETE IT. THE AREA OUTSIDE THE FRAME STAYS IN
-          THE FILE AND CAN BE RECOVERED. THIS IS NOT REDACTION.
+          Cropping hides content — it does not delete it. The area outside the frame stays in
+          the file and can be recovered. This is not redaction.
         </CanvasFootnote>
 
         {error && <ErrorMessage message={error} />}
@@ -555,7 +555,7 @@ export function CropPdfUI() {
                 }
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -579,7 +579,7 @@ export function CropPdfUI() {
             <div className="grid grid-cols-2 gap-2">
               {CROP_FIELDS.map(([key, fieldLabel]) => (
                 <label key={key} className="flex min-w-0 flex-col gap-1">
-                  <span className="font-body text-[11px] text-text-muted">{fieldLabel}</span>
+                  <span className="font-body text-[12px] text-text-muted">{fieldLabel}</span>
                   <input
                     type="number"
                     min={0}
@@ -602,7 +602,7 @@ export function CropPdfUI() {
                 </label>
               ))}
             </div>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Points (1/72 inch), measured from the page&apos;s top-left corner. Drag the handles
               on the page, or type here — the arrow keys nudge a field by one point.
             </span>
@@ -644,7 +644,7 @@ export function CropPdfUI() {
           bytes only), so the exception is stated in words.
         */}
         <ToolAsideSection label="APPLIES TO">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The frame you set on page 1 is offered to <strong>every page</strong> and clamped to
             each page&apos;s own visible area. In a document whose pages are not all the same size,
             a page that only partly overlaps the frame keeps the part that fits — so pages can end
@@ -655,7 +655,7 @@ export function CropPdfUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT CROPPING DOES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Cropping rewrites the page boxes — the rectangles a reader draws — and never touches
             the content. Nothing is scaled or moved, so text stays selectable and images are
             never re-encoded. The flip side: the content outside the frame is still in the file.

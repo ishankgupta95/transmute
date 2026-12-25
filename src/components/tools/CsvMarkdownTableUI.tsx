@@ -7,6 +7,7 @@ import { ToolAside, ToolAsideSection, ToolOutput } from "@/components/tools/Tool
 import {
   CanvasFootnote,
   lineCount,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
@@ -16,18 +17,16 @@ import { useCopied } from "@/hooks/useCopied";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { cn } from "@/lib/utils/cn";
 import type { Alignment } from "@/lib/tools/markdown-table";
-import {
-  markdownToRows,
-  parseCsv,
-  rowsToCsv,
-  rowsToMarkdown,
-} from "@/lib/tools/markdown-table";
+import { convertTable } from "@/lib/tools/markdown-table";
+import { useOpenTextFile, TextInput } from "@/components/tools/OpenTextFile";
+import { ToolProgress } from "@/components/tools/ToolControls";
+import { useTextJob } from "@/hooks/useTextJob";
 
 /** Matches the other text panes; see the note in PdfToTextUI for `outline-solid`. */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 const SAMPLE = "name,role,joined\nAda Lovelace,Analyst,1843\nGrace Hopper,Engineer,1944";
+
+const NOTHING = { output: "", rows: 0, columns: 0 };
 
 export function CsvMarkdownTableUI() {
   const [input, setInput] = useState(SAMPLE);
@@ -36,26 +35,11 @@ export function CsvMarkdownTableUI() {
   const [pad, setPad] = useState(true);
   const { copied, copy } = useCopied();
 
-  const { output, rows, columns, error } = useMemo(() => {
-    try {
-      if (!input.trim()) return { output: "", rows: 0, columns: 0, error: null };
-      const parsed = toMarkdown ? parseCsv(input) : markdownToRows(input);
-      const text = toMarkdown ? rowsToMarkdown(parsed, { align, pad }) : rowsToCsv(parsed);
-      return {
-        output: text,
-        rows: parsed.length,
-        columns: parsed.length ? Math.max(...parsed.map((r) => r.length)) : 0,
-        error: null,
-      };
-    } catch (err) {
-      return {
-        output: "",
-        rows: 0,
-        columns: 0,
-        error: err instanceof Error ? err.message : "Could not read that",
-      };
-    }
-  }, [align, input, pad, toMarkdown]);
+  const options = useMemo(() => ({ toMarkdown, align, pad }), [toMarkdown, align, pad]);
+  const run = useTextJob("convertTable", convertTable, input, options);
+  const { output, rows, columns } = run.value ?? NOTHING;
+  const open = useOpenTextFile(setInput, { accept: ".csv,.tsv,.md,.txt,text/*" });
+  const error = open.error || (run.error ?? run.value?.error);
 
   const blob = useMemo(
     () => new Blob([output], { type: toMarkdown ? "text/markdown" : "text/csv" }),
@@ -78,10 +62,12 @@ export function CsvMarkdownTableUI() {
             label={toMarkdown ? "CSV" : "Markdown table"}
             lines={lineCount(input)}
             size={formatFileSize(new Blob([input]).size)}
+            action={open.button}
           >
-            <textarea
+            <TextInput
+              {...open.dropProps}
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onValue={setInput}
               spellCheck={false}
               aria-label={toMarkdown ? "CSV input" : "Markdown table input"}
               className={cn(TEXT_PANE_BODY, "w-full resize-none bg-transparent")}
@@ -96,7 +82,7 @@ export function CsvMarkdownTableUI() {
               output ? (
                 <button
                   onClick={() => void copy(output)}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                  className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                 >
                   {copied ? "Copied!" : "Copy"}
                 </button>
@@ -119,7 +105,9 @@ export function CsvMarkdownTableUI() {
 
       <ToolAside
         footer={
-          output ? (
+          run.working ? (
+            <ToolProgress phase="CONVERTING" percent={null} label="Converting" />
+          ) : output ? (
             <DownloadButton
               blob={blob}
               fileName={toMarkdown ? "table.md" : "table.csv"}
@@ -131,11 +119,11 @@ export function CsvMarkdownTableUI() {
         <ToolAsideSection label="DIRECTION">
           <button
             onClick={swap}
-            className="cursor-pointer self-start text-[12px] text-accent hover:text-accent-hover"
+            className="cursor-pointer self-start text-[12.5px] text-accent hover:text-accent-hover"
           >
             {toMarkdown ? "CSV → Markdown" : "Markdown → CSV"} · swap
           </button>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Swapping feeds the result back in, so a round trip is one click and you can see at
             once whether anything was lost.
           </span>
@@ -143,11 +131,11 @@ export function CsvMarkdownTableUI() {
 
         {toMarkdown && (
           <ToolAsideSection label="TABLE">
-            <label className="flex items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+            <label className="flex items-center gap-2.5 font-body text-[13px] text-neutral-300">
               <select
                 value={align}
                 onChange={(e) => setAlign(e.target.value as Alignment)}
-                className="rounded-sm border border-border bg-transparent px-1.5 py-1 text-[12px]"
+                className="rounded-sm border border-border bg-transparent px-1.5 py-1 text-[12.5px]"
                 aria-label="Column alignment"
               >
                 <option value="left">Left</option>
@@ -156,7 +144,7 @@ export function CsvMarkdownTableUI() {
               </select>
               Alignment
             </label>
-            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
               <input
                 type="checkbox"
                 checked={pad}
@@ -165,7 +153,7 @@ export function CsvMarkdownTableUI() {
               />
               Line the columns up
             </label>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Padding is for reading the source and in a diff — every renderer ignores it.
             </span>
           </ToolAsideSection>

@@ -45,7 +45,7 @@ import { computeHashesGuarded } from "@/lib/workers/hash-client";
 */
 /*
   No `practicalLimitNote` since 2026-09-13: hashing streams, so this zone's
-  "NO SIZE CAP" is true. See the note on the registry entry.
+  "No size limit" is true. See the note on the registry entry.
 */
 
 interface FileRow {
@@ -92,7 +92,7 @@ function Verdict({
       </span>
       <span
         className={cn(
-          "font-body text-[12.5px] leading-[1.5]",
+          "font-body text-[13px] leading-[1.5]",
           tone === "good" && "text-success",
           tone === "bad" && "text-error",
           tone === "warn" && "text-warning",
@@ -253,15 +253,16 @@ export function FileChecksumUI() {
           onFiles={handleFiles}
           disabled={busy}
           label="Drop a download to check it"
-          acceptLabel="ANY FILE"
+          acceptLabel="any file"
+          compact={summary !== null}
         />
 
         {summary && <Verdict {...summary} />}
 
         {list.unreadableLines > 0 && list.entries.length > 0 && (
           <CanvasFootnote>
-            {list.unreadableLines} PASTED {plural(list.unreadableLines, "LINE")} CARRIED NO DIGEST
-            AND {plural(list.unreadableLines, "WAS", "WERE")} SKIPPED
+            {list.unreadableLines} pasted {plural(list.unreadableLines, "Line")} carried no digest
+            and {plural(list.unreadableLines, "was", "were")} skipped
           </CanvasFootnote>
         )}
 
@@ -342,7 +343,7 @@ export function FileChecksumUI() {
         })}
 
         {hashed > 0 && (
-          <CanvasFootnote>COMPUTED IN THIS TAB · SUBTLECRYPTO · MD5 · NOTHING UPLOADED</CanvasFootnote>
+          <CanvasFootnote>Computed in this tab · SubtleCrypto · MD5 · nothing uploaded</CanvasFootnote>
         )}
       </div>
 
@@ -357,7 +358,7 @@ export function FileChecksumUI() {
                 className="w-full justify-center"
               />
             )}
-            {rows.length > 0 && <ToolResetLink onClick={handleReset} label="START OVER" />}
+            {rows.length > 0 && <ToolResetLink onClick={handleReset} label="Start over" />}
           </>
         }
       >
@@ -369,16 +370,16 @@ export function FileChecksumUI() {
             placeholder={"e3b0c442…  ubuntu-24.04.iso"}
             aria-label="Expected checksum"
             spellCheck={false}
-            className="min-h-[76px] w-full resize-y rounded-[7px] border border-border bg-bg-elevated px-2.5 py-2 font-mono text-[11px] leading-[1.6] break-all text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="min-h-[76px] w-full resize-y rounded-[7px] border border-border bg-bg-elevated px-2.5 py-2 font-mono text-[12px] leading-[1.6] break-all text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Paste the line off the release page as it stands. A bare digest,{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">
+            <code className="font-mono text-[12px] text-neutral-300">
               &lt;hash&gt;&nbsp;&nbsp;&lt;file&gt;
             </code>{" "}
-            from <code className="font-mono text-[10.5px] text-neutral-300">sha256sum</code>, the
-            BSD <code className="font-mono text-[10.5px] text-neutral-300">SHA256 (f) = …</code>{" "}
-            form and a <code className="font-mono text-[10.5px] text-neutral-300">sha256:</code>{" "}
+            from <code className="font-mono text-[12px] text-neutral-300">sha256sum</code>, the
+            BSD <code className="font-mono text-[12px] text-neutral-300">SHA256 (f) = …</code>{" "}
+            form and a <code className="font-mono text-[12px] text-neutral-300">sha256:</code>{" "}
             prefix are all read. Paste a whole SHA256SUMS file and each dropped file is matched to
             the line that names it. The algorithm is worked out from the length, and every one of
             the four digests is compared.
@@ -393,17 +394,17 @@ export function FileChecksumUI() {
               onChange={setSumsAlgo}
               options={HASH_ALGORITHMS.map((a) => ({ value: a, label: HASH_LABEL[a] }))}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Downloads a coreutils-format{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">
+              <code className="font-mono text-[12px] text-neutral-300">
                 {SUMS_FILE_NAME[sumsAlgo]}
               </code>{" "}
               — one{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">
+              <code className="font-mono text-[12px] text-neutral-300">
                 &lt;hash&gt;&nbsp;&nbsp;&lt;file&gt;
               </code>{" "}
               line per file, which{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">
+              <code className="font-mono text-[12px] text-neutral-300">
                 {sumsAlgo}sum -c
               </code>{" "}
               reads back.
@@ -422,7 +423,7 @@ export function FileChecksumUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT A MATCH PROVES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             That the bytes on this machine are the bytes the published digest was taken from —
             nothing was corrupted in transit and nothing was swapped by a mirror. It does{" "}
             <strong className="font-medium text-neutral-300">not</strong> prove the publisher is

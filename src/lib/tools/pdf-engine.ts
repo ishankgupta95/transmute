@@ -10,6 +10,7 @@ import type {
   PdfPageSizeOptions,
   PdfStamp,
 } from "./pdf-engine-core";
+import type { NupOptions } from "./pdf-nup-plan";
 import type { PdfJob, PdfJobResult } from "@/lib/workers/pdf-protocol";
 
 export type {
@@ -118,6 +119,10 @@ function dispatchInline(
       return core.addPageNumbers(job.data, job.position, job.startNumber);
     case "compressPdf":
       return core.compressPdf(job.data);
+    case "nupPdf":
+      return core.nupPdf(job.data, job.options);
+    case "greyPdf":
+      return core.greyPdf(job.data);
     case "imagesToPdf":
       return core.imagesToPdf(job.images, job.pageSize);
     case "stampPdf":
@@ -226,6 +231,19 @@ export async function compressPdf(data: ArrayBuffer | Uint8Array): Promise<Uint8
   return runPdfJob({ op: "compressPdf", data: toUint8Array(data) });
 }
 
+/** Several pages on each sheet. */
+export async function nupPdf(
+  data: ArrayBuffer | Uint8Array,
+  options: NupOptions,
+): Promise<Uint8Array> {
+  return runPdfJob({ op: "nupPdf", data: toUint8Array(data), options });
+}
+
+/** Shades of grey, with the text and lines kept as they are. */
+export async function greyPdf(data: ArrayBuffer | Uint8Array): Promise<Uint8Array> {
+  return runPdfJob({ op: "greyPdf", data: toUint8Array(data) });
+}
+
 export async function imagesToPdf(
   images: { bytes: Uint8Array; type: string }[],
   pageSize: PageSize = "a4",
@@ -287,6 +305,48 @@ async function getPdfjs() {
 }
 
 /*
+  The decoders pdfjs keeps outside its own bundle: fax and JBIG2 scans need the
+  first, JPEG 2000 the second. pdfjs only logs a warning when it cannot load
+  one, and the picture is simply missing — so a scanned page renders blank with
+  no error to catch. Next hashes both files, so a tab gets them from this origin
+  the first time a page needs one, and from its cache after that.
+*/
+const PDFJS_DECODERS: Record<string, URL> = {
+  "jbig2.wasm": new URL("pdfjs-dist/wasm/jbig2.wasm", import.meta.url),
+  "openjpeg.wasm": new URL("pdfjs-dist/wasm/openjpeg.wasm", import.meta.url),
+};
+
+/**
+ * Character maps and fonts, staged in `public/pdfjs/` by `copy:wasm`. Japanese,
+ * Chinese and Korean PDFs often name a character map instead of carrying one,
+ * and without it their text neither draws nor extracts. The fonts cover form
+ * ticks and symbols the device has no font for. Each file is fetched only when
+ * a document asks for it.
+ *
+ * pdfjs-dist also carries Liberation Sans, which is NOT staged: that copy is
+ * GPL-2.0. It stands in for Arial and Helvetica, which pdfjs takes from the
+ * device anyway.
+ */
+const PDFJS_DATA_DIRS: Record<string, string> = {
+  cMapUrl: "cmaps",
+  standardFontDataUrl: "standard_fonts",
+};
+
+/** Answers pdfjs's worker when it asks the page for one of those files. */
+class PdfjsDataFiles {
+  async fetch({ kind, filename }: { kind: string; filename: string }): Promise<Uint8Array> {
+    const dir = PDFJS_DATA_DIRS[kind];
+    const url = dir
+      ? `${process.env.__NEXT_ROUTER_BASEPATH ?? ""}/pdfjs/${dir}/${filename}`
+      : PDFJS_DECODERS[filename];
+    if (!url) throw new Error(`No PDF data file named ${filename}`);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Could not load ${filename} (${response.status})`);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+}
+
+/*
   The pdfjs side of the two house sentences. Copied verbatim from
   pdf-engine-core.ts — see the note there; the same string must come back
   whichever PDF tool the file was dropped on, and pdf-engine-core.ts is the
@@ -307,7 +367,7 @@ const DAMAGED_MESSAGE =
  * They were not, and the leak was visible: pdf-to-jpg / png / webp opened the
  * document here with no catch at all, and the UIs render `err.message`
  * verbatim, so a protected file put pdfjs's own English on screen — literally
- * "No password given" (pdfjs-dist 5.6.205, pdf.worker.mjs) — as if it were our
+ * "No password given" (seen with pdfjs-dist 5.6.205) — as if it were our
  * copy. The pdf-lib path had said the house sentence all along.
  *
  * Matching is on `name`, not `instanceof`: pdfjs's exception classes hang off
@@ -320,7 +380,11 @@ const DAMAGED_MESSAGE =
 async function openPdfjsDocument(bytes: Uint8Array) {
   const pdfjs = await getPdfjs();
   try {
-    return await pdfjs.getDocument({ data: bytes }).promise;
+    return await pdfjs.getDocument({
+      data: bytes,
+      BinaryDataFactory: PdfjsDataFiles,
+      useWorkerFetch: false,
+    }).promise;
   } catch (err) {
     const name = err instanceof Error ? err.name : "";
     if (name === "PasswordException") throw new Error(PASSWORD_MESSAGE);
@@ -393,7 +457,7 @@ export async function pdfToImages(
 
     return await Promise.all(encodes);
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }
 
@@ -484,18 +548,4 @@ export async function renderPageFromDoc(
   // canvas now. Without this a 60-page thumbnail sweep keeps all 60 alive.
   page.cleanup();
   return canvas;
-}
-
-/** Convenience: render a single page from raw data (opens a new document). */
-export async function renderPageToCanvas(
-  data: ArrayBuffer | Uint8Array,
-  pageNumber: number,
-  scale: number = 0.5,
-): Promise<HTMLCanvasElement> {
-  const doc = await loadPdfjsDocument(data);
-  try {
-    return await renderPageFromDoc(doc, pageNumber, scale);
-  } finally {
-    await doc.destroy();
-  }
 }

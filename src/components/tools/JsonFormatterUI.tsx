@@ -10,25 +10,20 @@ import {
 } from "@/components/tools/ToolAside";
 import {
   lineCount,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
-import { formatJson, minifyJson } from "@/lib/tools/json-format";
+import { rewriteJson } from "@/lib/tools/json-format";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
+import { CutNote, cutPreview, ResultActions, useOpenTextFile, TextInput } from "@/components/tools/OpenTextFile";
+import { ToolProgress } from "@/components/tools/ToolControls";
+import { useTextJob } from "@/hooks/useTextJob";
+import { ErrorMessage } from "@/components/tools/ErrorMessage";
 import { useCopied } from "@/hooks/useCopied";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { cn } from "@/lib/utils/cn";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 /**
  * Where the parser stopped, read off the engine's own message.
@@ -56,36 +51,22 @@ function locateError(
 
 export function JsonFormatterUI() {
   const [input, setInput] = useState("");
-  const [output, setOutput] = useState("");
-  const [error, setError] = useState("");
   const [mode, setMode] = useState<"format" | "minify">("format");
   const { copied, copy } = useCopied();
 
-  const handleFormat = useCallback(
-    (text: string, m: "format" | "minify") => {
-      setInput(text);
-      setError("");
-      setOutput("");
-      if (!text.trim()) return;
-      try {
-        // Parse for VALIDITY only. The output is a whitespace-only rewrite of
-        // the raw text, so a 64-bit id survives as the digits the user pasted
-        // instead of the nearest double (see lib/tools/json-format.ts).
-        JSON.parse(text);
-        setOutput(m === "format" ? formatJson(text) : minifyJson(text));
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Invalid JSON");
-      }
-    },
-    [],
-  );
+  const options = useMemo(() => ({ mode }), [mode]);
+  const job = useTextJob("rewriteJson", rewriteJson, input, options);
+  const output = job.value?.output ?? "";
+  const error = job.error ?? job.value?.error ?? "";
+  const preview = cutPreview(output);
 
-  const handleModeChange = useCallback(
-    (m: "format" | "minify") => {
-      setMode(m);
-      if (input.trim()) handleFormat(input, m);
+  const [name, setName] = useState("data.json");
+  const open = useOpenTextFile(
+    (text, fileName) => {
+      setInput(text);
+      setName(fileName);
     },
-    [input, handleFormat],
+    { accept: ".json,.txt,application/json" },
   );
 
   const handleCopy = useCallback(() => {
@@ -125,10 +106,12 @@ export function JsonFormatterUI() {
             label="Input JSON"
             lines={lineCount(input)}
             size={formatFileSize(new Blob([input]).size)}
+            action={open.button}
           >
-            <textarea
+            <TextInput
               value={input}
-              onChange={(e) => handleFormat(e.target.value, mode)}
+              {...open.dropProps}
+              onValue={setInput}
               placeholder='{"name": "John", "age": 30}'
               aria-label="Input JSON"
               className={TEXT_PANE_BODY}
@@ -141,14 +124,7 @@ export function JsonFormatterUI() {
               label="Output"
               lines={lineCount(output)}
               size={formatFileSize(new Blob([output]).size)}
-              action={
-                <button
-                  onClick={handleCopy}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
-                >
-                  {copied ? "Copied!" : "Copy"}
-                </button>
-              }
+              action={<ResultActions text={output} fileName={name} type="application/json" />}
             >
               <pre
                 tabIndex={0}
@@ -156,7 +132,7 @@ export function JsonFormatterUI() {
                 className={cn(TEXT_PANE_BODY, PANE_FOCUS)}
                 aria-label="Formatted JSON"
               >
-                {output}
+                {preview}
               </pre>
             </TextPane>
           )}
@@ -191,13 +167,13 @@ export function JsonFormatterUI() {
                   <span className="font-body text-xs leading-[1.4] font-medium text-error">
                     {error}
                   </span>
-                  <span className="font-body text-[11.5px] leading-[1.5] text-text-muted">
+                  <span className="font-body text-[12.5px] leading-[1.5] text-text-muted">
                     Everything up to the highlighted character parsed. Nothing
                     was rewritten — fix the source and the output returns.
                   </span>
                 </div>
                 {excerpt && (
-                  <pre className="m-0 overflow-auto font-mono text-[11.5px] leading-[1.8] whitespace-pre-wrap text-neutral-400">
+                  <pre className="m-0 overflow-auto font-mono text-[12.5px] leading-[1.8] whitespace-pre-wrap text-neutral-400">
                     {/* `<pre>`'s content model is phrasing content, so the
                         rows are spans made block, not divs. */}
                     {excerpt.map((l) => (
@@ -220,11 +196,15 @@ export function JsonFormatterUI() {
             </TextPane>
           )}
         </TextPanes>
+        {open.error && <ErrorMessage message={open.error} />}
+        <CutNote shown={preview.length} total={output.length} />
       </div>
 
       <ToolAside
         footer={
-          output ? (
+          job.working ? (
+            <ToolProgress phase="FORMATTING" percent={null} label="Formatting" />
+          ) : output ? (
             <ToolActions
               primaryLabel={copied ? "Copied to clipboard" : "Copy output"}
               onPrimary={handleCopy}
@@ -237,13 +217,13 @@ export function JsonFormatterUI() {
             label="Output mode"
             fill
             value={mode}
-            onChange={handleModeChange}
+            onChange={setMode}
             options={[
               { value: "format" as const, label: "Format" },
               { value: "minify" as const, label: "Minify" },
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Runs as you type. Errors report the exact line.
           </span>
         </ToolAsideSection>
@@ -253,7 +233,7 @@ export function JsonFormatterUI() {
             rows={[
               ["In", `${input.length} chars`],
               ["Out", output ? `${output.length} chars` : "—"],
-              ["Valid", input ? (error ? "No" : "Yes") : "—"],
+              ["Valid", error ? "No" : output ? "Yes" : "—"],
             ]}
           />
         </ToolAsideSection>

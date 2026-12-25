@@ -90,12 +90,8 @@ test.describe("worker-pool batch", () => {
       expect(maxRunning, "files observed running simultaneously").toBeGreaterThanOrEqual(2);
     }
 
-    // The honest thread count from the pool, not a seeded number. It sits in
-    // the queue's canvas header now; the privacy line stays under the table.
-    await expect(page.getByText(/6 FILES · .* IN · \d+ THREADS/)).toBeVisible();
-    await expect(page.getByText(/6 DONE · 0 RUNNING · 0 QUEUED/)).toBeVisible();
-    // `.first()` is the queue footnote; the rail repeats the phrase below `xl`.
-    await expect(page.getByText("RUNS ON THIS DEVICE").first()).toBeVisible();
+    await expect(page.getByText(/6 FILES · .* IN$/)).toBeVisible();
+    await expect(page.getByText(/^6 DONE$/)).toBeVisible();
 
     // Correctness: the ZIP carries all six outputs and each one decodes.
     const zip = await captureDownload(page, page.getByRole("button", { name: /Download all/ }));
@@ -161,7 +157,7 @@ test.describe("worker-pool batch", () => {
     }
   });
 
-  test.describe("HEIC batches decode two at a time", () => {
+  test.describe("HEIC batches decode a few at a time", () => {
     const COUNT = 10;
 
     /**
@@ -169,29 +165,33 @@ test.describe("worker-pool batch", () => {
      * for `holdMs` on its way to the worker, so photos decoded ahead of need pile
      * up and are counted: `peak` is the most ever decoded and not yet converted.
      */
-    async function dropHeics(page: Page, broken: number, holdMs: number): Promise<() => Promise<number>> {
-      await page.addInitScript((holdMs) => {
+    async function dropHeics(
+      page: Page,
+      broken: number,
+      holdMs: number,
+      deviceMemory = 8,
+    ): Promise<() => Promise<number>> {
+      await page.addInitScript(({ holdMs, deviceMemory }) => {
+        Object.defineProperty(navigator, "deviceMemory", { get: () => deviceMemory });
         const w = window as typeof window & { __live: number; __peak: number };
         w.__live = 0;
         w.__peak = 0;
-        const decode = w.createImageBitmap.bind(w) as (...a: unknown[]) => Promise<ImageBitmap>;
-        w.createImageBitmap = (async (...a: unknown[]) => {
-          const bitmap = await decode(...a);
-          w.__peak = Math.max(w.__peak, ++w.__live);
-          return bitmap;
-        }) as typeof w.createImageBitmap;
         const post = Worker.prototype.postMessage as (...a: unknown[]) => void;
         const heard = new WeakSet<Worker>();
         Worker.prototype.postMessage = function (this: Worker, ...a: unknown[]) {
+          // Decoding runs in one kind of worker and converting in another.
+          const decodes = JSON.stringify(a[0])?.includes('"op":"decode"');
           if (!heard.has(this)) {
             heard.add(this);
             this.addEventListener("message", (e) => {
-              if (e.data?.type === "done" || e.data?.type === "error") w.__live--;
+              if (decodes && e.data?.type === "done") w.__peak = Math.max(w.__peak, ++w.__live);
+              if (!decodes && (e.data?.type === "done" || e.data?.type === "error")) w.__live--;
             });
           }
-          setTimeout(() => post.apply(this, a), holdMs);
+          if (decodes) post.apply(this, a);
+          else setTimeout(() => post.apply(this, a), holdMs);
         } as typeof Worker.prototype.postMessage;
-      }, holdMs);
+      }, { holdMs, deviceMemory });
       const heic = (await sample("sample-detail.heic", "image/heic")).buffer.toString("base64");
       await page.goto("/heic-to-jpg");
       await page.locator('input[type="file"]').first().waitFor({ state: "attached" });
@@ -212,16 +212,18 @@ test.describe("worker-pool batch", () => {
       return () => page.evaluate(() => (window as typeof window & { __peak: number }).__peak);
     }
 
-    test("never holds more than two decoded photos, and unreadable ones do not block the rest", async ({
+    for (const [deviceMemory, limit] of [[8, 4], [4, 2]]) {
+    test(`with ${deviceMemory} GB, holds at most ${limit} decoded photos, and unreadable ones do not block the rest`, async ({
       page,
     }) => {
-      const peak = await dropHeics(page, 3, 150);
+      const peak = await dropHeics(page, 3, 300, deviceMemory);
       await primaryAction(page, /^Convert/).click();
       await expect
         .poll(async () => (await sampleStates(page)).sort().join(), { timeout: 60_000 })
         .toBe([...Array(COUNT).fill("DONE"), ...Array(3).fill("FAILED")].join());
-      expect(await peak(), "decoded photos held at once").toBe(2);
+      expect(await peak(), "decoded photos held at once").toBe(limit);
     });
+    }
 
     test("cancelling frees the queue for the next run", async ({ page }) => {
       // Long enough that the first jobs are still running when Cancel lands.
@@ -255,7 +257,7 @@ test.describe("worker-pool batch", () => {
     });
 
     await primaryAction(page, /^Compress$/).click();
-    await expect(page.getByText(/6 DONE · 0 RUNNING · 0 QUEUED/)).toBeVisible({
+    await expect(page.getByText(/^6 DONE$/)).toBeVisible({
       timeout: 120_000,
     });
 

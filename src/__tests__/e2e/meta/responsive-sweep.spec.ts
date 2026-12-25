@@ -43,6 +43,13 @@ const VIEWPORTS = [
 ] as const;
 
 /**
+ * Each width is swept in parts, so the parts can run side by side. Every
+ * PARTS-th route goes to the same part, and a test below checks none is lost.
+ */
+const PARTS = 6;
+const routesInPart = (part: number) => ROUTES.filter((_, i) => i % PARTS === part);
+
+/**
  * Console noise that is not a defect:
  *  - Next.js dev-only hints and HMR chatter.
  *  - Font/analytics requests blocked in a sandboxed run.
@@ -56,12 +63,13 @@ const IGNORED_CONSOLE = [
 ];
 
 function collectErrors(page: Page, sink: string[]): void {
-  const record = (text: string) => {
-    if (IGNORED_CONSOLE.some((re) => re.test(text))) return;
+  // A failed request names its address in `from`, never in the text.
+  const record = (text: string, from = "") => {
+    if (IGNORED_CONSOLE.some((re) => re.test(text) || re.test(from))) return;
     sink.push(text);
   };
   page.on("console", (msg: ConsoleMessage) => {
-    if (msg.type() === "error") record(msg.text());
+    if (msg.type() === "error") record(msg.text(), msg.location().url);
   });
   page.on("pageerror", (err) => record(`pageerror: ${err.message}`));
 }
@@ -86,6 +94,11 @@ test("the sweep covers the whole route table", () => {
     // + /offline-access + about/privacy/licenses
     1 + categories.length + tools.length + 1 + 1 + 1 + 1 + 3,
   );
+});
+
+test("the parts together are every route, once each", () => {
+  const swept = Array.from({ length: PARTS }, (_, part) => routesInPart(part)).flat();
+  expect([...swept].sort()).toEqual([...ROUTES].sort());
 });
 
 /*
@@ -130,43 +143,45 @@ test("every static page directory in src/app is swept", () => {
 
 for (const viewport of VIEWPORTS) {
   test.describe(`${viewport.label} (${viewport.width}px)`, () => {
-    test(`no route overflows horizontally or logs a console error`, async ({
-      page,
-    }) => {
-      test.setTimeout(300_000);
-      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    for (let part = 0; part < PARTS; part++) {
+      test(`no route overflows horizontally or logs a console error (part ${part + 1} of ${PARTS})`, async ({
+        page,
+      }) => {
+        test.setTimeout(300_000);
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
 
-      const overflowing: string[] = [];
-      const erroring: string[] = [];
+        const overflowing: string[] = [];
+        const erroring: string[] = [];
 
-      for (const route of ROUTES) {
-        const consoleErrors: string[] = [];
-        collectErrors(page, consoleErrors);
+        for (const route of routesInPart(part)) {
+          const consoleErrors: string[] = [];
+          collectErrors(page, consoleErrors);
 
-        await page.goto(route, { waitUntil: "domcontentloaded" });
-        // Client components mount and lay out after hydration; without this the
-        // measurement can race a not-yet-rendered tool shell.
-        await page.waitForLoadState("networkidle").catch(() => {});
+          await page.goto(route, { waitUntil: "domcontentloaded" });
+          // Client components mount and lay out after hydration; without this the
+          // measurement can race a not-yet-rendered tool shell.
+          await page.waitForLoadState("networkidle").catch(() => {});
 
-        const width = await overflowWidth(page);
-        if (width > viewport.width + 1) {
-          overflowing.push(`${route} → ${width}px (viewport ${viewport.width})`);
+          const width = await overflowWidth(page);
+          if (width > viewport.width + 1) {
+            overflowing.push(`${route} → ${width}px (viewport ${viewport.width})`);
+          }
+          if (consoleErrors.length > 0) {
+            erroring.push(`${route} → ${consoleErrors.slice(0, 2).join(" | ")}`);
+          }
+          page.removeAllListeners("console");
+          page.removeAllListeners("pageerror");
         }
-        if (consoleErrors.length > 0) {
-          erroring.push(`${route} → ${consoleErrors.slice(0, 2).join(" | ")}`);
-        }
-        page.removeAllListeners("console");
-        page.removeAllListeners("pageerror");
-      }
 
-      expect(
-        overflowing,
-        `routes overflowing at ${viewport.width}px:\n${overflowing.join("\n")}`,
-      ).toEqual([]);
-      expect(
-        erroring,
-        `routes logging console errors at ${viewport.width}px:\n${erroring.join("\n")}`,
-      ).toEqual([]);
-    });
+        expect(
+          overflowing,
+          `routes overflowing at ${viewport.width}px:\n${overflowing.join("\n")}`,
+        ).toEqual([]);
+        expect(
+          erroring,
+          `routes logging console errors at ${viewport.width}px:\n${erroring.join("\n")}`,
+        ).toEqual([]);
+      });
+    }
   });
 }

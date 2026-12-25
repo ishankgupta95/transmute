@@ -3,6 +3,8 @@
 import { useCallback, useState } from "react";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
+import { ErrorMessage } from "@/components/tools/ErrorMessage";
+import { ResultActions, useOpenTextFile, TextInput } from "@/components/tools/OpenTextFile";
 import {
   ToolActions,
   ToolAside,
@@ -11,6 +13,7 @@ import {
 } from "@/components/tools/ToolAside";
 import {
   lineCount,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
@@ -21,19 +24,17 @@ import { useCopied } from "@/hooks/useCopied";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import "@/styles/prose.css";
 
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
-
 export function MarkdownToHtmlUI() {
   const [input, setInput] = useState("");
-  const { copied, copy } = useCopied();
+  const [name, setName] = useState("page");
+  const open = useOpenTextFile(
+    (text, fileName) => {
+      setInput(text);
+      setName(fileName.replace(/\.[^.]+$/, ""));
+    },
+    { accept: ".md,.markdown,.txt,text/markdown" },
+  );
+  const { copy } = useCopied();
   const [view, setView] = useState<"preview" | "html">("preview");
 
   // Raw HTML is the tool's actual output (shown in the HTML view / copied).
@@ -55,10 +56,12 @@ export function MarkdownToHtmlUI() {
             label="Markdown"
             lines={lineCount(input)}
             size={formatFileSize(new Blob([input]).size)}
+            action={open.button}
           >
-            <textarea
+            <TextInput
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              {...open.dropProps}
+              onValue={setInput}
               placeholder={"# Hello World\n\nThis is **bold** and *italic*.\n\n- Item 1\n- Item 2"}
               aria-label="Markdown"
               className={TEXT_PANE_BODY}
@@ -72,12 +75,7 @@ export function MarkdownToHtmlUI() {
             size={formatFileSize(new Blob([html]).size)}
             action={
               html ? (
-                <button
-                  onClick={handleCopy}
-                  className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
-                >
-                  {copied ? "Copied!" : "Copy"}
-                </button>
+                <ResultActions text={html} fileName={`${name}.html`} type="text/html" />
               ) : undefined
             }
           >
@@ -105,6 +103,7 @@ export function MarkdownToHtmlUI() {
             )}
           </TextPane>
         </TextPanes>
+        {open.error && <ErrorMessage message={open.error} />}
       </div>
 
       <ToolAside
@@ -125,7 +124,7 @@ export function MarkdownToHtmlUI() {
               { value: "html" as const, label: "HTML" },
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The preview is sanitised; the HTML view and copy give you the raw output.
           </span>
         </ToolAsideSection>

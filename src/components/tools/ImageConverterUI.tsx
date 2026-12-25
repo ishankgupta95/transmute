@@ -9,7 +9,6 @@ import { WarningMessage } from "@/components/tools/WarningMessage";
 // so a batch is genuinely parallel (Phase 3). The old single-file bug — batch
 // advertised, only files[0] processed — died with this rewrite.
 import { convertImage } from "@/lib/workers/image-client";
-import { poolSize } from "@/lib/workers/pool";
 import type { ProcessedResult } from "@/hooks/useFileProcessor";
 import { useBatchProcessor } from "@/hooks/useBatchProcessor";
 import { useObjectUrl } from "@/hooks/useObjectUrl";
@@ -144,7 +143,6 @@ export function ImageConverterUI({
   const inputTotal = files.reduce((s, f) => s + f.size, 0);
   const totalNew = results.reduce((sum, r) => sum + (r?.newSize ?? 0), 0);
   const single = files.length === 1;
-  const threads = Math.min(poolSize(), files.length);
   const runningCount = items.filter((item) => item.status === "running").length;
   // Averaged over the queue, so the footer bar tracks the whole batch rather
   // than whichever file happens to be first.
@@ -165,13 +163,18 @@ export function ImageConverterUI({
           />
         ) : (
           /* The doc's batch branch heads the canvas with the queue itself.
-             Every number is measured — `threads` is the real pool size. */
+             Every number is measured. */
           <CanvasHeader
             file="Queue"
-            meta={`${files.length} FILES · ${formatFileSize(inputTotal)} IN · ${threads} THREADS`}
-            trailing={`${successCount} DONE · ${runningCount} RUNNING · ${
-              files.length - successCount - runningCount - failedCount
-            } QUEUED`}
+            meta={`${files.length} FILES · ${formatFileSize(inputTotal)} IN`}
+            trailing={[
+              [successCount, "DONE"],
+              [runningCount, "RUNNING"],
+              [files.length - successCount - runningCount - failedCount, "QUEUED"],
+            ]
+              .filter(([count]) => Number(count) > 0)
+              .map((part) => part.join(" "))
+              .join(" · ")}
           />
         )}
 
@@ -211,7 +214,6 @@ export function ImageConverterUI({
               line that was always true and is not repeated anywhere else on a
               desktop tool page: the batch runs here.
             */
-            footnote="RUNS ON THIS DEVICE"
           />
         )}
 
@@ -285,7 +287,7 @@ export function ImageConverterUI({
             {!busy && (
               <ToolResetLink
                 onClick={handleReset}
-                label={successCount > 0 ? "CONVERT ANOTHER" : "CLEAR"}
+                label="Start over"
               />
             )}
           </>
@@ -325,7 +327,7 @@ export function ImageConverterUI({
         {/* What this pair cannot do, on the page itself rather than in the FAQ. */}
         {sourceFormat === "heic" && targetFormat === "png" && (
           <ToolAsideSection label="WHAT TO EXPECT">
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               PNG keeps transparency and adds no second round of lossy compression. It cannot bring
               back detail the HEIC already lost, and the file is usually much larger than the HEIC.
             </span>

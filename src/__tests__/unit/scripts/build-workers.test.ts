@@ -67,12 +67,12 @@ describe("buildPoolWorkers", () => {
     await fs.rm(outdir, { recursive: true, force: true });
   }, 30_000);
 
-  it("emits only files the seven entry points actually reach", async () => {
+  it("emits only files the entry points actually reach", async () => {
     const outdir = await tempDir("closure");
     await buildPoolWorkers({ outdir });
 
     const files = await listFiles(outdir);
-    // Follow every relative specifier out of the seven entry points; static
+    // Follow every relative specifier out of the entry points; static
     // `from "./x.js"` and pdf.worker's dynamic `import("./x.js")` alike.
     const entries = [
       "image.worker.js",
@@ -82,6 +82,9 @@ describe("buildPoolWorkers", () => {
       "qpdf.worker.js",
       "regex.worker.js",
       "hash.worker.js",
+      "text.worker.js",
+      "video.worker.js",
+      "raster.worker.js",
     ];
     const reached = new Set<string>();
     const queue = [...entries];
@@ -96,6 +99,23 @@ describe("buildPoolWorkers", () => {
     }
 
     expect(files.filter((f) => !reached.has(f))).toEqual([]);
+
+    await fs.rm(outdir, { recursive: true, force: true });
+  }, 30_000);
+});
+
+describe("raster.worker.js", () => {
+  it("is a classic script that fetches libheif instead of containing it", async () => {
+    const outdir = await tempDir("raster");
+    await buildPoolWorkers({ outdir });
+    const source = await fs.readFile(path.join(outdir, "raster.worker.js"), "utf8");
+
+    // `importScripts` throws in a module worker, and a bundled LGPL library
+    // could no longer be swapped for another build.
+    expect(source).toMatch(IIFE_PROLOGUE);
+    expect(source).toContain("importScripts");
+    expect(source).toContain("/vendor/");
+    expect(source).not.toContain("de265");
 
     await fs.rm(outdir, { recursive: true, force: true });
   }, 30_000);

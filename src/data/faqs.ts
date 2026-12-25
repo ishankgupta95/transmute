@@ -301,7 +301,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Can I compress an animated GIF?",
       answer:
-        "You can upload a .gif, but the output is a still image of its first frame — the result warns you whenever that happens. The GIF re-encodes to JPG, or to WebP when it has transparency, so this works for single-frame GIFs but won't compress an animation.",
+        "You can open a .gif, but the output is a still image of its first frame — the result warns you whenever that happens. The GIF re-encodes to JPG, or to WebP when it has transparency, so this works for single-frame GIFs but won't compress an animation.",
     },
     {
       question: "Does compressing remove EXIF metadata?",
@@ -510,6 +510,11 @@ export const faqs: ToolFAQs = {
         "Use the preset buttons: Instagram Post is 1080×1080, Instagram Story is 1080×1920, Twitter Header is 1500×500, LinkedIn Banner is 1584×396, YouTube Thumbnail is 1280×720.",
     },
     {
+      question: "Will my picture be cropped or stretched?",
+      answer:
+        "Neither, while the width and height stay locked together. If you unlock them or pick a preset with a different shape, a Fit choice appears: it cuts the outer edges and keeps the middle, or stretches the whole picture if you prefer that.",
+    },
+    {
       question: "What format does the resized image come out in?",
       answer:
         "It follows the input: PNG and GIF sources come out as PNG (keeping transparency), WebP and AVIF come out as WebP, and JPG or BMP come out as JPG. There's no format picker here — resize first, then run the result through a converter tool if you need a different format.",
@@ -517,7 +522,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Is there a maximum output size?",
       answer:
-        "Yes — both dimensions are capped at 8192 px, and percentage mode goes up to 500% of the original, still within that cap. Anything larger is clamped to the limit rather than rejected.",
+        "Yes — the longest edge is capped at 8192 px, and percentage mode goes up to 500% of the original, still within that cap. Anything larger is scaled down as a whole, so the picture keeps its shape, and the page tells you the size it used.",
     },
   ],
   "resize-image-to-20kb": [
@@ -744,7 +749,7 @@ export const faqs: ToolFAQs = {
     {
       question: "What image should I upload?",
       answer:
-        "Upload a square image at least 512×512 pixels. PNG with a transparent background works best. Simple designs with bold shapes work better than photographs because favicons are very small.",
+        "Start with a square image at least 512×512 pixels. PNG with a transparent background works best. Simple designs with bold shapes work better than photographs because favicons are very small.",
     },
     {
       question: "Do I get the HTML tags too?",
@@ -793,7 +798,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Can browsers normally open TIFF files?",
       answer:
-        "No, most web browsers cannot display TIFF images natively. This tool uses the utif2 library to decode the TIFF data in your browser, then re-encodes it as a widely compatible JPG.",
+        "No, most web browsers cannot display TIFF images natively. This tool reads the TIFF in your browser, whichever way it was compressed or coloured, and saves it as a JPG that opens anywhere.",
     },
     {
       question: "Will converting TIFF to JPG lose quality?",
@@ -1026,7 +1031,7 @@ export const faqs: ToolFAQs = {
     {
       question: "How are the tiles named?",
       answer:
-        "After their position in the grid, one-based and row-major: photo-r1c1.png is the top-left tile and photo-r2c3.png is the third tile in the second row. A file browser sorting by name puts them back in reading order, which is what you want when you upload a carousel in sequence.",
+        "After their position in the grid, one-based and row-major: photo-r1c1.png is the top-left tile and photo-r2c3.png is the third tile in the second row. A file browser sorting by name puts them back in reading order, which is what you want when you post a carousel in sequence.",
     },
     {
       question: "Can I save just one tile?",
@@ -1395,7 +1400,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Why is there a 12-megapixel limit, and why is the progress bar not a percentage?",
       answer:
-        "Both come from how the engine works. oxipng's WebAssembly heap was measured at roughly eight times the decoded picture and WebAssembly memory can never shrink, so a large image leaves a high-water mark that stays for the life of the tab — about 300 MB at 12 megapixels of 8-bit colour, and 372–751 MB measured on deeper 4000 × 3000 exports. That is why two limits are enforced rather than one: 12 megapixels, and 48 MB of decoded raster. And the codec is a single synchronous call that reports nothing until it returns, so there is no progress to display — the bar is indeterminate rather than fabricated. Throughput was measured at roughly 570 ms per megapixel at level 2, which makes a 12-megapixel file about a five-second job, and the page reports the time your run actually took.",
+        "Both come from how the engine works. oxipng's WebAssembly heap was measured at roughly eight times the decoded picture and WebAssembly memory can never shrink, so a large image leaves a high-water mark that stays for the life of the tab — about 300 MB at 12 megapixels of 8-bit colour, and 372–751 MB measured on deeper 4000 × 3000 exports. That is why two limits are enforced rather than one: 12 megapixels, and 48 MB of decoded raster. And the codec is a single synchronous call that reports nothing until it returns, so there is no progress to display — the bar is indeterminate rather than fabricated. At level 2 a screenshot takes about 0.7 seconds per megapixel and a photo about 1.5, so a 12-megapixel photo can take 20 seconds, and the page reports the time your run actually took.",
     },
   ],
   "ico-to-png": [
@@ -1510,7 +1515,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Why can't most browsers open a TIFF on their own?",
       answer:
-        "Safari is the only one that can — MDN lists TIFF as \"Safari only\" — and everywhere else the format never became a web format: it is enormous, and it carries dozens of optional compression schemes a browser would have to ship code for. This page does not depend on that difference. It decodes the file with utif2, a JavaScript TIFF reader served from this site, and re-encodes the result as a PNG through the canvas, the same way in Safari as in everything else. Nothing is uploaded; the decoder runs beside your file rather than the other way round.",
+        "Safari is the only one that can — MDN lists TIFF as \"Safari only\" — and everywhere else the format never became a web format: it is enormous, and it carries dozens of optional compression schemes a browser would have to ship code for. This page does not depend on that difference. It decodes the file with a TIFF reader that is part of this page, and re-encodes the result as a PNG through the canvas, the same way in Safari as in everything else. Nothing is uploaded; the decoder runs beside your file rather than the other way round.",
     },
     {
       question: "Will the PNG be smaller than the TIFF?",
@@ -2678,7 +2683,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Is the conversion lossless?",
       answer:
-        "Each page is decoded with utif2 and re-encoded for the PDF: losslessly to PNG when the page carries transparency, to JPEG at quality 0.92 when it is fully opaque — a slight, usually invisible cost on photographic scans.",
+        "Each page is decoded in your browser and re-encoded for the PDF: losslessly to PNG when the page carries transparency, to JPEG at quality 0.92 when it is fully opaque — a slight, usually invisible cost on photographic scans.",
     },
     {
       question: "Can very long scans run out of memory?",
@@ -2931,7 +2936,7 @@ export const faqs: ToolFAQs = {
         "Because it is almost entirely image data that is already compressed, and this tool never re-encodes or downsamples an image — a stream that already carries a compression filter is skipped by design. Scans and photo-heavy PDFs routinely come back byte-for-byte identical. The savings here come from structure: unreferenced objects, uncompressed streams, an old-style cross-reference table.",
     },
     {
-      question: "Do I have to upload the file again to switch modes?",
+      question: "Do I have to open the file again to switch modes?",
       answer:
         "No. The file is held by the page, not by either half, so flipping between Page size and File size keeps it loaded. Only that half's own settings and any finished output are dropped, since neither means anything under the other operation.",
     },
@@ -3480,7 +3485,7 @@ export const faqs: ToolFAQs = {
     {
       question: "What video formats are supported?",
       answer:
-        "MP4, WebM, and MOV — whatever your browser can play back natively, since the tool decodes frames straight from a video element rather than shipping its own decoder.",
+        "MP4, MOV, WebM and MKV. The picture is decoded by your browser, so an unusual codec inside one of those may not open; the page tells you when that happens.",
     },
     {
       question: "Why is my GIF so large?",
@@ -3529,17 +3534,17 @@ export const faqs: ToolFAQs = {
     {
       question: "What video formats can I trim?",
       answer:
-        "MP4, WebM, MOV, AVI, and MKV. The trimmed output uses the same format as your input.",
+        "MP4, WebM, MOV, AVI, and MKV. A Fast trim keeps the same format as your input; an Exact frame trim is always an MP4.",
     },
     {
       question: "Is the video re-encoded when trimming?",
       answer:
-        "No. The tool uses stream copy mode (-c copy) which copies the video and audio data without re-encoding. This is nearly instant and preserves original quality.",
+        "Not with Fast, the default. It uses stream copy mode (-c copy), which copies the video and audio data without re-encoding, so it is nearly instant and preserves the original quality. Exact frame does re-encode, because that is the only way to start on any frame.",
     },
     {
       question: "Why doesn't the trim start exactly where I set it?",
       answer:
-        "Stream copy mode can only cut at keyframes. The actual start time may be slightly before your requested time. For frame-accurate trimming, re-encoding would be needed.",
+        "Stream copy mode can only cut at keyframes. The actual start time may be slightly before your requested time, and the page tells you when it is. Choose Exact frame to start exactly where you set it.",
     },
     {
       question: "Why is there a 1.5 GB limit?",
@@ -3593,7 +3598,7 @@ export const faqs: ToolFAQs = {
     {
       question: "How long does conversion take?",
       answer:
-        "It depends on the video length and your device. Encoding runs through the browser's built-in WebCodecs API, which uses your hardware encoder where one is available, so a 1-minute clip is usually well under a minute. This needs Chrome or Edge — Firefox and older Safari don't expose the encoder.",
+        "It depends on the video length and your device. Encoding runs through the browser's built-in WebCodecs API, which uses your hardware encoder where one is available, so a 1-minute clip is usually well under a minute, and it carries on if you switch to another tab. This needs Chrome or Edge — Firefox and older Safari don't expose the encoder.",
     },
     {
       question: "Can I convert a 4K WebM?",
@@ -3620,7 +3625,7 @@ export const faqs: ToolFAQs = {
     {
       question: "Is there a file size limit?",
       answer:
-        "No limit is enforced, but everything runs in your browser tab, so files much beyond ~100 MB risk exhausting its memory. Trimming the clip first is usually the better route for very long recordings.",
+        "No limit is enforced, and your file is read from disk a piece at a time, so a source of several hundred megabytes is fine. The compressed MP4 is held in the tab until you save it, so a video of several hours can still run out of memory. Trimming it first is the better route there.",
     },
     {
       question: "Can the output end up bigger than my original?",
@@ -3888,7 +3893,7 @@ export const faqs: ToolFAQs = {
   // arm here, and these answers are the surface that has to keep it apart from
   // the two that are not. The size answers matter as much: the INPUT is
   // uncapped because it is mounted rather than copied, and the OUTPUT is the
-  // thing that can run a tab out of memory — the pages say "NO SIZE CAP" about
+  // thing that can run a tab out of memory — the pages say "No size limit" about
   // the file you hand over, and it is these answers that carry the rest.
   "extract-audio": [
     {
@@ -4014,26 +4019,36 @@ export const faqs: ToolFAQs = {
     {
       question: "Can I paste CSV text directly?",
       answer:
-        "Yes. You can paste CSV content into the text area or upload a .csv file. Both methods produce the same JSON output.",
+        "Yes, pasting is how this page works: copy the rows from your spreadsheet or file and paste them into the text area. Cells copied straight from Excel or Google Sheets arrive separated by tabs, and those are recognised too.",
     },
     {
       question: "How are numeric values handled?",
       answer:
-        "Values that look like numbers are automatically converted to JSON numbers. Everything else is kept as a string.",
+        "Every value stays a string, exactly as it was written. Turning them into numbers would drop the leading zeros of a postcode or an order id and round very long codes, so that choice is left to you.",
     },
     {
       question: "Does it handle quoted fields with commas?",
       answer:
         "Yes. The parser correctly handles fields enclosed in double quotes, including fields that contain commas, newlines, or escaped quotes.",
     },
+    {
+      question: "Can it read semicolon- or tab-separated data?",
+      answer:
+        "Yes. The separator is worked out from your data — comma, semicolon, tab or pipe — and shown next to the result. If the guess is wrong, for instance because the values themselves are full of commas, pick the separator yourself and convert again.",
+    },
+    {
+      question: "What if two columns have the same name, or a row is too long?",
+      answer:
+        "Nothing is dropped. A JSON object can hold only one value per name, so a second 'email' column becomes 'email_2', and values beyond the last header go under names like 'column_4'. The page tells you whenever it had to make up a name.",
+    },
   ],
   // The spreadsheet route into the CSV pair above: an .xlsx is unzipped
   // here and its answers are mostly about what a cell really stores.
   "xlsx-to-csv": [
     {
-      question: "My dates came out as numbers like 45678.",
+      question: "How are dates written?",
       answer:
-        "That is genuinely what the file stores. XLSX has no date type: a date is an ordinary number — days since 1899-12-30, or since 1904-01-01 in a workbook that declares the 1904 date system — and the only thing that makes it look like a date is a number format hanging off the cell's style. Writing it back out correctly means implementing Excel's whole format-code language, plus the 1904 epoch and the fictional 1900 leap day, and a date rendered on the wrong calendar is a silent error where 45678 is an obvious one. So the serial is written out unchanged, and the page reads the style table to count how many cells that affects and prints the number beside the preview.",
+        "As year-month-day, with the time after it when the cell has one: 2025-01-21 or 2025-01-21 14:30:00. XLSX has no date type — a date is a count of days with a display format hanging off it — so the page reads the format to recognise a date, works out the day, and writes it in the one order no country reads differently. The way the cell looked in Excel, such as 21-Jan-25, is not kept. Workbooks that count from 1904, as older Mac ones do, are read on their own calendar. If a workbook has lost its style table, a date cannot be told from a number, and the page says so.",
     },
     {
       question: "Excel opens the CSV with every row squashed into one column.",
@@ -4337,6 +4352,11 @@ export const faqs: ToolFAQs = {
       answer:
         "Standard Unix cron uses 5 fields (minute through day-of-week). Some systems like Quartz and AWS add a 6th field for seconds. This tool generates standard 5-field expressions.",
     },
+    {
+      question: "Can I use names like MON-FRI or JAN?",
+      answer:
+        "Yes. Three-letter month and weekday names work in the expression field, in capitals or not, on their own or in lists and ranges. Values that cannot exist, such as minute 99, are rejected with the range that field accepts, and a date that never comes, such as 31 February, is pointed out too.",
+    },
   ],
   "text-diff": [
     {
@@ -4484,12 +4504,12 @@ export const faqs: ToolFAQs = {
     {
       question: "Why does it say my browser is not supported?",
       answer:
-        "The encoding runs on WebCodecs, the browser's own H.264 encoder, which today means Chrome or Edge. Firefox and Safari are checked before anything starts and told so up front, rather than being allowed to spend minutes on an encode that cannot finish. This page does not fall back to FFmpeg; the video tools that do are the trimmer and the container converters.",
+        "The encoding runs on WebCodecs, the browser's own H.264 encoder, which today means Chrome or Edge. Any other browser is checked before anything starts and told so up front if it cannot do it, rather than being allowed to spend minutes on an encode that cannot finish. This page does not fall back to FFmpeg; the video tools that do are the trimmer and the container converters.",
     },
     {
       question: "Is there a file size limit on the input?",
       answer:
-        "Nothing is enforced, but everything happens in one browser tab: the clip is read into a buffer, its audio is decoded to 32-bit float, and the new MP4 is assembled beside both. Clips much past ~100 MB risk exhausting the tab's memory. For a long recording, trimming first is both faster and safer.",
+        "Nothing is enforced. Your clip is read from disk a piece at a time, so a source of several hundred megabytes is fine; only the new MP4 is held in the tab, and here you are the one choosing its size. For a long recording, trimming first is still faster and leaves more quality for the part you keep.",
     },
   ],
   "subtitle-converter": [
@@ -4583,9 +4603,9 @@ export const faqs: ToolFAQs = {
         "LUFS measures average loudness over time, weighted the way hearing is, rather than the tallest sample in the file. Two files can both peak at 0 dBFS and still sound a long way apart. Peak normalisation only guarantees that nothing clips; a LUFS target is what actually makes two tracks sound like they belong together.",
     },
     {
-      question: "Does it really run two passes?",
+      question: "Does it change the dynamics of my recording?",
       answer:
-        "It does when it can, and it tells you when it did not. The first pass measures the whole file with loudnorm and prints the numbers; the second feeds them back and asks for one linear gain. If that measurement comes back unusable — a digitally silent file reports an infinite loudness, which cannot be fed back — the run falls back to loudnorm's single-pass mode and says so on screen. The pass count is read off the filtergraph that actually executed, and the gain is read off what the second pass reported doing: loudnorm rides the gain instead of applying one whenever a single gain would break the true-peak ceiling, and the page names whichever it did.",
+        "Only when it has to. The whole file is measured first, and if one gain reaches the target, that is the only change: quiet and loud passages keep their distance. If that gain would push a few peaks past the ceiling, those peaks are held down and the rest is left alone. If the peaks are too far over, or quiet and loud are further apart than the target allows, the level is adjusted across the file, which brings them closer together. The page tells you which one happened.",
     },
     {
       question: "Which target should I pick?",
@@ -4595,12 +4615,12 @@ export const faqs: ToolFAQs = {
     {
       question: "Why did my 96 kHz file come out at 48 kHz?",
       answer:
-        "Only on MP3 export. Loudnorm negotiates a 192 kHz internal rate, so the output rate is pinned back explicitly — to the source's rate for WAV and FLAC, and for MP3 to one of the nine rates it can actually carry, which tops out at 48 kHz. A rate off that list is rounded up rather than to the nearest, so no part of the band is thrown away. The page says so when it happens. Choose WAV or FLAC to keep the original rate.",
+        "Because MP3 cannot carry more. It allows nine sample rates and tops out at 48 kHz, so a higher rate is brought down to that. A lower rate off the list is rounded up rather than to the nearest, so no part of the band is thrown away. The page says so when it happens. Choose WAV or FLAC to keep the original rate.",
     },
     {
       question: "How long does it take, and what happens to my tags?",
       answer:
-        "The measuring pass costs about 22 milliseconds per second of audio, so a five-minute file spends roughly seven seconds being measured before anything is written; the second pass is the usual encode on top of that. Tags and cover art are not carried over — the audio stream is taken out and written on its own.",
+        "A few seconds for a song. An hour-long recording takes about a minute, or two to three when the level has to be adjusted across the file. Tags and cover art are not carried over — the audio stream is taken out and written on its own.",
     },
   ],
   "change-audio-volume": [
@@ -4742,12 +4762,12 @@ export const faqs: ToolFAQs = {
     {
       question: "Why is the captured time different from the one I asked for?",
       answer:
-        "A video carries pictures only at its own frame times. The seek lands the playhead where you asked and the decoder presents the first frame at or after it, so the still can come from slightly later. The result is stamped with the time it really came from and that is the time in the filename — the page prints both numbers rather than only the one you typed.",
+        "A video carries pictures only at its own frame times. You get the picture that is on screen at the moment you chose, and it usually appeared a few hundredths of a second before that. The result is stamped with the time it really came from and that is the time in the filename — the page prints both numbers rather than only the one you typed.",
     },
     {
-      question: "Why can't I capture right at the end of the clip?",
+      question: "Can I capture the very last frame?",
       answer:
-        "The frame walk needs a moment after the seek for the decoder to present something, so a request inside the last quarter-second is pulled back. The page warns about that before you click and names the time it will use instead.",
+        "Yes. Drag the time slider to the end. A clip's stated length is often its audio, which carries on a little past the final picture, so a request in that gap gives you the last picture there is, stamped with its real time.",
     },
     {
       question: "Can I get a bigger image than the video?",
@@ -5286,6 +5306,373 @@ export const faqs: ToolFAQs = {
       question: "Does this work without a mouse?",
       answer:
         "Almost entirely. Adding a mark, turning pages, deleting a page, selecting a mark, removing one, undoing and every setting are ordinary buttons and fields. Text, image and whiteout marks are positioned by X, Y, Width and Height fields that hold the same percentages a drag writes, so a keyboard reaches any placement a pointer can \u2014 and typing into X and Y slides an existing freehand stroke around too. The one thing a keyboard genuinely cannot do is draw a new freehand line, because that means tracing a path. This page says so rather than pretending otherwise.",
+    },
+  ],
+  "crop-video": [
+    {
+      question: "Can the frame follow someone who moves?",
+      answer:
+        "No. The frame stays in one place for the whole video. Use the Picture shown slider to find a frame that holds the person at every moment you care about, or trim the clip into parts and crop each one.",
+    },
+    {
+      question: "Does cropping lower the quality?",
+      answer:
+        "A little, in principle. The picture has to be encoded again, because its size changes. The quality is set from the original file so the difference is hard to see, and the pixels you keep are not scaled up or down.",
+    },
+    {
+      question: "Why did my size change by one pixel?",
+      answer:
+        "H.264 video cannot have an odd width or height. If the frame you drew is 501 pixels wide, the video is saved at 500 or 502.",
+    },
+    {
+      question: "What format do I get back?",
+      answer:
+        "Always an MP4 with H.264 video, which plays almost everywhere. You can start from MP4, WebM, MOV, M4V or MKV.",
+    },
+  ],
+  "resize-video": [
+    {
+      question: "What does 720p mean for an upright video?",
+      answer:
+        "The short side is 720 pixels. A wide clip becomes 1280 by 720 and an upright phone clip becomes 720 by 1280.",
+    },
+    {
+      question: "Can I turn a 1080p video into real 4K?",
+      answer:
+        "No. The file can be made that large, but the extra pixels are worked out from the ones already there. No detail is added, and the file gets bigger.",
+    },
+    {
+      question: "Will the video look squashed?",
+      answer:
+        "Not unless you choose Stretch. With Keep shape on, changing one side changes the other to match.",
+    },
+    {
+      question: "Is resizing the same as compressing?",
+      answer:
+        "It usually makes the file smaller, but the goal is the resolution. To reach a size in megabytes, use Compress Video to Size.",
+    },
+  ],
+  "video-speed-changer": [
+    {
+      question: "Will voices sound like chipmunks?",
+      answer:
+        "Not with Same pitch, which is the default. The words come faster or slower at the pitch they were spoken. Choose Pitch follows if you want the tape effect.",
+    },
+    {
+      question: "Why is my slow motion jerky?",
+      answer:
+        "Slowing down spreads the pictures you filmed over more time. At a quarter speed, a clip with 30 pictures a second shows fewer than 8 each second. Film at 60 or 120 for smooth slow motion.",
+    },
+    {
+      question: "Can I change the speed of only one part?",
+      answer:
+        "Not in one step. Cut the clip with Split Video, change the speed of the part you want, and join the parts again with Merge Videos.",
+    },
+    {
+      question: "How fast or slow can it go?",
+      answer:
+        "From 0.25× to 4×. For more, run the result through again.",
+    },
+  ],
+  "add-subtitles-to-video": [
+    {
+      question: "Can the subtitles be switched off later?",
+      answer:
+        "No. They become part of the picture. Keep the original video if you may need a clean copy.",
+    },
+    {
+      question: "Which subtitle files work?",
+      answer:
+        "SRT, WebVTT and ASS or SSA. The words and times are used. Fonts, colors and positions set inside an ASS file are not.",
+    },
+    {
+      question: "My subtitles are two seconds late. Do I need to edit the file?",
+      answer:
+        "No. Type a number under Shift by seconds. A minus number shows every line earlier.",
+    },
+    {
+      question: "Can this write the subtitles for me by listening?",
+      answer:
+        "No. It needs a subtitle file with the words and times already in it.",
+    },
+    {
+      question: "Will Arabic, Hindi or Japanese show properly?",
+      answer:
+        "Yes, if your device has a font for them, which nearly all do. The preview shows exactly what will be saved.",
+    },
+  ],
+  "audio-speed-changer": [
+    {
+      question: "Can I change the pitch without changing the speed?",
+      answer:
+        "Yes. Set the speed to 1× and move the Pitch shift slider. Each step is one semitone.",
+    },
+    {
+      question: "Why does very slow music sound watery?",
+      answer:
+        "Slowing down without lowering the pitch means repeating tiny slices of the sound. On dense music below about half speed the joins become audible. Speech holds up much better.",
+    },
+    {
+      question: "Can I hear it before I save?",
+      answer:
+        "The speed, yes: press play. A pitch shift on its own is only heard in the finished file, because browsers cannot preview it.",
+    },
+    {
+      question: "How many semitones do I need to change key?",
+      answer:
+        "From C to D is 2 up, from C to A is 3 down. Twelve is a whole octave.",
+    },
+  ],
+  "fade-audio": [
+    {
+      question: "How long should a fade be?",
+      answer:
+        "About one second to hide a cut, two or three for an intro or background music, five to ten to end a song that has no real ending.",
+    },
+    {
+      question: "Can I fade only the start or only the end?",
+      answer:
+        "Yes. Set the other slider to zero.",
+    },
+    {
+      question: "Can I fade out in the middle and cut the rest?",
+      answer:
+        "Trim the recording to where it should end first, then add the fade here.",
+    },
+    {
+      question: "Does the middle of the recording change?",
+      answer:
+        "Its volume does not. If you save as MP3 the whole file is compressed again, so choose WAV or FLAC if you want no further loss.",
+    },
+  ],
+  "mp3-tag-editor": [
+    {
+      question: "Does editing the tags lower the sound quality?",
+      answer:
+        "No. The sound is copied byte for byte. Only the label in front of it is written again.",
+    },
+    {
+      question: "Why does my player still show the old title?",
+      answer:
+        "Many players keep their own list. Ask it to rescan the file, or remove the song and add it again.",
+    },
+    {
+      question: "Can I edit M4A, FLAC or OGG files?",
+      answer:
+        "Not here. They store their labels in a different way. This page is for MP3.",
+    },
+    {
+      question: "What happens to lyrics and ratings already in the file?",
+      answer:
+        "They are kept. Anything in the label that has no field here is written back unchanged.",
+    },
+    {
+      question: "How big should the cover picture be?",
+      answer:
+        "Around 600 to 1200 pixels square as a JPG. The picture is stored inside every song, so a huge one makes each file bigger.",
+    },
+  ],
+  "combine-images": [
+    {
+      question: "Will my pictures be cut off?",
+      answer:
+        "Not side by side or stacked: every picture is shown whole. In a grid the boxes are all one size, so pictures with another shape lose a little from two edges.",
+    },
+    {
+      question: "How many pictures can I join?",
+      answer:
+        "There is no set number. They share a finished picture of at most 8192 pixels on its longest side, so with very many each one becomes small.",
+    },
+    {
+      question: "Can I join the front and back of an ID card?",
+      answer:
+        "Yes. Add both and choose Stacked or Side by side. The pictures stay on your device.",
+    },
+    {
+      question: "How do I join long screenshots into one?",
+      answer:
+        "Choose Stacked with no gap. They are lined up edge to edge, but overlapping parts are not removed, so crop those first.",
+    },
+  ],
+  "pdf-pages-per-sheet": [
+    {
+      question: "Is the text still selectable?",
+      answer:
+        "Yes. The pages are shrunk, not turned into pictures, so text stays sharp and can be copied and searched.",
+    },
+    {
+      question: "Can I make a folded booklet with this?",
+      answer:
+        "Not yet. A booklet needs the pages in a special order for folding. This tool keeps them in reading order.",
+    },
+    {
+      question: "Why did my links stop working?",
+      answer:
+        "Links and comments sit at fixed places on the original page. They are left out of the new sheets rather than left pointing at the wrong spot.",
+    },
+    {
+      question: "What if my pages are different sizes?",
+      answer:
+        "Each one is shrunk to fit the same box and centered in it. Nothing is cut off.",
+    },
+  ],
+  "grayscale-pdf": [
+    {
+      question: "Why does my printer still use color?",
+      answer:
+        "Some printers mix colored ink to make gray. Choose Pages as pictures, and also pick black ink only in the print dialog.",
+    },
+    {
+      question: "Can the colors be brought back?",
+      answer:
+        "With Keep text, yes: they are still in the file under the gray layer. With Pages as pictures they are gone for good.",
+    },
+    {
+      question: "Is the result pure black and white?",
+      answer:
+        "No, it is shades of gray, so photos and charts stay readable.",
+    },
+    {
+      question: "Which method makes the smaller file?",
+      answer:
+        "Keep text barely changes the size. Pages as pictures can be smaller for photo-heavy files and much larger for plain text.",
+    },
+  ],
+  "compare-pdf": [
+    {
+      question: "Does it work on scanned PDFs?",
+      answer:
+        "By appearance only, because a scan has no text to read. Two scans of the same sheet always differ slightly, so expect many marks.",
+    },
+    {
+      question: "What happens if a page was added or removed?",
+      answer:
+        "It is listed as added or removed. The pages after it are still compared with their true partners, not with the next number along.",
+    },
+    {
+      question: "Why is half the page marked when one word changed?",
+      answer:
+        "The extra word pushed the lines under it down, so they really do look different. The text changes below the pages show which words changed.",
+    },
+    {
+      question: "Are my contracts uploaded?",
+      answer:
+        "No. Both files are opened, compared and drawn in this tab.",
+    },
+  ],
+  "encrypt-file": [
+    {
+      question: "What if I forget the password?",
+      answer:
+        "The file cannot be opened. There is no reset and no hidden copy of the password. Keep it in a password manager, and keep the original until you are sure.",
+    },
+    {
+      question: "How does the other person open it?",
+      answer:
+        "They visit this page, drop the .locked file on it and type the password. Nothing needs to be installed.",
+    },
+    {
+      question: "Is this stronger than a password on a ZIP file?",
+      answer:
+        "Older ZIP passwords are weak and easy to break. This uses AES-256 with 600,000 rounds of key making, so its strength is really the strength of your password.",
+    },
+    {
+      question: "Can the file be opened without this site?",
+      answer:
+        "Not with 7-Zip or WinZip, but any programmer can. Bytes 0 to 7 are TMLOCK1 and a zero, 8 to 11 the PBKDF2 rounds, 12 to 27 the salt, 28 to 34 a nonce prefix, 35 to 38 the size of the sealed name, then the sealed name and the contents in 1 MiB pieces, each with a 16-byte tag. A piece's nonce is the prefix, its number in 4 bytes and a last byte that is 1 only on the final piece. The first 35 bytes are the additional data. Numbers are big-endian.",
+    },
+    {
+      question: "Is there a size limit?",
+      answer:
+        "No set one. The file is read a megabyte at a time, so what counts is having disk space for the copy.",
+    },
+  ],
+  "csv-to-excel": [
+    {
+      question: "Will my leading zeros survive?",
+      answer:
+        "Yes. A value like 007 or 01234 is stored as text, so Excel shows it exactly as written.",
+    },
+    {
+      question: "Why are my dates still text?",
+      answer:
+        "Only dates written year first, such as 2024-03-01, are turned into Excel dates. 03/04/2024 is March in one country and April in another, so it is left alone.",
+    },
+    {
+      question: "Can a CSV with formulas harm me?",
+      answer:
+        "Not through this file. A value that begins with an equals sign is stored as text and is not run.",
+    },
+    {
+      question: "What if my CSV is bigger than Excel allows?",
+      answer:
+        "Rows past 1,048,576 go onto further sheets, each with the column names repeated.",
+    },
+  ],
+  "json-to-excel": [
+    {
+      question: "What shape does the JSON need to be?",
+      answer:
+        "A list of objects, like [{\"name\": \"Alice\"}, {\"name\": \"Bob\"}]. If the list is inside a wrapper object, paste only the list.",
+    },
+    {
+      question: "What happens to nested objects?",
+      answer:
+        "They become columns named by their path, such as address.city. Lists stay in one cell as JSON.",
+    },
+    {
+      question: "Will long ids be rounded?",
+      answer:
+        "No. A number with more than 15 digits is stored as text, because Excel would change its last digits.",
+    },
+    {
+      question: "Can I get a CSV instead?",
+      answer:
+        "Yes, JSON to CSV does the same opening out and gives you a plain text file.",
+    },
+  ],
+  "json-compare": [
+    {
+      question: "Does the order of keys matter?",
+      answer:
+        "No. An object with the same names and values in another order is the same object.",
+    },
+    {
+      question: "Does the order of a list matter?",
+      answer:
+        "By default, yes. Choose Any order if your lists are really sets, and only missing or new items are shown.",
+    },
+    {
+      question: "What does the path mean?",
+      answer:
+        "It says where the value is. $ is the whole document, a dot steps into a name, and a number in brackets is a position in a list, counted from zero.",
+    },
+    {
+      question: "Are 1 and \"1\" the same?",
+      answer:
+        "No. One is a number and the other is text, so it is reported as a change. 1 and 1.0 are the same number.",
+    },
+  ],
+  "xml-to-json": [
+    {
+      question: "How are attributes shown?",
+      answer:
+        "With an @ in front of the name, such as \"@id\": \"7\". That way an attribute and an element with the same name cannot clash.",
+    },
+    {
+      question: "Why is my list with one item not a list?",
+      answer:
+        "XML has no way to mark something as a list. An element that appears once becomes a single value, and one that repeats becomes a list.",
+    },
+    {
+      question: "Are numbers turned into numbers?",
+      answer:
+        "Only if you choose Read numbers, and only when nothing is lost. 007 and 1.50 stay as text.",
+    },
+    {
+      question: "Can I turn JSON back into XML?",
+      answer:
+        "Not here. The JSON does not record comments or the exact order of mixed text, so the original could not be rebuilt faithfully.",
     },
   ],
 };

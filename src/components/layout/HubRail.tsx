@@ -40,7 +40,7 @@ export function HubRail({ sections }: { sections: HubRailSection[] }) {
 
   return (
     <div className="flex flex-col gap-[9px]">
-      <span className="font-mono text-[9.5px] leading-none font-medium tracking-[0.14em] text-text-muted">
+      <span className="font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted">
         ON THIS PAGE
       </span>
       {sections.map((s) => (
@@ -56,7 +56,7 @@ export function HubRail({ sections }: { sections: HubRailSection[] }) {
           )}
         >
           {s.title}{" "}
-          <span className="font-mono text-[10.5px] text-text-muted">{s.count}</span>
+          <span className="font-mono text-[12px] text-text-muted">{s.count}</span>
         </a>
       ))}
     </div>

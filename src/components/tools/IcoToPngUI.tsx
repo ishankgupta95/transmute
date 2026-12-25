@@ -21,9 +21,10 @@ import {
   CanvasStage,
   StatStrip,
 } from "@/components/tools/ToolCanvas";
+import { useLatestRun } from "@/hooks/useLatestRun";
 import { parseIco, extractIcoEntry, type IcoEntry } from "@/lib/tools/ico-decode";
 import { loadImage, canvasToBlob } from "@/lib/tools/canvas-utils";
-import { triggerDownload } from "@/lib/utils/download";
+import { downloadFilesAsZip, triggerDownload } from "@/lib/utils/download";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { cn } from "@/lib/utils/cn";
 import { CANVAS_COLUMN, SCROLL_CLASS, STAGE_GROW } from "@/components/workspace/shared";
@@ -95,6 +96,7 @@ interface IcoToPngUIProps {
 }
 
 export function IcoToPngUI({ acceptFormats }: IcoToPngUIProps) {
+  const latest = useLatestRun();
   const [file, setFile] = useState<File | null>(null);
   // ICO and CUR share the container byte-for-byte, and a .cur really does
   // turn up named .ico. The parse says which, so the page can too.
@@ -141,6 +143,7 @@ export function IcoToPngUI({ acceptFormats }: IcoToPngUIProps) {
   const handleFiles = useCallback(async (files: File[]) => {
     const f = files[0];
     if (!f) return;
+    const isCurrent = latest.start();
     setFile(f);
     clearRun();
     setError(null);
@@ -156,6 +159,7 @@ export function IcoToPngUI({ acceptFormats }: IcoToPngUIProps) {
         failure, the way `jfif-to-jpg.ts` does — so the catch below prints the
         message rather than inventing a generic one over it.
       */
+      if (!isCurrent()) return;
       const directory = parseIco(bytes);
       const built: IcoImage[] = directory.entries.map((entry) => {
         const payload = extractIcoEntry(bytes, entry);
@@ -175,11 +179,12 @@ export function IcoToPngUI({ acceptFormats }: IcoToPngUIProps) {
       // in it is three things the user came for, not one.
       setSelected(new Set(built.map((img) => img.entry.index)));
     } catch (err) {
+      if (!isCurrent()) return;
       setError(
         err instanceof Error ? err.message : "This file's icon directory could not be read.",
       );
     }
-  }, [clearRun]);
+  }, [clearRun, latest]);
 
   const toggle = useCallback(
     (index: number) => {
@@ -308,20 +313,22 @@ export function IcoToPngUI({ acceptFormats }: IcoToPngUIProps) {
   }, [file, images, selected]);
 
   const handleReset = useCallback(() => {
+    latest.cancel();
+    setIsProcessing(false);
     setFile(null);
     setImages([]);
     setSelected(new Set());
     clearRun();
     setUnreadable(0);
     setError(null);
-  }, [clearRun]);
+  }, [clearRun, latest]);
 
   if (!file) {
     return (
       <DropZone
         accept={acceptFormats}
         onFiles={(files) => void handleFiles(files)}
-        label="Upload an .ico to unpack"
+        label="Drop an .ico to unpack"
       />
     );
   }
@@ -373,7 +380,7 @@ export function IcoToPngUI({ acceptFormats }: IcoToPngUIProps) {
                   or from the fact that this site's own png-to-ico writes PNG
                   entries would all be inference — one .ico can carry both.
                 */
-                const badge = entry.lossless ? "PNG · BYTE SLICE" : "BMP · RE-ENCODED";
+                const badge = entry.lossless ? "PNG · copied" : "BMP · re-encoded";
                 // Bigger entries get a bigger plate, capped so a 256×256 does
                 // not push the 16×16 off the row.
                 const box = Math.min(96, Math.max(34, entry.width));
@@ -401,12 +408,12 @@ export function IcoToPngUI({ acceptFormats }: IcoToPngUIProps) {
                         <img src={previewUrl} alt="" className="size-full object-contain" />
                       )}
                     </span>
-                    <span className="font-mono text-[10.5px] leading-none font-medium text-neutral-300">
+                    <span className="font-mono text-[12px] leading-none font-medium text-neutral-300">
                       {entry.width}×{entry.height}
                     </span>
                     <span
                       className={cn(
-                        "font-mono text-[9.5px] leading-none",
+                        "font-mono text-[11px] leading-none",
                         entry.lossless ? "text-accent-300" : "text-text-muted",
                       )}
                     >
@@ -473,8 +480,8 @@ export function IcoToPngUI({ acceptFormats }: IcoToPngUIProps) {
           {/* "EVERY ICON" has to mean every icon, so a run that dropped one
               does not get to say it. */}
           {outputs.length > 0 && failures.length === 0 && losslessOut === outputs.length
-            ? "EVERY ICON CAME OUT AS THE PNG ALREADY INSIDE THE FILE — NO DECODE, NO RE-ENCODE"
-            : "CLICK AN ICON TO INCLUDE OR EXCLUDE IT"}
+            ? "Every icon came out as the PNG already inside the file — no decode, no re-encode"
+            : "Click an icon to include or exclude it"}
         </CanvasFootnote>
       </div>
 
@@ -488,20 +495,25 @@ export function IcoToPngUI({ acceptFormats }: IcoToPngUIProps) {
             {isProcessing && (
               <ToolProgress phase="EXTRACTING" percent={null} label="Extracting icons" />
             )}
-            {/*
-              Three branches, and the middle one is deliberately empty. With
-              several icons extracted there is no single file to put behind a
-              primary, and routing them through `downloadFilesAsZip` would put
-              a ZIP between the user and a 32×32 they are already looking at —
-              so each one is its own button in the rail's DOWNLOADS list.
-            */}
+            {/* Several icons go down together as one ZIP from here; each is also
+                its own button in the rail's DOWNLOADS list. */}
             {outputs.length === 1 ? (
               <DownloadButton
                 blob={outputs[0].blob}
                 fileName={outputs[0].fileName}
                 className="w-full justify-center"
               />
-            ) : outputs.length > 1 ? null : (
+            ) : outputs.length > 1 ? (
+              <ToolActions
+                primaryLabel={`Download ${outputs.length} PNGs (ZIP)`}
+                onPrimary={() =>
+                  void downloadFilesAsZip(
+                    outputs.map((o) => ({ blob: o.blob, name: o.fileName })),
+                    `${(file?.name ?? "icons").replace(/\.[^.]+$/, "")}-png.zip`,
+                  )
+                }
+              />
+            ) : (
               <ToolActions
                 primaryLabel={
                   isProcessing
@@ -513,9 +525,9 @@ export function IcoToPngUI({ acceptFormats }: IcoToPngUIProps) {
               />
             )}
             {outputs.length > 0 && !isProcessing && (
-              <ToolResetLink onClick={handleExtract} label="EXTRACT AGAIN" />
+              <ToolResetLink onClick={handleExtract} label="Extract again" />
             )}
-            <ToolResetLink onClick={handleReset} label={outputs.length > 0 ? "OPEN ANOTHER" : "CLEAR"} />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -536,7 +548,7 @@ export function IcoToPngUI({ acceptFormats }: IcoToPngUIProps) {
               Deselect all
             </button>
           </div>
-          <p className="m-0 font-body text-[11px] leading-[1.4] text-text-muted">
+          <p className="m-0 font-body text-[12px] leading-[1.4] text-text-muted">
             An .ico is a container, not one picture. Every size in it is listed above; pick the
             ones you want and each comes out as its own PNG.
           </p>
@@ -555,12 +567,6 @@ export function IcoToPngUI({ acceptFormats }: IcoToPngUIProps) {
           />
         </ToolAsideSection>
 
-        {/*
-          Every output is its own file and its own click. There is no ZIP on
-          purpose: an .ico holds a handful of icons, and a ZIP would put a
-          second unpacking step between the user and a 32×32 they can already
-          see on screen.
-        */}
         {outputs.length > 1 && (
           <ToolAsideSection label="DOWNLOADS">
             {outputs.map((out) => (
@@ -571,11 +577,11 @@ export function IcoToPngUI({ acceptFormats }: IcoToPngUIProps) {
                 aria-label={`Download ${out.fileName}`}
                 className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-left transition-colors duration-200 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                <span className="font-mono text-[11px] text-neutral-300">
+                <span className="font-mono text-[12px] text-neutral-300">
                   {out.entry.width}×{out.entry.height}
                 </span>
-                <span className="font-body text-[10.5px] text-text-muted">
-                  {formatFileSize(out.blob.size)} · {out.lossless ? "byte slice" : "re-encoded"}
+                <span className="font-body text-[12px] text-text-muted">
+                  {formatFileSize(out.blob.size)} · {out.lossless ? "copied" : "re-encoded"}
                 </span>
               </button>
             ))}
@@ -596,7 +602,7 @@ export function IcoToPngUI({ acceptFormats }: IcoToPngUIProps) {
             [
               "Directory",
               unreadable > 0
-                ? `${declaredEntries} ENTRIES (${images.length} READABLE), ${6 + 16 * declaredEntries} BYTES`
+                ? `${declaredEntries} entries (${images.length} readable), ${6 + 16 * declaredEntries} bytes`
                 : `${declaredEntries} ENTRIES, ${6 + 16 * declaredEntries} BYTES`,
             ],
             ["Stored as PNG", `${pngEntries} OF ${images.length}`],
@@ -606,19 +612,19 @@ export function IcoToPngUI({ acceptFormats }: IcoToPngUIProps) {
         />
 
         <ToolAsideSection label="WHAT COMES OUT">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             An icon stored as a PNG is copied straight out of the container — no decode, no
             canvas, no re-encode, so the file you get is byte for byte the one that was inside.
             An icon stored as a bitmap cannot be, because a bitmap is not a PNG; it is decoded
             and written out again. The badge under each icon says which one you are looking at,
             and it is read out of the icon directory rather than inferred.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Your browser, left to itself, would decode an .ico to exactly one image and never
             say which — decoders generally prefer the largest, then the deepest colour. Reading
             the directory is what lets every size be offered.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Going the other way?{" "}
             <Link href="/png-to-ico" className="text-accent underline hover:text-accent-hover">
               PNG to ICO

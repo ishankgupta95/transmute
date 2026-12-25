@@ -208,8 +208,8 @@ export function PdfPermissionsUI() {
           </p>
           {output && (
             <CanvasFootnote>
-              THE DOWNLOAD STILL OPENS FOR ANYONE — WHAT CHANGED IS WHAT READERS ARE ASKED TO
-              ALLOW.
+              The download still opens for anyone — what changed is what readers are asked to
+              allow.
             </CanvasFootnote>
           )}
         </>
@@ -240,11 +240,11 @@ export function PdfPermissionsUI() {
                   placeholder="Required"
                   disabled={disabled}
                 />
-                <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                   {`Required, and it does not lock the document — the file still opens for anyone. It is the password a reader asks for before letting someone change these settings, and qpdf will not write them without one. Up to ${maxBytes} bytes at AES-${bits}.`}
                 </span>
                 {output && (
-                  <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                  <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                     The owner password was cleared from this page the moment the restricted file
                     was written, so nothing here is still holding it. Type it again to run once
                     more.
@@ -264,7 +264,7 @@ export function PdfPermissionsUI() {
                   }}
                   options={BITS_OPTIONS}
                 />
-                <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                   Permissions are stored in the file&apos;s encryption dictionary, so writing them
                   means encrypting — with an empty open password, which is why the file still
                   opens for anyone. AES-128 opens in more places; the old RC4 modes are not
@@ -285,15 +285,15 @@ export function PdfPermissionsUI() {
             </ToolAsideSection>
 
             <ToolAsideSection label="WHAT THIS DOES">
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 qpdf writes the permission settings into the file in this tab. Nothing is
                 uploaded, and the pages, text, images and form fields come through unchanged.
               </span>
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 The document opens with no password, exactly as it does now. Only what readers are
                 asked to allow changes.
               </span>
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 Because it opens without a password, anyone can also take these restrictions back
                 off without one. They state intent; they do not enforce it.
               </span>

@@ -352,7 +352,7 @@ export function FlattenPdfUI() {
                       <span className="flex min-w-0 flex-col gap-1.5">
                         <span
                           title={field.name}
-                          className="truncate font-body text-[11.5px] leading-[1.3] text-neutral-300"
+                          className="truncate font-body text-[12.5px] leading-[1.3] text-neutral-300"
                         >
                           {field.name}
                         </span>
@@ -362,7 +362,7 @@ export function FlattenPdfUI() {
                               <span
                                 key={badge.label}
                                 className={cn(
-                                  "rounded-[4px] border px-1.5 py-[3px] font-mono text-[9px] leading-none tracking-[0.08em]",
+                                  "rounded-[4px] border px-1.5 py-[3px] font-mono text-[11px] leading-none tracking-[0.08em]",
                                   badge.tone === "blocked"
                                     ? "border-error/40 text-error"
                                     : "border-border text-text-muted",
@@ -374,19 +374,19 @@ export function FlattenPdfUI() {
                           </span>
                         )}
                       </span>
-                      <span className="font-mono text-[10px] leading-none tracking-[0.08em] text-text-muted">
+                      <span className="font-mono text-[11px] leading-none tracking-[0.08em] text-text-muted">
                         {KIND_LABEL[field.kind]}
                       </span>
                       <span
                         title={fieldValueLabel(field)}
                         className={cn(
-                          "truncate font-mono text-[11px] leading-[1.3]",
+                          "truncate font-mono text-[12px] leading-[1.3]",
                           hasValue(field) ? "text-accent-300" : "text-text-muted",
                         )}
                       >
                         {fieldValueLabel(field)}
                       </span>
-                      <span className="text-right font-mono text-[11px] leading-none text-text-muted">
+                      <span className="text-right font-mono text-[12px] leading-none text-text-muted">
                         {pageLabel(field)}
                       </span>
                     </div>
@@ -455,8 +455,8 @@ export function FlattenPdfUI() {
           that.
         */}
         <CanvasFootnote>
-          FLATTENING IS PERMANENT — THE FIELDS ARE DELETED AND THEIR VALUES BECOME PAGE CONTENT.
-          KEEP THE ORIGINAL IF THE ANSWERS MIGHT NEED TO CHANGE.
+          Flattening is permanent — the fields are deleted and their values become page content.
+          Keep the original if the answers might need to change.
         </CanvasFootnote>
       </div>
 
@@ -485,7 +485,7 @@ export function FlattenPdfUI() {
                 primaryDisabled={!canFlatten || status === "processing" || status === "reading"}
               />
             )}
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           </>
         }
       >
@@ -499,7 +499,7 @@ export function FlattenPdfUI() {
               ["Out", result ? formatFileSize(result.size) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             There is nothing to set. Flattening takes the whole form at once — every field on
             every page.
           </span>
@@ -511,14 +511,14 @@ export function FlattenPdfUI() {
               {blockedNames.map((name) => (
                 <span
                   key={name}
-                  className="truncate rounded-[5px] border border-error/40 px-2 py-1.5 font-mono text-[11px] leading-none text-error"
+                  className="truncate rounded-[5px] border border-error/40 px-2 py-1.5 font-mono text-[12px] leading-[1.4] text-error"
                   title={name}
                 >
                   {name}
                 </span>
               ))}
             </div>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Each of these fields is missing the appearance stream a flatten draws from. Nothing
               on this page can create one, so the run is refused instead of producing a document
               with those fields silently blank.
@@ -527,7 +527,7 @@ export function FlattenPdfUI() {
         )}
 
         <ToolAsideSection label="WHAT FLATTENING DOES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Each field&apos;s stored appearance is drawn into the page, and the field is then
             deleted. The document looks the same and there is nothing left to type into.
           </span>
@@ -538,12 +538,12 @@ export function FlattenPdfUI() {
             image. pdfjs read the typed string back out of a flattened page as
             text and reported zero annotations on it.
           */}
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Nothing is turned into a picture. The appearance already in the file is re-used as a
             drawing on the page, so text that was typed into a field stays real text you can
             select and search.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Annotations that are not form fields — sticky notes, comments, stamps — are left
             exactly where they were. Only fields are touched.
           </span>
@@ -553,19 +553,19 @@ export function FlattenPdfUI() {
             discarding them, so selling this as a size win would be a lie the
             user can check against the two numbers in the stat strip.
           */}
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             It is not a way to make a PDF smaller. The appearances move into the page rather than
             going away, so the result comes back about the same size and can be slightly larger.
           </span>
         </ToolAsideSection>
 
         <ToolAsideSection label="WHEN IT REFUSES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             A flatten draws from the appearance stream stored with each field. Some fields have
             none — an unsigned signature field is the classic example — and this page names them
             and stops, instead of writing a document where those fields have quietly gone blank.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             It stops before touching anything for a reason: fields are deleted as they are baked,
             so a failure half-way through leaves a document that cannot be saved at all. The
             trade is that the check is strict, and a form it refuses may be one that would have

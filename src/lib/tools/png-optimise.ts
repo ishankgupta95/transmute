@@ -34,8 +34,8 @@ const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
  * still 298 MB after a 1.3 KB image went through next. wasm32 cannot return
  * that memory, and the pool reuses workers, so the high-water mark is
  * permanent for the life of the page. 12 MP is where a phone browser can still
- * be expected to survive it, and it is also what bounds the WAIT — ~570 ms per
- * megapixel, so 12 MP is already a five-second job.
+ * be expected to survive it, and it is also what bounds the WAIT — up to 1.5 s
+ * per megapixel, so 12 MP can already be a twenty-second job.
  *
  * It is NOT, on its own, what bounds the memory: see the raster cap below.
  */
@@ -64,8 +64,11 @@ export const PNG_RASTER_BYTE_LIMIT = 48_000_000;
  */
 export const MAX_OXIPNG_LEVEL = 4;
 
-/** MEASURED: ~570 ms per megapixel at level 2 on Apple silicon. */
-export const OXIPNG_MS_PER_MEGAPIXEL = 570;
+/**
+ * MEASURED 2026-12-24 at level 2 on Apple silicon: 600–820 ms per megapixel on
+ * three screenshots, 1,507 on a photo. The slow end, because it warns of a wait.
+ */
+export const OXIPNG_MS_PER_MEGAPIXEL = 1500;
 
 /**
  * The one message a non-PNG gets. It has to be ours: EVERY oxipng failure —

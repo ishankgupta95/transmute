@@ -18,6 +18,7 @@ import {
   CanvasHeader,
   lineCount,
   StatStrip,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
@@ -32,8 +33,6 @@ import {
   CSV_DELIMITERS,
   csvFileNames,
   csvZipName,
-  excelSerialToIsoDate,
-  EXAMPLE_DATE_SERIAL,
   readXlsx,
   rowsToCsv,
   XlsxReadError,
@@ -41,16 +40,6 @@ import {
   type XlsxSheet,
   type XlsxWorkbook,
 } from "@/lib/tools/xlsx";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 /**
  * How many rows of the selected sheet are drawn.
@@ -85,27 +74,17 @@ function lossNotes(sheets: XlsxSheet[], workbook: XlsxWorkbook): string[] {
   const notes: string[] = [];
   const sum = (pick: (s: XlsxSheet) => number) => sheets.reduce((n, s) => n + pick(s), 0);
 
-  /*
-    The epoch and the worked example are both read off THIS workbook. A file
-    carrying `<workbookPr date1904="1"/>` counts its serials from 1904-01-01,
-    which is 1462 days away from the usual reading of the same number, so a
-    hardcoded pair is wrong for those files even when its arithmetic is right.
-  */
-  const epoch = date1904 ? "1904-01-01" : "1899-12-30";
-  const exampleDate = excelSerialToIsoDate(EXAMPLE_DATE_SERIAL, date1904);
-  const example = exampleDate ? ` — ${EXAMPLE_DATE_SERIAL} rather than ${exampleDate}` : "";
-
-  const dates = sum((s) => s.dateFormattedCells);
+  const unwritten = sum((s) => s.unwrittenDates);
   const numbers = sum((s) => s.numericCells);
   if (!styleTableRead && numbers > 0) {
     // Only worth saying when there is something to be in doubt about: a sheet
     // with no numbers in it has no dates in it either, style table or not.
     notes.push(
-      `This workbook has no readable style table, and a date in XLSX is only a date because a style says so. ${numbers} ${plural(numbers, "cell holds", "cells hold")} a plain number and there is no way to tell which of ${plural(numbers, "it is", "them are")} really a date, so ${plural(numbers, "it comes", "they come")} out exactly as stored — a date among them would read as a count of days since ${epoch}.`,
+      `This workbook has no readable style table, and a date in XLSX is only a date because a style says so. ${numbers} ${plural(numbers, "cell holds", "cells hold")} a plain number, and any of them that was a date comes out as a count of days since ${date1904 ? "1904-01-01" : "1899-12-30"}.`,
     );
-  } else if (styleTableRead && dates > 0) {
+  } else if (unwritten > 0) {
     notes.push(
-      `${dates} ${plural(dates, "cell")} in the selected ${plural(sheets.length, "sheet")} ${plural(dates, "carries", "carry")} a date or time format, and the raw serial number is what the CSV holds${example}. XLSX stores a date as a plain count of days since ${epoch} and leaves the rendering to a style, and this tool does not re-implement Excel's format language: a date written on the wrong calendar is a silent error, where a bare number is an obvious one.`,
+      `${unwritten} ${plural(unwritten, "cell is", "cells are")} formatted as a date but ${plural(unwritten, "holds", "hold")} a number that is not a day on the calendar, so the number is written instead.`,
     );
   }
 
@@ -360,7 +339,7 @@ export function XlsxToCsvUI() {
                     <button
                       onClick={handleCopy}
                       aria-label={copied ? "Copied CSV" : "Copy CSV"}
-                      className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                      className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                     >
                       {copied ? "Copied!" : "Copy"}
                     </button>
@@ -383,11 +362,11 @@ export function XlsxToCsvUI() {
 
             {truncated && activeSheet && (
               <CanvasFootnote>
-                PREVIEWING THE FIRST{" "}
+                Previewing the first{" "}
                 {PREVIEW_ROWS}{" "}
-                OF{" "}
+                of{" "}
                 {activeSheet.rowCount.toLocaleString()}{" "}
-                ROWS — COPY AND DOWNLOAD CARRY ALL OF THEM
+                rows — copy and download carry all of them
               </CanvasFootnote>
             )}
           </>
@@ -419,7 +398,7 @@ export function XlsxToCsvUI() {
                   primaryDisabled={outputFiles.length === 0}
                 />
               )}
-              <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             </>
           ) : undefined
         }
@@ -438,11 +417,11 @@ export function XlsxToCsvUI() {
                   />
                   <label
                     htmlFor={`xlsx-sheet-${i}`}
-                    className="min-w-0 flex-1 cursor-pointer truncate font-body text-[12.5px] text-neutral-300"
+                    className="min-w-0 flex-1 cursor-pointer truncate font-body text-[13px] text-neutral-300"
                   >
                     {sheet.name}
                     {sheet.hidden && (
-                      <span className="ml-1.5 font-mono text-[9.5px] tracking-[0.08em] text-text-muted">
+                      <span className="ml-1.5 font-mono text-[11px] tracking-[0.08em] text-text-muted">
                         HIDDEN
                       </span>
                     )}
@@ -452,7 +431,7 @@ export function XlsxToCsvUI() {
                     onClick={() => setActive(i)}
                     aria-label={`Preview ${sheet.name}`}
                     className={cn(
-                      "shrink-0 cursor-pointer rounded-sm font-mono text-[10px] leading-none tracking-[0.04em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                      "shrink-0 cursor-pointer rounded-sm font-mono text-[11px] leading-none tracking-[0.04em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                       i === active
                         ? "text-accent"
                         : "text-text-muted hover:text-accent-200",
@@ -463,10 +442,10 @@ export function XlsxToCsvUI() {
                 </div>
               ))}
             </div>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Every ticked sheet becomes its own CSV. Click a sheet&rsquo;s row × column count
               to preview it. One sheet saves as a{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">.csv</code>; two or
+              <code className="font-mono text-[12px] text-neutral-300">.csv</code>; two or
               more come down as a single ZIP, because a browser cancels most of a burst of
               downloads fired at once.
             </span>
@@ -482,13 +461,13 @@ export function XlsxToCsvUI() {
               onChange={setDelimiterId}
               options={DELIMITER_OPTIONS}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {delimiter.note}
             </span>
           </ToolControl>
 
           <ToolControl label="ENCODING">
-            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
               <input
                 type="checkbox"
                 checked={bom}
@@ -497,7 +476,7 @@ export function XlsxToCsvUI() {
               />
               Start the file with a UTF-8 byte-order mark
             </label>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               The download is UTF-8 either way. Excel on Windows reads a CSV in the system
               codepage unless the file opens with this three-byte mark, so accented names
               arrive mangled without it. It is off by default because many scripting and
@@ -526,7 +505,7 @@ export function XlsxToCsvUI() {
                 ],
               ]}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Fields are quoted only where RFC 4180 requires it — when a value contains the
               separator, a double quote or a line break — and internal quotes are doubled.
               Rows end with CRLF, which is what Excel writes. Empty cells and empty rows in

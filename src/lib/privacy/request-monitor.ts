@@ -1,7 +1,7 @@
 /**
  * Count the network requests this page actually makes, split by origin.
  *
- * WHY THIS EXISTS. The tool status bar read `0 BYTES SENT` — a hard-coded
+ * WHY THIS EXISTS. The tool page read `0 BYTES SENT` — a hard-coded
  * string. It is true, but it is the same shape of claim as the `READY` that was
  * taken off the ENGINE cell two waves ago: a sentence about the machine that
  * nothing on the machine checked. This site's whole argument is that it does
@@ -88,16 +88,14 @@ export function tallyAll(urls: readonly string[], pageOrigin: string): RequestTa
 }
 
 /**
- * The status-bar sentence for a tally.
- *
- * Says REQUESTS, never bytes, for the reason in the header. The cross-origin
- * half is only spoken when it is non-zero: a permanent "0 OFF-ORIGIN" beside
- * every page is noise, whereas a number appearing is the signal.
+ * The sentence under the spec panel. Says requests, never bytes, for the
+ * reason in the header, and names what the off-site ones are for.
  */
 export function describeTally(tally: RequestTally): string {
-  const own = `${tally.sameOrigin} REQUEST${tally.sameOrigin === 1 ? "" : "S"}`;
-  if (tally.crossOrigin === 0) return `${own} · NONE OFF-ORIGIN`;
-  return `${own} · ${tally.crossOrigin} OFF-ORIGIN`;
+  const all = tally.sameOrigin + tally.crossOrigin;
+  const made = `This page has made ${all} request${all === 1 ? "" : "s"}`;
+  if (tally.crossOrigin === 0) return `${made}, all to this site.`;
+  return `${made}, ${tally.crossOrigin} of them to other sites for analytics.`;
 }
 
 /**

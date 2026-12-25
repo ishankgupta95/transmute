@@ -25,7 +25,7 @@ const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 const STAT = "flex flex-col gap-[5px] bg-bg-primary px-[18px] py-3";
 const STAT_KEY =
-  "font-mono text-[9.5px] leading-none tracking-[0.12em] text-text-muted";
+  "font-mono text-[11px] leading-none tracking-[0.06em] text-text-muted";
 const STAT_VALUE = "font-mono text-[15px] leading-none font-medium";
 
 export function CategoryHubPage({
@@ -54,7 +54,7 @@ export function CategoryHubPage({
 
         <div className="relative mx-auto max-w-[1440px]">
           <nav aria-label="Breadcrumb" className="mb-[26px]">
-            <ol className="flex items-center gap-2 font-mono text-[11px] leading-none text-text-muted">
+            <ol className="flex items-center gap-2 font-mono text-[12px] leading-none text-text-muted">
               <li>
                 <Link
                   href="/"
@@ -146,14 +146,14 @@ export function CategoryHubPage({
 
           {category && category.formats.length > 0 && (
             <div className="flex flex-col gap-2.5">
-              <span className="font-mono text-[9.5px] leading-none font-medium tracking-[0.14em] text-text-muted">
+              <span className="font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted">
                 I HAVE A…
               </span>
               <div className="flex flex-wrap gap-[5px]">
                 {category.formats.map((f) => (
                   <span
                     key={f}
-                    className="rounded-[6px] border border-border px-[9px] py-[5px] font-mono text-[10.5px] leading-none font-medium whitespace-nowrap text-neutral-400"
+                    className="rounded-[6px] border border-border px-[9px] py-[5px] font-mono text-[12px] leading-none font-medium whitespace-nowrap text-neutral-400"
                   >
                     {f}
                   </span>
@@ -176,7 +176,7 @@ export function CategoryHubPage({
                     {section.title}
                   </h2>
                   {section.caption && (
-                    <span className="font-mono text-[11px] leading-none text-text-muted">
+                    <span className="font-mono text-[12px] leading-none text-text-muted">
                       {section.caption}
                     </span>
                   )}
@@ -194,11 +194,11 @@ export function CategoryHubPage({
                       <span className="font-body text-[13.5px] leading-[1.3] font-medium text-text-primary">
                         {getWorkspaceTool(tool.slug)?.name ?? tool.name}
                       </span>
-                      <span className="line-clamp-2 font-body text-[11.5px] leading-[1.45] text-text-muted">
+                      <span className="line-clamp-2 font-body text-[12.5px] leading-[1.45] text-text-muted">
                         {tool.hubLine ?? tool.description}
                       </span>
                     </span>
-                    <span className="flex-none font-mono text-[10px] leading-none whitespace-nowrap text-accent-300">
+                    <span className="flex-none font-mono text-[11px] leading-none whitespace-nowrap text-accent-300">
                       {getWorkspaceTool(tool.slug)?.route}
                     </span>
                   </Link>

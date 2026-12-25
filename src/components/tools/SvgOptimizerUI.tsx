@@ -21,13 +21,14 @@ import {
   CanvasHeader,
   lineCount,
   StatStrip,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
 import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN, MONO_LABEL } from "@/components/workspace/shared";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import { useCopied } from "@/hooks/useCopied";
 import { cn } from "@/lib/utils/cn";
 import { formatFileSize } from "@/lib/utils/file-helpers";
@@ -58,16 +59,6 @@ import {
 } from "@/lib/tools/svg-optimize";
 
 /**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
-
-/**
  * How much of either pane is drawn. An icon is a few hundred bytes and a map
  * export is megabytes, and a `<pre>` lays out every character it is handed.
  * The copy button and the download carry the whole file either way, and the
@@ -77,7 +68,7 @@ const PREVIEW_LIMIT = 40_000;
 
 /*
   The whole file is parsed into a node tree and rewritten synchronously in this
-  tab, so this zone may not print the absolute "NO SIZE CAP" — the registry
+  tab, so this zone may not print the absolute "No size limit" — the registry
   entry's own block carries the reasoning. Read off the registry rather than
   retyped, exactly as HashGeneratorUI does, so the spec row on the page and the
   line under the zone cannot drift apart.
@@ -86,9 +77,9 @@ const PREVIEW_LIMIT = 40_000;
   is narrower: it wants a `@/lib/workers/*-client` handoff, and there is none
   here). It DOES check that the slug named below still carries a note, so
   deleting `practicalLimitNote` from the registry goes red rather than quietly
-  putting "NO SIZE CAP" back on the page.
+  putting "No size limit" back on the page.
 */
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("svg-optimizer")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["svg-optimizer"].practicalLimitNote;
 
 /**
  * The diff is a second full parse plus a line-by-line comparison, so it is
@@ -100,8 +91,8 @@ const DIFF_LIMIT = 60_000;
 const DRAWER =
   "-mx-4 flex animate-tm-drawer flex-col gap-3.5 border-t border-border bg-text-primary/3 px-4 py-3.5 motion-reduce:animate-none";
 
-const HINT = "font-body text-[10.5px] leading-[1.5] text-text-muted";
-const CHECK_ROW = "flex cursor-pointer items-start gap-2.5 font-body text-[12.5px] text-neutral-300";
+const HINT = "font-body text-[12px] leading-[1.5] text-text-muted";
+const CHECK_ROW = "flex cursor-pointer items-start gap-2.5 font-body text-[13px] text-neutral-300";
 const CHECK_BOX = "mt-px size-4 shrink-0 rounded-sm border-border accent-accent";
 
 export function SvgOptimizerUI() {
@@ -326,7 +317,7 @@ export function SvgOptimizerUI() {
                             part.added
                               ? "bg-success/20 text-success"
                               : part.removed
-                                ? "bg-error/20 text-error line-through"
+                                ? "bg-error/10 text-error line-through"
                                 : "text-neutral-400"
                           }
                         >
@@ -373,7 +364,7 @@ export function SvgOptimizerUI() {
                       <button
                         onClick={handleCopy}
                         aria-label={copied ? "Copied optimised SVG" : "Copy optimised SVG"}
-                        className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                        className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                       >
                         {copied ? "Copied!" : "Copy"}
                       </button>
@@ -394,12 +385,12 @@ export function SvgOptimizerUI() {
 
             {heavy && !armed && !error && (
               <CanvasFootnote>
-                {`${formatFileSize(sourceBytes)} OF SVG — PAST ${formatFileSize(AUTO_OPTIMIZE_LIMIT)} THE RUN WAITS FOR THE BUTTON, BECAUSE IT BLOCKS THIS TAB WHILE IT WORKS`}
+                {`${formatFileSize(sourceBytes)} of SVG — past ${formatFileSize(AUTO_OPTIMIZE_LIMIT)} the run waits for the button, because it blocks this tab while it works`}
               </CanvasFootnote>
             )}
             {view === "panes" && output.length > PREVIEW_LIMIT && (
               <CanvasFootnote>
-                {`PREVIEWING THE FIRST ${PREVIEW_LIMIT.toLocaleString()} OF ${output.length.toLocaleString()} CHARACTERS — COPY AND DOWNLOAD CARRY ALL OF IT`}
+                {`Previewing the first ${PREVIEW_LIMIT.toLocaleString()} of ${output.length.toLocaleString()} characters — copy and download carry all of it`}
               </CanvasFootnote>
             )}
           </>
@@ -421,7 +412,7 @@ export function SvgOptimizerUI() {
               {heavy && !armed && (
                 <ToolActions primaryLabel="Optimise SVG" onPrimary={handleRun} />
               )}
-              <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             </>
           ) : undefined
         }
@@ -526,7 +517,7 @@ export function SvgOptimizerUI() {
                 )}
               >
                 <span className={cn(MONO_LABEL, "text-text-muted")}>RISKY DEFAULTS</span>
-                <span className="font-mono text-[10px] leading-none text-text-muted opacity-60">
+                <span className="font-mono text-[11px] leading-none text-text-muted">
                   {`${RISKY_DEFAULT_PLUGINS.length - disabled.length} OF ${RISKY_DEFAULT_PLUGINS.length} ON`}
                 </span>
                 <span

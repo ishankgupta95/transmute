@@ -8,50 +8,26 @@ import { isWebCodecsEncodeSupported } from "@/lib/utils/webcodecs-support";
   wants present.
 */
 
-function stubEncoders() {
-  vi.stubGlobal("VideoEncoder", function VideoEncoder() {});
-  vi.stubGlobal("AudioEncoder", function AudioEncoder() {});
-  vi.stubGlobal("VideoFrame", function VideoFrame() {});
+const APIS = ["VideoEncoder", "VideoDecoder", "AudioEncoder", "VideoFrame"];
+
+function stub(names: string[]) {
+  for (const name of names) vi.stubGlobal(name, function Stub() {});
 }
 
-function stubRvfc() {
-  Object.defineProperty(HTMLVideoElement.prototype, "requestVideoFrameCallback", {
-    value() {},
-    configurable: true,
-  });
-}
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  delete (HTMLVideoElement.prototype as { requestVideoFrameCallback?: unknown })
-    .requestVideoFrameCallback;
-});
+afterEach(() => vi.unstubAllGlobals());
 
 describe("isWebCodecsEncodeSupported", () => {
   it("returns false in bare jsdom (no WebCodecs at all)", () => {
     expect(isWebCodecsEncodeSupported()).toBe(false);
   });
 
-  it("returns true when all four probes pass", () => {
-    stubEncoders();
-    stubRvfc();
+  it("returns true when all four are there", () => {
+    stub(APIS);
     expect(isWebCodecsEncodeSupported()).toBe(true);
   });
 
-  it("returns false without requestVideoFrameCallback even with the encoder globals", () => {
-    stubEncoders();
-    expect(isWebCodecsEncodeSupported()).toBe(false);
-  });
-
-  it("returns false when only requestVideoFrameCallback exists (the decode-only browser)", () => {
-    stubRvfc();
-    expect(isWebCodecsEncodeSupported()).toBe(false);
-  });
-
-  it("returns false when AudioEncoder alone is missing", () => {
-    vi.stubGlobal("VideoEncoder", function VideoEncoder() {});
-    vi.stubGlobal("VideoFrame", function VideoFrame() {});
-    stubRvfc();
+  it.each(APIS)("returns false when only %s is missing", (missing) => {
+    stub(APIS.filter((name) => name !== missing));
     expect(isWebCodecsEncodeSupported()).toBe(false);
   });
 });

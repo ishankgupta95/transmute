@@ -71,6 +71,10 @@ const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")) as {
  * `node scripts/build-workers.mjs` emits `public/sw.js` and the worker bundles,
  * which are code this site wrote rather than engines it vendored — they are the
  * shell cache's business, not this module's.
+ *
+ * `/pdfjs/` is skipped too: 190 character maps and fonts of a few KB each, of
+ * which a PDF asks for one or two. The worker keeps the ones a visitor has used
+ * with the rest of the page, so there is nothing here to opt in to.
  */
 function servedArtifacts(): Map<string, string> {
   const served = new Map<string, string>();
@@ -78,6 +82,7 @@ function servedArtifacts(): Map<string, string> {
     if (!step.startsWith("cp ")) continue;
     const parts = step.slice(3).trim().split(/\s+/);
     const dest = parts.pop();
+    if (dest?.startsWith("public/pdfjs/")) continue;
     if (!dest?.startsWith("public/")) throw new Error(`unexpected cp destination: ${dest}`);
     const prefix = `${dest.replace(/^public/, "").replace(/\/$/, "")}/`;
     for (const source of parts) served.set(`${prefix}${basename(source)}`, source);
@@ -166,7 +171,7 @@ describe("the shape of the choice", () => {
   */
   it("accounts for every registered tool exactly once", () => {
     expect(TOOLS_WITHOUT_ENGINES + TOOLS_WITH_ENGINES).toBe(tools.length);
-    expect(tools.length).toBe(193);
+    expect(tools.length).toBe(209);
   });
 
   it("splits the engine-needing tools into FFmpeg and everything else", () => {
@@ -177,7 +182,7 @@ describe("the shape of the choice", () => {
 
   it("keeps the runtime-decided audio tools a subset of the FFmpeg tools", () => {
     // audio-decode.ts:411 reaches FFmpeg only after decodeAudioData rejects,
-    // so these twelve are inside the 32, not beside them.
+    // so these fourteen are inside the 34, not beside them.
     expect(TOOLS_WHERE_FFMPEG_IS_A_FALLBACK).toBeLessThan(TOOLS_NEEDING_FFMPEG);
     expect(TOOLS_WHERE_FFMPEG_IS_A_FALLBACK).toBeGreaterThan(0);
   });

@@ -190,11 +190,76 @@ test.describe("audio effects — real filters, real samples", () => {
    * THE 192 kHz TRAP.
    *
    * `loudnorm` is a double-precision filter that negotiates 192 kHz on its
-   * output link. Delete the `-ar` from `loudnormPass2Args` and this run still
+   * output link. Delete the `-ar` from `normalizeArgs` and this run still
    * exits 0, still produces a perfectly valid WAV, and still offers a download
    * — at 4.35x the size and a rate the user never chose. WAV output is used
    * deliberately: the MP3 arm caps at 48 kHz, so it cannot tell the two apart.
    */
+  test("normalize-audio holds a few peaks under the ceiling without moving the sound in time", async ({
+    page,
+  }) => {
+    // Six seconds of a quiet tone with a 20 ms burst, 14 dB louder, every second.
+    const rate = SOURCE_SAMPLE_RATE;
+    const pcm = new Int16Array(6 * rate);
+    for (let i = 0; i < pcm.length; i++) {
+      const into = (i % rate) - rate / 2;
+      const level = into >= 0 && into < rate * 0.02 ? 0.5 : 0.1;
+      pcm[i] = Math.round(32767 * level * Math.sin((2 * Math.PI * 440 * i) / rate));
+    }
+    const header = Buffer.alloc(44);
+    header.write("RIFF", 0);
+    header.writeUInt32LE(36 + pcm.byteLength, 4);
+    header.write("WAVEfmt ", 8);
+    header.writeUInt32LE(16, 16);
+    header.writeUInt16LE(1, 20);
+    header.writeUInt16LE(1, 22);
+    header.writeUInt32LE(rate, 24);
+    header.writeUInt32LE(rate * 2, 28);
+    header.writeUInt16LE(2, 32);
+    header.writeUInt16LE(16, 34);
+    header.write("data", 36);
+    header.writeUInt32LE(pcm.byteLength, 40);
+
+    await page.goto("/normalize-audio");
+    await uploadFixture(page, {
+      name: "bursts.wav",
+      mimeType: "audio/wav",
+      buffer: Buffer.concat([header, Buffer.from(pcm.buffer)]),
+    });
+    await chip(page, "Output format", "WAV").click();
+    const { bytes } = await runAndDownload(page, /^Normalise$/, "normalize-audio");
+    await expect(page.getByText("One gain, peaks held")).toBeVisible();
+
+    const at = bytes.indexOf("data", 12) + 8;
+    const out = new Int16Array(new Uint8Array(bytes.subarray(at)).buffer);
+    expect(Math.abs(out.length - pcm.length), "nothing is cut off or added").toBeLessThanOrEqual(2);
+
+    const peak = (samples: Int16Array, from: number, to: number) => {
+      let max = 0;
+      for (let i = from; i < to; i++) max = Math.max(max, Math.abs(samples[i]) / 32767);
+      return max;
+    };
+    // The tone, well clear of any burst, shows the gain that was applied.
+    const gain = peak(out, 100, rate / 4) / peak(pcm, 100, rate / 4);
+    const ceiling = 10 ** (-1.5 / 20);
+    note("limiter", { gainDb: dB(gain), peakDb: dB(peak(out, 0, out.length)) });
+    expect(0.5 * gain, "the bursts would have passed the ceiling").toBeGreaterThan(ceiling * 1.1);
+    expect(peak(out, 0, out.length)).toBeLessThanOrEqual(ceiling);
+
+    // Near the start and near the end, the output lines up with the source.
+    // Each window holds a burst: the bare tone would match at every period.
+    for (const start of [1000, 5 * rate + 1000]) {
+      let best = -Infinity;
+      let bestShift = NaN;
+      for (let shift = -300; shift <= 300; shift++) {
+        let sum = 0;
+        for (let i = start; i < start + rate - 2000; i += 3) sum += pcm[i] * out[i + shift];
+        if (sum > best) [best, bestShift] = [sum, shift];
+      }
+      expect(Math.abs(bestShift), "samples of drift").toBeLessThanOrEqual(1);
+    }
+  });
+
   test("normalize-audio keeps the source rate instead of loudnorm's 192 kHz", async ({
     page,
   }) => {
@@ -249,18 +314,11 @@ test.describe("audio effects — real filters, real samples", () => {
     */
     await expect(surface).not.toContainText("192.0 kHz");
 
-    /*
-      And the two-pass claim, which is derived from the argv that ran rather
-      than asserted by the page. A single-pass fallback renders "One pass" here
-      and raises a warning; the measurement says this file analyses cleanly, so
-      "Two passes" is the honest answer and anything else is a regression.
-    */
-    await expect(surface).toContainText("Two passes");
-    await expect(surface).not.toContainText("One pass");
-    await expect(surface).toContainText("Analysed in two passes");
+    // The source peaks well under the ceiling, so one gain is the right answer.
+    await expect(surface).toContainText("One gain, whole file");
     expect(
       await toolError(page),
-      "a clean two-pass normalise raises nothing",
+      "a normalise with room above the peaks raises nothing",
     ).toBeNull();
   });
 

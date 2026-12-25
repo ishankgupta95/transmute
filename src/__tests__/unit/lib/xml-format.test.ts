@@ -76,3 +76,45 @@ describe("minifyXml", () => {
     );
   });
 });
+
+describe("nothing but whitespace changes", () => {
+  const source = `
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE note [
+  <!ENTITY who "World > all">
+  <!-- a ] and a > in here -->
+]>
+<?style href="a>b"?>
+<note a='single "quotes"' b="line&#10;break">
+  <to>&who;</to>
+  <empty></empty>
+  <short/>
+  <raw><![CDATA[ <b> & ]]></raw>
+  <keep xml:space="preserve">
+    <i/>
+  </keep>
+</note>
+`;
+
+  it("keeps the declaration, the entities, the quotes and the references", () => {
+    expect(formatXml(source)).toBe(source.trim());
+    // Formatting what was already formatted is a no-op.
+    expect(formatXml(formatXml(source))).toBe(formatXml(source));
+  });
+
+  it("minifies only the layout away", () => {
+    const small = minifyXml(source);
+    expect(small).toContain('<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE note [');
+    expect(small).toContain(
+      `<note a='single "quotes"' b="line&#10;break"><to>&who;</to><empty></empty><short/><raw><![CDATA[ <b> & ]]></raw>`,
+    );
+    expect(small).toContain('<keep xml:space="preserve">\n    <i/>\n  </keep></note>');
+  });
+
+  it("gives the same document back whichever way it is written", () => {
+    const text = (xml: string) =>
+      new DOMParser().parseFromString(xml, "application/xml").documentElement.textContent!.replace(/\s+/g, " ");
+    expect(text(minifyXml(source)).replace(/ /g, "")).toBe(text(source.trim()).replace(/ /g, ""));
+    expect(formatXml(minifyXml(source))).toBe(formatXml(source));
+  });
+});

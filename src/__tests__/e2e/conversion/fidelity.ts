@@ -289,8 +289,16 @@ export async function videoFramesInPage(
           const target = Math.max(0, Math.min(t, video.duration - 0.02));
           if (Math.abs(video.currentTime - target) > 1e-3) {
             const seeked = once("seeked");
+            // `seeked` can fire before the new picture is the one drawn, seen on
+            // Linux as the previous frame again. A seek inside one frame
+            // presents nothing new, so the wait has an end.
+            const presented = new Promise<void>((resolve) => {
+              video.requestVideoFrameCallback(() => resolve());
+              setTimeout(resolve, 250);
+            });
             video.currentTime = target;
             await seeked;
+            await presented;
           }
           ctx.drawImage(video, 0, 0, gw, gh);
           const d = ctx.getImageData(0, 0, gw, gh).data;
@@ -1003,7 +1011,6 @@ export async function pdfPageTexts(buf: Buffer, password?: string): Promise<stri
   const doc = await pdfjs.getDocument({
     data: new Uint8Array(buf),
     password,
-    isEvalSupported: false,
     useSystemFonts: false,
     verbosity: 0,
   }).promise;
@@ -1022,7 +1029,7 @@ export async function pdfPageTexts(buf: Buffer, password?: string): Promise<stri
     }
     return out;
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }
 

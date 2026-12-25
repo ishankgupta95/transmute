@@ -170,7 +170,7 @@ describe("ToolPageLayout", () => {
     expect(heading!.className).toContain("sr-only");
   });
 
-  it("puts that heading FIRST in the document outline and skips no level", () => {
+  it("opens the document outline with the page title and skips no level", () => {
     const { container } = renderLayout();
     const levels = Array.from(container.querySelectorAll("h1, h2, h3, h4, h5, h6")).map((h) =>
       Number(h.tagName[1]),
@@ -178,16 +178,15 @@ describe("ToolPageLayout", () => {
     expect(levels.length).toBeGreaterThan(2);
     /*
       Before the fix the outline of /exif-viewer read h3 → h1 → h2 → h2: it
-      opened at level 3 with no h1 or h2 above it. The first heading a screen
-      reader now meets is the tool's own name.
+      opened at level 3 with no h1 or h2 above it. The title now sits above
+      the tool, on screen and in the outline.
     */
-    expect(levels[0]).toBe(2);
-    expect(levels[1]).toBe(3);
+    expect(levels.slice(0, 3)).toEqual([1, 2, 3]);
   });
 
-  it("gives both infinite animations a reduced-motion escape (P2-7, WCAG 2.2.2)", () => {
+  it("gives its infinite animation a reduced-motion escape (P2-7, WCAG 2.2.2)", () => {
     const { container } = renderLayout();
-    for (const cls of ["animate-tm-blink", "animate-tm-glow"]) {
+    for (const cls of ["animate-tm-glow"]) {
       const el = container.querySelector(`.${cls}`);
       // Positive control: a typo'd selector must not pass as "no violation".
       expect(el, `${cls} must still be rendered`).not.toBeNull();
@@ -207,8 +206,8 @@ describe("DropZone", () => {
   it("describes the file input with the accepted formats and the cap (P3-11)", () => {
     render(<DropZone accept=".png,.jpg" sizeCapMB={100} onFiles={() => {}} />);
     const input = screen.getByLabelText("Drop a file to begin");
-    expect(input).toHaveAccessibleDescription(/ACCEPTS/);
-    expect(input).toHaveAccessibleDescription(/MAX 100 MB/);
+    expect(input).toHaveAccessibleDescription(/Accepts PNG, JPG/);
+    expect(input).toHaveAccessibleDescription(/Up to 100 MB/);
   });
 
   it("also describes the memory-bound note when there is no hard cap (P3-11)", () => {
@@ -220,7 +219,7 @@ describe("DropZone", () => {
       />,
     );
     const input = screen.getByLabelText("Drop a file to begin");
-    expect(input).toHaveAccessibleDescription(/MEMORY-BOUND/);
+    expect(input).not.toHaveAccessibleDescription(/No size limit/);
     expect(input).toHaveAccessibleDescription(/exhaust this tab's memory/);
   });
 
@@ -256,10 +255,10 @@ describe("RecentOutputs (P3-9, WCAG 1.3.1)", () => {
   });
   afterEach(() => localStorage.clear());
 
-  it("does not dress an unclickable row as clickable", () => {
+  it("does not dress an unclickable row as clickable", async () => {
     render(<RecentOutputs />);
 
-    const orphanRow = screen.getByText("orphan.png").parentElement!;
+    const orphanRow = (await screen.findByText("orphan.png")).parentElement!;
     expect(orphanRow.tagName).toBe("SPAN");
     // Positive control: the row that IS a link wears exactly these styles.
     const knownRow = screen.getByText("known.png").parentElement!;

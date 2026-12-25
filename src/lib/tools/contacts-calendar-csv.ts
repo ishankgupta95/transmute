@@ -4,7 +4,6 @@ import {
   splitStructured,
   toCsv,
   unescapeValue,
-  type Block,
   type ContentLine,
 } from "./rfc-content-lines";
 
@@ -57,6 +56,13 @@ function typeLabel(line: ContentLine): string {
     .map((t) => t.trim().toUpperCase())
     .filter((t) => t && t !== "PREF" && t !== "INTERNET" && t !== "VOICE")
     .join("/");
+}
+
+function joinParts(value: string): string {
+  return splitStructured(value)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .join(", ");
 }
 
 /* ── vCard ───────────────────────────────────────────────────────────────── */
@@ -132,7 +138,9 @@ export function vcardToCsv(text: string): TabularResult {
     for (let i = 0; i < 5; i += 1) row.push((parts[i] ?? "").trim());
 
     for (const [property] of VCARD_SINGLE) {
-      row.push(collectValues(card.lines, property)[0] ?? "");
+      // ORG is structured: company;department.
+      const org = property === "ORG" && card.lines.find((l) => l.name === "ORG");
+      row.push(org ? joinParts(org.value) : (collectValues(card.lines, property)[0] ?? ""));
     }
 
     for (const [property] of VCARD_REPEATED) {
@@ -151,11 +159,9 @@ export function vcardToCsv(text: string): TabularResult {
         */
         const value =
           property === "ADR"
-            ? splitStructured(line.value)
-                .map((p) => p.trim())
-                .filter(Boolean)
-                .join(", ")
-            : unescapeValue(line.value).trim();
+            ? joinParts(line.value)
+            : // vCard 4 writes a phone number as an address: `tel:+1-555-0100`.
+              unescapeValue(line.value).trim().replace(property === "TEL" ? /^tel:/i : /^$/, "");
         const label = typeLabel(line);
         row.push(label && value ? `${value} (${label})` : value);
       }
@@ -208,6 +214,25 @@ function formatDateTime(line: ContentLine): { value: string; zone: string } {
   return { value: `${date}${time}`, zone };
 }
 
+/**
+ * An event may say how long it lasts instead of when it ends. The end is on the
+ * same clock as the start.
+ */
+function endFromDuration(start: ContentLine, duration: string): ContentLine | null {
+  const at = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(start.value.trim());
+  const span = /^\+?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/i.exec(
+    duration.trim(),
+  );
+  if (!at || !span) return null;
+  const [y, mo, d, h, mi, s] = at.slice(1, 7).map((n) => Number(n ?? 0));
+  const [weeks, days, hours, minutes, seconds] = span.slice(1).map((n) => Number(n ?? 0));
+  const end = new Date(
+    Date.UTC(y, mo - 1, d + weeks * 7 + days, h + hours, mi + minutes, s + seconds),
+  );
+  const stamp = end.toISOString().replace(/[-:]|\.\d+/g, "");
+  return { ...start, value: at[4] ? `${stamp.slice(0, 15)}${at[7] ?? ""}` : stamp.slice(0, 8) };
+}
+
 const ICS_IGNORED = new Set([
   "BEGIN",
   "END",
@@ -253,7 +278,11 @@ export function icsToCsv(text: string): TabularResult {
   for (const event of events) {
     const at = (name: string) => event.lines.find((l) => l.name === name);
     const start = at("DTSTART");
-    const end = at("DTEND") ?? at("DUE");
+    const duration = at("DURATION");
+    const end =
+      at("DTEND") ??
+      at("DUE") ??
+      (start && duration ? endFromDuration(start, duration.value) : undefined);
     const startAt = start ? formatDateTime(start) : { value: "", zone: "" };
     const endAt = end ? formatDateTime(end) : { value: "", zone: "" };
 
@@ -300,6 +329,7 @@ export function icsToCsv(text: string): TabularResult {
           "DTSTART",
           "DTEND",
           "DUE",
+          "DURATION",
           "LOCATION",
           "DESCRIPTION",
           "STATUS",
@@ -319,11 +349,4 @@ export function icsToCsv(text: string): TabularResult {
     droppedProperties: [...dropped].sort(),
     emptyRecords,
   };
-}
-
-/** How many recurring events are in the file — the UI says so, because one row is not one occurrence. */
-export function countRecurring(text: string): number {
-  return findBlocks(parseBlocks(text), "VEVENT").filter((e: Block) =>
-    e.lines.some((l) => l.name === "RRULE"),
-  ).length;
 }

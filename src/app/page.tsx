@@ -34,7 +34,7 @@ const popularTools = POPULAR.map((p) => ({ ...p, tool: getToolBySlug(p.slug) }))
   Every card used to carry its own `engine` string beside the one in
   data/categories.ts, kept in step by a pair of comments that asked the next
   editor to remember. They did not: this card said "WEB AUDIO" while the audio
-  hub one click away said "WEB AUDIO · LAMEJS · FFMPEG" and "DOWNLOAD 0–31 MB",
+  hub one click away said "WEB AUDIO · LAME · FFMPEG" and "DOWNLOAD 0–31 MB",
   so the homepage understated a 31 MB fetch and a 254 KB one. The field is gone
   and the card reads `cat.engine` straight off the category it is already
   looping over, which is the only way two surfaces cannot disagree.
@@ -115,7 +115,7 @@ const WORKSHOPS: Record<string, { blurb: string; icon: React.ReactNode }> = {
   It was being broken by the two rows that are no longer here. `pica` (36 KB)
   and `utif2` (96 KB) are not served files: they are bundled into whichever
   code-split chunk the importing tool lands in — `await import("utif2")` in
-  lib/tools/image-convert.ts is the same mechanism as `import("bwip-js/generic")`
+  lib/tools/tiff.ts is the same mechanism as `import("bwip-js/generic")`
   in lib/tools/barcode.ts — and the paragraph that used to sit at the bottom of
   this comment cited exactly that mechanism as the reason bwip-js, svgo and
   mammoth had no row. One mechanism, two verdicts, and the three excluded were
@@ -144,8 +144,7 @@ const WORKSHOPS: Record<string, { blurb: string; icon: React.ReactNode }> = {
 
   Canvas 2D used to be credited with "every image conversion, compression,
   resize and crop", and three of those it does not do: resizing is pica's
-  Lanczos3 in both the main-thread (lib/tools/image-resize.ts) and worker
-  (lib/workers/image.worker.ts) paths, and HEIC and TIFF are decoded by
+  Lanczos3 (lib/workers/image.worker.ts), and HEIC and TIFF are decoded by
   libheif and utif2 before Canvas ever sees a bitmap. libheif keeps a row
   because /vendor/libheif.js and its .wasm are files we serve; pica and utif2 are named
   under the table for the reason above. pdf.js did every page thumbnail and
@@ -253,7 +252,7 @@ const WORKSHOPS: Record<string, { blurb: string; icon: React.ReactNode }> = {
 */
 const ENGINES = [
   { name: "Canvas 2D", handles: "Image conversion, compression and crop — plus the frames gifenc quantises into a GIF", size: "0 KB", when: "BUILT IN" },
-  { name: "libheif", handles: "Decoding iPhone HEIC, which Canvas cannot open — the decoder and its WebAssembly binary, fetched as a pair. TIFF is decoded by utif2, which is bundled rather than served and is named under the table", size: "1.4 MB", when: "ON FIRST HEIC" },
+  { name: "libheif", handles: "Decoding iPhone HEIC, which Canvas cannot open — the decoder and its WebAssembly binary, fetched as a pair. TIFF is read by our own code, with utif2 for fax and JPEG pages; both are bundled rather than served", size: "1.4 MB", when: "ON FIRST HEIC" },
   { name: "oxipng", handles: "Real PNG re-compression — the one image job a canvas re-encode cannot do at all", size: "160 KB", when: "ON FIRST PNG" },
   { name: "pdf.js", handles: "All PDF rendering — page thumbnails, and PDF to JPG or PNG", size: "1.6 MB", when: "ON PAGE PREVIEW" },
   { name: "pdf-lib", handles: "PDF page and document work — merge, split, rotate, reorder, page numbers, compression, and images into a PDF", size: "320 KB", when: "ON FIRST PDF" },
@@ -338,7 +337,7 @@ const BUNDLED_SENTENCE = BUNDLED.map(
   than the absolute claim it replaced if the count is right.
 
   So the denominator is the tools that take a file (`!t.takesNoFile`), and the
-  two halves of the sentence partition exactly that set: 104 print "NO SIZE CAP"
+  two halves of the sentence partition exactly that set: 104 print "No size limit"
   because they have no ceiling anyone has found, 48 name one. (Those were 66
   and 26 when this was written at 92 file-taking tools; there are 152 now. The
   rendered numbers are computed, so only this sentence went stale.)
@@ -402,7 +401,7 @@ export default function Home() {
 
         <div className="relative mx-auto grid max-w-[1440px] items-start gap-12 lg:grid-cols-[1fr_420px] lg:gap-18">
           <div className="max-w-[640px]">
-            <div className="mb-[30px] inline-flex items-center gap-[9px] rounded-[6px] border border-accent/35 px-[11px] py-1.5 font-mono text-[10.5px] leading-none font-medium tracking-[0.14em] whitespace-nowrap text-accent-300">
+            <div className="mb-[30px] inline-flex items-center gap-[9px] rounded-[6px] border border-accent/35 px-[11px] py-1.5 font-mono text-[12px] leading-none font-medium tracking-[0.06em] whitespace-nowrap text-accent-300">
               {TOOL_COUNT} TOOLS · 0 SERVERS · 0 ACCOUNTS
             </div>
 
@@ -433,7 +432,7 @@ export default function Home() {
             <h2 className="m-0 font-display text-2xl leading-[1.2] font-medium tracking-[-0.02em] text-text-primary">
               Five workshops
             </h2>
-            <span className="font-mono text-[11px] leading-none text-text-muted">
+            <span className="font-mono text-[12px] leading-none text-text-muted">
               {TOOL_COUNT} TOOLS TOTAL
             </span>
           </div>
@@ -464,7 +463,7 @@ export default function Home() {
                         {w.icon}
                       </svg>
                     </span>
-                    <span className="font-mono text-[11px] leading-none font-medium text-text-muted">
+                    <span className="font-mono text-[12px] leading-none font-medium text-text-muted">
                       {count}
                     </span>
                   </div>
@@ -474,7 +473,7 @@ export default function Home() {
                   <div className="font-body text-xs leading-[1.55] text-text-muted">
                     {w.blurb}
                   </div>
-                  <div className="mt-auto font-mono text-[10.5px] leading-none tracking-[0.06em] text-text-muted">
+                  <div className="mt-auto font-mono text-[12px] leading-none tracking-[0.06em] text-text-muted">
                     {cat.engine}
                   </div>
                 </Link>
@@ -497,15 +496,15 @@ export default function Home() {
               stays put and only the file gets smaller.
             </p>
             <div className="flex flex-wrap gap-6.5">
-              <span className="flex items-center gap-[9px] font-body text-[11.5px] leading-none text-text-muted">
+              <span className="flex items-center gap-[9px] font-body text-[12.5px] leading-none text-text-muted">
                 <span className="size-[13px] rounded-[3px] bg-accent" />
                 Converts
               </span>
-              <span className="flex items-center gap-[9px] font-body text-[11.5px] leading-none text-text-muted">
+              <span className="flex items-center gap-[9px] font-body text-[12.5px] leading-none text-text-muted">
                 <span className="size-[13px] rounded-[3px] border-[1.5px] border-accent" />
                 Optimises in place
               </span>
-              <span className="flex items-center gap-[9px] font-body text-[11.5px] leading-none text-text-muted">
+              <span className="flex items-center gap-[9px] font-body text-[12.5px] leading-none text-text-muted">
                 <span className="size-[13px] rounded-[3px] border border-neutral-800" />
                 Not a route
               </span>
@@ -524,7 +523,7 @@ export default function Home() {
               <span className="font-mono text-[40px] leading-none font-medium text-neutral-100">
                 {s.n}
               </span>
-              <span className="font-body text-[12.5px] leading-[1.5] text-neutral-100/68">
+              <span className="font-body text-[13px] leading-[1.5] text-neutral-100/68">
                 {s.label}
               </span>
             </div>
@@ -557,7 +556,7 @@ export default function Home() {
                 href={`/${p.slug}`}
                 className="flex items-center gap-4 border-b border-border py-[15px] transition-[padding-left] duration-[220ms] hover:pl-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                <span className="w-5 flex-none font-mono text-[10.5px] leading-none text-text-muted">
+                <span className="w-5 flex-none font-mono text-[12px] leading-none text-text-muted">
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
@@ -568,7 +567,7 @@ export default function Home() {
                     {p.desc}
                   </span>
                 </span>
-                <span className="flex-none font-mono text-[10.5px] leading-none whitespace-nowrap text-accent-300">
+                <span className="flex-none font-mono text-[12px] leading-none whitespace-nowrap text-accent-300">
                   {getWorkspaceTool(p.slug)?.route}
                 </span>
               </Link>
@@ -597,7 +596,7 @@ export default function Home() {
           <div className="overflow-x-auto rounded-[11px] border border-border">
             <div className="min-w-[560px]">
               <div
-                className={`${ENGINE_GRID} border-b border-border bg-text-primary/3 px-[18px] py-[11px] font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] text-text-muted`}
+                className={`${ENGINE_GRID} border-b border-border bg-text-primary/3 px-[18px] py-[11px] font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted`}
               >
                 <span>ENGINE</span>
                 <span>HANDLES</span>
@@ -609,17 +608,17 @@ export default function Home() {
                   key={e.name}
                   className={`${ENGINE_GRID} items-center border-b border-border px-[18px] py-3.5`}
                 >
-                  <span className="font-mono text-[12.5px] leading-none font-medium text-text-primary">
+                  <span className="font-mono text-[13px] leading-none font-medium text-text-primary">
                     {e.name}
                   </span>
-                  <span className="font-body text-[12.5px] leading-[1.4] text-text-muted">
+                  <span className="font-body text-[13px] leading-[1.4] text-text-muted">
                     {e.handles}
                   </span>
-                  <span className="text-right font-mono text-[11.5px] leading-none text-neutral-400">
+                  <span className="text-right font-mono text-[12.5px] leading-none text-neutral-400">
                     {e.size}
                   </span>
                   <span
-                    className={`text-right font-mono text-[10px] leading-none font-medium tracking-[0.06em] whitespace-nowrap ${
+                    className={`text-right font-mono text-[11px] leading-none font-medium tracking-[0.06em] whitespace-nowrap ${
                       e.when === "BUILT IN" ? "text-success" : "text-text-muted"
                     }`}
                   >
@@ -628,14 +627,14 @@ export default function Home() {
                 </div>
               ))}
             </div>
-            <p className="m-0 border-t border-border px-[18px] py-3.5 font-body text-[12px] leading-[1.6] text-text-muted">
-              <span className="font-mono text-[9.5px] tracking-[0.12em] text-neutral-400">
+            <p className="m-0 border-t border-border px-[18px] py-3.5 font-body text-[12.5px] leading-[1.6] text-text-muted">
+              <span className="font-mono text-[11px] tracking-[0.06em] text-neutral-400">
                 BUNDLED, NOT SERVED
               </span>{" "}
               &mdash; a handful of tools reach for a parsing library that arrives inside
               that tool&rsquo;s own code-split chunk instead of as a file named above. It
               is a real download and this is roughly the size of it:{" "}
-              {BUNDLED_SENTENCE}. Smaller ones &mdash; utif2 for TIFF, pica for resizing,
+              {BUNDLED_SENTENCE}. Smaller ones &mdash; utif2 for fax and JPEG pages inside a TIFF, pica for resizing,
               js-yaml, marked, turndown, diff, qrcode, gifenc, and the JavaScript loaders
               for the WebAssembly engines above &mdash; are at most tens of kilobytes
               each rather than hundreds; oxipng&rsquo;s wasm-bindgen loader, the smallest

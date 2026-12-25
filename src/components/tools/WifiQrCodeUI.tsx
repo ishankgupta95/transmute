@@ -213,7 +213,7 @@ export function WifiQrCodeUI() {
             <button
               onClick={handleCopyPayload}
               aria-label={copied ? "Copied payload" : "Copy payload"}
-              className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+              className="cursor-pointer font-body text-[12.5px] text-accent transition-colors hover:text-accent-hover"
             >
               {copied ? "Copied!" : "Copy"}
             </button>
@@ -222,11 +222,11 @@ export function WifiQrCodeUI() {
           {shownPayload}
         </CodeBlock>
 
-        <ColorStage checkered caption={fresh ? `scan target · ${ecLevel}` : "scan target"}>
+        <ColorStage checkered={fresh} className={fresh ? undefined : "max-xl:h-44"} caption={fresh ? `scan target · ${ecLevel}` : undefined}>
           <canvas ref={canvasRef} className={fresh ? "max-h-full max-w-full rounded-[10px]" : "hidden"} />
           {!fresh && (
-            <span className="px-6 text-center font-mono text-[10.5px] leading-[1.6] text-[rgba(22,24,38,.75)]">
-              THE CODE APPEARS HERE ONCE YOU PRESS GENERATE
+            <span className="px-6 text-center font-body text-[13px] leading-[1.6] text-text-muted">
+              The code appears here once you press Generate
             </span>
           )}
         </ColorStage>
@@ -268,7 +268,7 @@ export function WifiQrCodeUI() {
               spellCheck={false}
               className={cn(FIELD_CLASS, "w-full")}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Case-sensitive, and encoded exactly as typed —{" "}
               {ssid === "" ? "0" : utf8Length(ssid)} of the 32 bytes 802.11 allows.
             </span>
@@ -295,7 +295,7 @@ export function WifiQrCodeUI() {
                 spellCheck={false}
                 className={cn(FIELD_CLASS, "w-full")}
               />
-              <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+              <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
                 <input
                   type="checkbox"
                   checked={maskPassword}
@@ -312,7 +312,7 @@ export function WifiQrCodeUI() {
                 feature that is off.
               */}
               {maskPassword && (
-                <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                   That masks this box and the payload text on the left. It does{" "}
                   <strong className="font-medium text-neutral-300">not</strong> change the code: the
                   square still encodes the real password, and Copy still copies it.
@@ -322,7 +322,7 @@ export function WifiQrCodeUI() {
           )}
 
           <ToolControl label="VISIBILITY">
-            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
               <input
                 type="checkbox"
                 checked={hidden}
@@ -347,7 +347,7 @@ export function WifiQrCodeUI() {
         <details className="group border-b border-border px-4">
           <summary className="flex cursor-pointer list-none items-center gap-2 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <span className={cn(MONO_LABEL, "text-text-muted")}>CODE</span>
-            <span className="font-mono text-[10px] leading-none text-text-muted opacity-60">
+            <span className="font-mono text-[11px] leading-none text-text-muted">
               {ecLevel} · {size} PX · 4 SETTINGS
             </span>
             <span
@@ -364,7 +364,7 @@ export function WifiQrCodeUI() {
               onChange={setEcLevel}
               options={EC_OPTIONS}
             />
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {EC_NOTE[ecLevel]}
             </span>
             <ToolSlider
@@ -377,7 +377,7 @@ export function WifiQrCodeUI() {
               onChange={setSize}
               hint="Applies to the PNG. The SVG is vector, so it prints crisply at any size."
             />
-            <label className="flex items-center justify-between gap-3 font-body text-[12.5px] text-neutral-300">
+            <label className="flex items-center justify-between gap-3 font-body text-[13px] text-neutral-300">
               Foreground
               <input
                 type="color"
@@ -386,7 +386,7 @@ export function WifiQrCodeUI() {
                 className="size-8 cursor-pointer rounded-sm border border-border"
               />
             </label>
-            <label className="flex items-center justify-between gap-3 font-body text-[12.5px] text-neutral-300">
+            <label className="flex items-center justify-between gap-3 font-body text-[13px] text-neutral-300">
               Background
               <input
                 type="color"
@@ -395,7 +395,7 @@ export function WifiQrCodeUI() {
                 className="size-8 cursor-pointer rounded-sm border border-border"
               />
             </label>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               Keep the contrast high and the foreground darker than the background — most scanners
               refuse an inverted code.
             </span>
@@ -403,7 +403,7 @@ export function WifiQrCodeUI() {
         </details>
 
         <ToolAsideSection label="WHAT ENDS UP ON SCREEN">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             The password is drawn into the code above in plain text. Anyone who photographs that
             square or screenshots this page has your Wi-Fi password, and no camera app asks
             permission first. Nothing is uploaded — the payload is assembled and the code drawn in

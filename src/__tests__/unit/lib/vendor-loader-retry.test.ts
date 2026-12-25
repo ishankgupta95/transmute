@@ -90,6 +90,18 @@ vi.mock("/vendor/libmp3lame.js?retry=1", () => libmp3lameModule());
 const heic = vi.hoisted(() => ({ failNext: true, requested: [] as string[] }));
 
 function installHeicScriptLoader(): void {
+  vi.stubGlobal(
+    "ImageData",
+    class {
+      data: Uint8ClampedArray;
+      constructor(
+        public width: number,
+        public height: number,
+      ) {
+        this.data = new Uint8ClampedArray(width * height * 4);
+      }
+    },
+  );
   const createElement = document.createElement.bind(document);
   // jsdom has no 2D context, and unlike the decoder it replaced this loader's
   // success path draws the decoded pixels to a canvas before handing back a
@@ -98,7 +110,6 @@ function installHeicScriptLoader(): void {
     width: 0,
     height: 0,
     getContext: () => ({
-      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }),
       putImageData: vi.fn(),
       drawImage: vi.fn(),
       fillRect: vi.fn(),
@@ -173,7 +184,7 @@ describe("vendored library loaders recover from a failed fetch", () => {
   it("libheif: a second conversion after a failed load actually re-fetches and succeeds", async () => {
     delete (globalThis as { libheif?: Mock }).libheif;
     installHeicScriptLoader();
-    const { toDecodableSource } = await import("@/lib/tools/image-convert");
+    const { toDecodableSource } = await import("@/lib/tools/image-source");
     const file = new File([new Uint8Array([0, 1, 2])], "photo.heic", { type: "image/heic" });
 
     await expect(toDecodableSource(file)).rejects.toThrow("Could not load the HEIC decoder");

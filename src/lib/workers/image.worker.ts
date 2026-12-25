@@ -1,16 +1,21 @@
 /// <reference lib="webworker" />
-import Pica from "pica";
+import { Pica } from "pica";
 // LEAF imports — image-frames.ts, target-size.ts and image-edit-core.ts have
 // zero runtime imports, so they cannot drag a module that names this worker's
 // URL into the bundle (which hangs next build). png-optimise.ts imports only
 // the oxipng glue from node_modules, which names no worker either.
 import { firstFrameWarning } from "@/lib/tools/image-frames";
 import {
+  CROP_FLATTENED_WARNING,
+  assertDrawable,
   canvasCeilingWarning,
   drawEdit,
   editOutputPlan,
+  hasTransparentPixel,
+  planResize,
   isMultiOutputEdit,
   needsOpaqueFill,
+  transparencyProbeSize,
 } from "@/lib/tools/image-edit-core";
 import {
   alreadyOptimalNote,
@@ -29,34 +34,23 @@ import {
 } from "@/lib/tools/target-size";
 import type { PoolWorkerRequest, PoolWorkerResponse } from "./pool";
 import type {
+  ImageCompressOptions,
+  ImageConvertOptions,
   ImageEditJobOptions,
   ImageJob,
   ImageJobResult,
+  ImageResizeOptions,
   PngOptimiseOptions,
 } from "./image-protocol";
-import type { ImageCompressOptions } from "@/lib/tools/image-compress";
-import type { ImageConvertOptions } from "@/lib/tools/image-convert";
-import type { ImageResizeOptions } from "@/lib/tools/image-resize";
 
 /**
  * Pool worker for the image pipeline: decode (createImageBitmap), draw
  * (OffscreenCanvas), encode (convertToBlob) — the whole pixel path off the
  * main thread. One file per task; parallelism is the pool's job.
  *
- * The ops mirror lib/tools/image-convert|compress|resize.ts, which remain the
- * main-thread fallback for browsers without OffscreenCanvas and for sources a
- * worker cannot decode (SVG needs the DOM's <img>; HEIC/TIFF are pre-decoded
- * on main and arrive here as an ImageBitmap). Behavioural changes must land
- * in BOTH places — the conversion e2e suite runs against whichever path the
- * browser takes.
- *
- * Two later ops do NOT have that problem, on purpose:
- *  - `edit` (the eight verbs) keeps every pixel decision in the shared leaf
- *    lib/tools/image-edit-core.ts, so its mirror in lib/tools/image-edit.ts is
- *    a canvas wrapper with no arithmetic of its own to drift.
- *  - `optimise-png` has no mirror at all. There is no main-thread PNG
- *    compressor to fall back to — a canvas re-encode is precisely the no-op
- *    that tool exists to replace — so image-client.ts refuses the job instead.
+ * This is the only image pipeline. Every size and rectangle comes from the leaf
+ * lib/tools/image-edit-core.ts, which the previews on the page draw with too.
+ * `optimise-png` works on encoded bytes and never decodes.
  */
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -150,6 +144,7 @@ async function runJob(
  */
 async function decodeBitmap(job: ImageJob): Promise<ImageBitmap> {
   if (job.bitmap) return job.bitmap;
+  if (job.pixels) return await createImageBitmap(job.pixels);
   const blob = new Blob([job.bytes!], { type: job.fileType });
   try {
     return await createImageBitmap(blob, { imageOrientation: "from-image" });
@@ -171,6 +166,7 @@ function draw(
   height: number,
   opaqueFill: boolean,
 ): OffscreenCanvas {
+  assertDrawable(width, height);
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D context not available");
@@ -179,6 +175,8 @@ function draw(
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, width, height);
   }
+  // The default skips source pixels when shrinking and leaves jagged edges.
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(bitmap, 0, 0, width, height);
   return canvas;
 }
@@ -198,7 +196,7 @@ const EXT_BY_MIME: Record<string, string> = {
  * What the encoder ACTUALLY wrote, which is not always what it was asked for.
  *
  * Per the HTML spec a canvas asked for a type it cannot encode falls back to
- * PNG rather than failing (the trap image-convert.ts:5-9 records), and the
+ * PNG rather than failing, and the
  * Blob it hands back reports the type it really produced. WebKit is the live
  * case for WebP: `convertToBlob({type:"image/webp"})` there returns
  * `image/png`, so a result labelled from the REQUEST would put PNG bytes under
@@ -244,7 +242,7 @@ function bitmapHasTransparency(bitmap: ImageBitmap): boolean {
   return false;
 }
 
-// ── convert (mirrors lib/tools/image-convert.ts) ─────────────────
+// ── convert ──────────────────────────────────────────────────────
 
 async function convert(
   bitmap: ImageBitmap,
@@ -274,7 +272,7 @@ async function convert(
   };
 }
 
-// ── compress (mirrors lib/tools/image-compress.ts) ───────────────
+// ── compress ─────────────────────────────────────────────────────
 
 /** Choose an output format that compresses well *and* preserves transparency. */
 function chooseOutput(job: ImageJob, bitmap: ImageBitmap): { mime: string; ext: string } {
@@ -339,7 +337,7 @@ async function compress(
   const targetBytes = options.targetSizeKb * 1024;
   // Degenerate target (cleared field, 0, NaN): stepping toward it would grind
   // the image to the 64-px floor and present that as success. Encode at the
-  // requested quality instead — mirrored in lib/tools/image-compress.ts.
+  // requested quality instead.
   if (!Number.isFinite(targetBytes) || targetBytes <= 0) {
     const blob = await encode(options.quality);
     progress(90);
@@ -382,7 +380,7 @@ async function compress(
   return finish(smallest, smallestDims.width, smallestDims.height, smallestDims.scaled);
 }
 
-// ── resize (mirrors lib/tools/image-resize.ts) ───────────────────
+// ── resize ───────────────────────────────────────────────────────
 
 /** Map the source extension to an alpha-safe output format. */
 function resizeOutputFormat(fileName: string): { mime: string; ext: string } {
@@ -410,27 +408,16 @@ async function resize(
   const srcW = bitmap.width;
   const srcH = bitmap.height;
 
-  let outW: number;
-  let outH: number;
-  if (options.mode === "percentage") {
-    const scale = options.percentage / 100;
-    outW = Math.round(srcW * scale);
-    outH = Math.round(srcH * scale);
-  } else {
-    outW = options.width;
-    outH = options.height;
-  }
-  outW = Math.max(1, Math.min(outW, 8192));
-  outH = Math.max(1, Math.min(outH, 8192));
+  const { width: outW, height: outH, scaled, crop } = planResize(srcW, srcH, options);
 
   const srcCanvas = draw(bitmap, srcW, srcH, false);
   const srcCtx = srcCanvas.getContext("2d");
   if (!srcCtx) throw new Error("Canvas 2D context not available");
-  const srcData = srcCtx.getImageData(0, 0, srcW, srcH);
+  const srcData = srcCtx.getImageData(crop.x, crop.y, crop.width, crop.height);
   progress(35);
 
   /*
-    Same Lanczos3 math the main-thread path uses — pica maps quality 3 to the
+    Lanczos3 — pica maps quality 3 to the
     lanczos3 filter in both resize() and resizeBuffer(). The buffer API works
     on raw RGBA, which is what a worker has.
 
@@ -454,8 +441,8 @@ async function resize(
   const resized = (await pica.resizeBuffer({
     // Same bytes, uint8 view — pica's typings don't accept Uint8ClampedArray.
     src: new Uint8Array(srcData.data.buffer, srcData.data.byteOffset, srcData.data.length),
-    width: srcW,
-    height: srcH,
+    width: crop.width,
+    height: crop.height,
     toWidth: outW,
     toHeight: outH,
     quality: 3,
@@ -479,6 +466,7 @@ async function resize(
     ext: written.ext,
     width: outW,
     height: outH,
+    ...(scaled ? { warnings: [canvasCeilingWarning(outW, outH)] } : {}),
   };
 }
 
@@ -488,7 +476,7 @@ async function resize(
  * Rotate, flip, watermark, pixelate, circle-crop, border, split, presets.
  *
  * The verb geometry is NOT here — it is in image-edit-core.ts, which the
- * main-thread mirror (lib/tools/image-edit.ts) calls too. This function owns
+ * page previews call too. This function owns
  * only what a canvas pipeline owns: allocating the surface, the opaque fill an
  * alpha-less format needs, the encode, and the transfer-friendly shape of the
  * result. Single-output verbs come back as kind:"blob" so every existing
@@ -531,7 +519,7 @@ async function edit(
 
     const blob = await canvas.convertToBlob({ type: mime, quality });
     // A canvas encoder that cannot write the requested type does NOT fail — it
-    // silently serialises PNG instead (the trap image-convert.ts:5-9 records
+    // silently serialises PNG instead (as writtenFormat above records
     // for toBlob). The Blob's own type is the encoder telling us which format
     // it actually produced, so a mislabelled file never leaves this function.
     if (blob.type && blob.type !== mime) {
@@ -548,7 +536,16 @@ async function edit(
   // actually produced — a silently smaller picture is still a change nobody
   // asked for, and the alternative this replaced was a silently SQUASHED one.
   const shrunk = plan.find((entry) => entry.scaled);
-  const warnings = shrunk ? [canvasCeilingWarning(shrunk.width, shrunk.height)] : undefined;
+  const notices = shrunk ? [canvasCeilingWarning(shrunk.width, shrunk.height)] : [];
+  if (verb.kind === "crop" && needsOpaqueFill(format)) {
+    const probe = transparencyProbeSize(plan[0].width, plan[0].height);
+    const ctx = new OffscreenCanvas(probe.width, probe.height).getContext("2d");
+    if (ctx) {
+      drawEdit(ctx, bitmap, verb, 0);
+      if (hasTransparentPixel(ctx)) notices.push(CROP_FLATTENED_WARNING);
+    }
+  }
+  const warnings = notices.length > 0 ? notices : undefined;
 
   if (isMultiOutputEdit(verb)) return { kind: "blobs", items, ...(warnings ? { warnings } : {}) };
   const only = items[0];
@@ -571,7 +568,7 @@ async function edit(
  * Progress is deliberately coarse: oxipng is ONE synchronous call with no
  * progress callback in its API, so the only honest ticks are "checked the
  * file", "engine ready" and "done". Interpolating a bar across the burn would
- * be inventing information — and the burn is real, roughly 570 ms per
+ * be inventing information — and the burn is real, up to 1.5 s per
  * megapixel, which is why the UI has to say so instead of animating.
  */
 async function optimisePng(

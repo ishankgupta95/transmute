@@ -67,12 +67,8 @@ const TOS = ["JPG", "PNG", "WEBP", "PDF", "GIF", "MP4", "MP3", "WAV", "CSV"] as 
  *    builds one animation, so a single picture in gives a one-frame GIF — which
  *    is a real conversion and is why the cells are no longer empty. The empty
  *    cell is a claim, and it had become a false one.
- *  - MKV→GIF, AVI→GIF and MKV/AVI→JPG/PNG/WEBP: every tool behind those cells
- *    (`video-to-gif`, `video-to-images`, `video-thumbnail`) decodes through the
- *    browser's own <video> element rather than FFmpeg, and all three therefore
- *    accept .mp4/.webm/.mov only. AVI is the hard case — measured, no engine
- *    has a demuxer for it — and MKV rides with it so the three tools that share
- *    one walk share one accept list. /avi-to-mp4 and /mkv-to-mp4 are the routes in.
+ *  - AVI→GIF and AVI→JPG/PNG/WEBP: the tools behind those cells decode in the
+ *    browser, and nothing in it opens an AVI. /avi-to-mp4 is the route in.
  *  - JSON→JSON: `json-formatter` does round-trip JSON, but the diagonal's
  *    legend on the homepage reads "the format stays put and only the file gets
  *    smaller", and its default mode is `"format"` (`JsonFormatterUI.tsx:50`),
@@ -88,14 +84,14 @@ const ROUTES: Record<string, readonly string[]> = {
   PDF: ["JPG", "PNG", "WEBP", "PDF"],
   MP4: ["JPG", "PNG", "WEBP", "GIF", "MP4", "MP3", "WAV"],
   MOV: ["JPG", "PNG", "WEBP", "GIF", "MP4", "MP3", "WAV"],
-  MKV: ["MP4", "MP3", "WAV"],
+  MKV: ["JPG", "PNG", "WEBP", "GIF", "MP4", "MP3", "WAV"],
   AVI: ["MP4", "MP3", "WAV"],
   WAV: ["MP3", "WAV"],
   JSON: ["CSV"],
 };
 
 const HEAD =
-  "flex aspect-square items-center justify-center font-mono text-[10px] leading-none font-medium tracking-[0.02em] text-neutral-400";
+  "flex aspect-square items-center justify-center font-mono text-[11px] leading-none font-medium tracking-[0.02em] text-neutral-400";
 
 /**
  * The grid declares `role="table"`, so it has to supply the row/cell levels an

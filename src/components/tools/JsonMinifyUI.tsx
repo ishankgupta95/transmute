@@ -16,14 +16,16 @@ import {
   CanvasFootnote,
   CanvasHeader,
   StatStrip,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
 } from "@/components/tools/ToolCanvas";
-import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
+import { ToolControl, ToolControlGroup, ToolProgress } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN } from "@/components/workspace/shared";
 import { useCopied } from "@/hooks/useCopied";
-import { minifyJson } from "@/lib/tools/json-format";
+import { useTextJob } from "@/hooks/useTextJob";
+import { rewriteJson } from "@/lib/tools/json-format";
 import {
   readUtf8Text,
   splitLines,
@@ -32,16 +34,6 @@ import {
 } from "@/lib/tools/line-tools";
 import { formatFileSize } from "@/lib/utils/file-helpers";
 import { cn } from "@/lib/utils/cn";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 /**
  * Where the browser's parser stopped, read off its own message. V8 gives a
@@ -79,6 +71,8 @@ function cutPreview(text: string): string {
 */
 const lines = (text: string) => splitLines(text).length;
 
+const MINIFY = { mode: "minify" } as const;
+
 export function JsonMinifyUI() {
   const [mode, setMode] = useState<"file" | "paste">("file");
   const [file, setFile] = useState<File | null>(null);
@@ -93,21 +87,9 @@ export function JsonMinifyUI() {
   const bomDropped = hasBom && dropBom;
   const source = bomDropped ? raw.slice(1) : raw;
 
-  const { output, error } = useMemo(() => {
-    if (!source.trim()) return { output: "", error: "" };
-    try {
-      /*
-        Parse for VALIDITY only, exactly as JsonFormatterUI does. The output is
-        `minifyJson`, which rewrites whitespace over the RAW text — so a 64-bit
-        id, a trailing `.0` and a duplicate key all survive as the characters
-        you gave it instead of being round-tripped through a double.
-      */
-      JSON.parse(source);
-      return { output: minifyJson(source), error: "" };
-    } catch (e) {
-      return { output: "", error: e instanceof Error ? e.message : "Invalid JSON" };
-    }
-  }, [source]);
+  const job = useTextJob("rewriteJson", rewriteJson, source, MINIFY);
+  const output = job.value?.output ?? "";
+  const error = job.error ?? job.value?.error ?? "";
 
   const bytesIn = useMemo(() => utf8ByteLength(raw), [raw]);
   const bytesOut = useMemo(() => utf8ByteLength(output), [output]);
@@ -183,12 +165,12 @@ export function JsonMinifyUI() {
   const cuts: string[] = [];
   if (mode === "file" && sourcePreview.length < source.length) {
     cuts.push(
-      `SOURCE SHOWS THE FIRST ${sourcePreview.length.toLocaleString()} OF ${source.length.toLocaleString()} CHARACTERS`,
+      `Source shows the first ${sourcePreview.length.toLocaleString()} of ${source.length.toLocaleString()} characters`,
     );
   }
   if (preview.length < output.length) {
     cuts.push(
-      `MINIFIED SHOWS THE FIRST ${preview.length.toLocaleString()} OF ${output.length.toLocaleString()} CHARACTERS — COPY AND DOWNLOAD CARRY ALL OF IT`,
+      `Minified shows the first ${preview.length.toLocaleString()} of ${output.length.toLocaleString()} characters — copy and download carry all of it`,
     );
   }
 
@@ -277,7 +259,7 @@ export function JsonMinifyUI() {
                     <button
                       onClick={handleCopy}
                       aria-label={copied ? "Copied output" : "Copy output"}
-                      className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                      className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                     >
                       {copied ? "Copied!" : "Copy"}
                     </button>
@@ -303,6 +285,7 @@ export function JsonMinifyUI() {
       <ToolAside
         footer={
           <>
+            {job.working && <ToolProgress phase="CONVERTING" percent={null} label="Minifying" />}
             {output && (
               <DownloadButton
                 blob={blob}
@@ -311,7 +294,7 @@ export function JsonMinifyUI() {
               />
             )}
             {mode === "file" && file && (
-              <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             )}
           </>
         }
@@ -330,7 +313,7 @@ export function JsonMinifyUI() {
           </ToolControl>
 
           <ToolControl label="BYTE-ORDER MARK">
-            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+            <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
               <input
                 type="checkbox"
                 checked={dropBom}
@@ -339,7 +322,7 @@ export function JsonMinifyUI() {
               />
               Drop the leading byte-order mark
             </label>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {hasBom
                 ? "This input has one. Until this is ticked it stays, and the parser keeps refusing the file."
                 : "This input does not have one, so this changes nothing. It is here for the files written by Windows tools that do."}
@@ -362,18 +345,18 @@ export function JsonMinifyUI() {
         </ToolAsideSection>
 
         <ToolAsideSection label="WHAT CHANGES">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             Whitespace between tokens, and nothing else. The minifier walks the
             characters you gave it and copies every string, number and keyword
             through byte for byte — it never runs{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">JSON.parse</code>{" "}
+            <code className="font-mono text-[12px] text-neutral-300">JSON.parse</code>{" "}
             and re-serialises, which is the round trip that turns a 19-digit id into
             the nearest double,{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">1.0</code> into{" "}
-            <code className="font-mono text-[10.5px] text-neutral-300">1</code> and two
+            <code className="font-mono text-[12px] text-neutral-300">1.0</code> into{" "}
+            <code className="font-mono text-[12px] text-neutral-300">1</code> and two
             keys of the same name into one.
           </span>
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             So it does not shorten or rename keys, does not reorder anything, does not
             drop null or empty fields, and does not touch a byte-order mark unless you
             tick the box above. Parsing happens only to decide whether the input is

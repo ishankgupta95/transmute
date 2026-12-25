@@ -6,7 +6,7 @@ import { getToolCopy } from "@/data/tool-copy";
 import { categories } from "@/data/categories";
 import { faqs, PRIVACY_FAQ } from "@/data/faqs";
 import { workspaceTools } from "@/data/workspace";
-import { svgFallbackSize } from "@/lib/tools/image-convert";
+import { svgFallbackSize } from "@/lib/tools/image-source";
 
 /**
  * The server-only copy for a tool. `aboutText`, `relatedTools` and `titleTag`
@@ -107,7 +107,6 @@ const OVER_CEILING_WAIVERS = [
   "recompress-pdf-images",
   "extract-pdf-pages",
   "merge-video",
-  "normalize-audio",
   "compress-video-to-size",
   "subtitle-converter",
   "change-pdf-page-size",
@@ -421,7 +420,7 @@ describe("the image hub's section captions are true of the cards under them", ()
   );
 
   it("parses both sections out of the hub", () => {
-    expect(captions.map((c) => c.title)).toEqual(["Utilities", "Format converters"]);
+    expect(captions.map((c) => c.title)).toEqual(["Format converters", "Utilities"]);
   });
 
   it("the section really does hold tools that change the format", () => {

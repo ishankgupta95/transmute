@@ -335,7 +335,7 @@ test.describe("audio source formats — real decode, real re-encode", () => {
     // derived from what the engine reported, so this is the copy-honesty half.
     const surface = page.locator("[data-tool-surface]");
     await expect(surface.getByText(/NOTHING WAS RE-ENCODED/i)).toBeVisible();
-    await expect(surface.getByText(/THIS RUN DECODED AND RE-ENCODED/i)).toHaveCount(0);
+    await expect(surface.getByText(/THIS RUN Decoded and re-encoded/i)).toHaveCount(0);
   });
 
   test("extract-audio re-encodes a Matroska track when asked for an MPEG file", async ({ page }) => {

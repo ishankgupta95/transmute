@@ -19,7 +19,7 @@ import {
 } from "@/components/tools/ToolCanvas";
 import { ToolControl, ToolControlGroup } from "@/components/tools/ToolControls";
 import { CANVAS_COLUMN, SCROLL_CLASS } from "@/components/workspace/shared";
-import { getToolBySlug } from "@/data/tools";
+import { toolLimits } from "@/data/tool-limits";
 import { cn } from "@/lib/utils/cn";
 import { triggerDownload } from "@/lib/utils/download";
 import { formatFileSize } from "@/lib/utils/file-helpers";
@@ -61,7 +61,7 @@ const FIELD_CLASS =
 const ROW_LIMIT = 300;
 
 /*
-  The zone's default line is "NO SIZE CAP", and this page has no business
+  The zone's default line is "No size limit", and this page has no business
   printing it. Reading a HAR is `file.text()` — one JS string of the whole file,
   which V8 refuses outright above ~512 MB — and the page then holds the parsed
   document and the entry views beside it. Measured on a Chrome-shaped 33.6 MB
@@ -77,7 +77,7 @@ const ROW_LIMIT = 300;
   with no cap on it is still a ceiling, and the sentence says so. Nothing is
   compared against `file.size`; this is a disclosure, not a limit.
 */
-const PRACTICAL_LIMIT_NOTE = getToolBySlug("har-viewer")?.practicalLimitNote;
+const PRACTICAL_LIMIT_NOTE = toolLimits["har-viewer"].practicalLimitNote;
 
 const GRID = "grid grid-cols-[58px_52px_minmax(0,1fr)_86px_78px_72px] items-center gap-3";
 
@@ -116,14 +116,14 @@ function statusTone(entry: HarEntryView): string {
 /** One header row in the detail panel, with the value hidden while redacting. */
 function HeaderRows({ headers, hide }: { headers: HarHeader[]; hide: boolean }) {
   if (headers.length === 0) {
-    return <span className="font-body text-[11.5px] text-text-muted">None recorded.</span>;
+    return <span className="font-body text-[12.5px] text-text-muted">None recorded.</span>;
   }
   return (
     <div className="flex flex-col gap-1">
       {headers.map((h, i) => {
         const masked = hide && isSensitiveHeader(h.name);
         return (
-          <div key={`${h.name}-${i}`} className="flex gap-2 font-mono text-[11px] leading-[1.6]">
+          <div key={`${h.name}-${i}`} className="flex gap-2 font-mono text-[12px] leading-[1.6]">
             <span className="w-[38%] flex-none break-all text-text-muted">{h.name}</span>
             <span className={cn("min-w-0 break-all", masked ? "text-warning" : "text-neutral-300")}>
               {masked ? REDACTED_MARKER : h.value || "—"}
@@ -200,7 +200,7 @@ export function redactionSentence(counts: RedactionCounts): string {
 function DetailSection({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="font-mono text-[9.5px] leading-none font-medium tracking-[0.12em] text-text-muted">
+      <span className="font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted">
         {label}
       </span>
       {children}
@@ -402,7 +402,7 @@ export function HarViewerUI() {
                       <div
                         className={cn(
                           GRID,
-                          "border-b border-border px-3.5 py-[9px] font-mono text-[9.5px] leading-none font-medium tracking-[0.1em] text-text-muted",
+                          "border-b border-border px-3.5 py-[9px] font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-text-muted",
                         )}
                       >
                         {COLUMNS.map((col) => (
@@ -412,7 +412,7 @@ export function HarViewerUI() {
                             onClick={() => toggleSort(col.key)}
                             aria-label={`Sort by ${col.label.toLowerCase()}`}
                             className={cn(
-                              "cursor-pointer truncate tracking-[0.1em] transition-colors hover:text-accent-200",
+                              "cursor-pointer truncate leading-[1.4] tracking-[0.1em] transition-colors hover:text-accent-200",
                               col.align === "right" && "text-right",
                               sortKey === col.key && "text-accent-300",
                             )}
@@ -438,27 +438,27 @@ export function HarViewerUI() {
                               selected === entry.index && "bg-accent/8",
                             )}
                           >
-                            <span className="font-mono text-[10.5px] text-text-muted">
+                            <span className="font-mono text-[12px] text-text-muted">
                               {entry.method}
                             </span>
-                            <span className={cn("font-mono text-[10.5px]", statusTone(entry))}>
+                            <span className={cn("font-mono text-[12px]", statusTone(entry))}>
                               {entry.status === 0 ? "—" : entry.status}
                             </span>
-                            <span className="min-w-0 truncate text-neutral-300">
+                            <span className="min-w-0 truncate leading-[1.4] text-neutral-300">
                               {entry.path || entry.url}
                               {entry.host && (
                                 <span className="text-text-muted"> · {entry.host}</span>
                               )}
                             </span>
-                            <span className="truncate font-mono text-[10px] text-text-muted">
+                            <span className="truncate leading-[1.4] font-mono text-[11px] text-text-muted">
                               {entry.resourceType}
                             </span>
-                            <span className="text-right font-mono text-[10.5px] text-accent-300">
+                            <span className="text-right font-mono text-[12px] text-accent-300">
                               {entry.transferBytes === null
                                 ? "—"
                                 : formatFileSize(entry.transferBytes)}
                             </span>
-                            <span className="text-right font-mono text-[10.5px] text-text-muted">
+                            <span className="text-right font-mono text-[12px] text-text-muted">
                               {formatMs(entry.timeMs)}
                             </span>
                           </button>
@@ -470,8 +470,8 @@ export function HarViewerUI() {
 
                 <CanvasFootnote>
                   {sorted.length > ROW_LIMIT
-                    ? `SHOWING ${ROW_LIMIT} OF ${sorted.length.toLocaleString()} MATCHING REQUESTS — NARROW THE FILTER TO SEE THE REST`
-                    : `${sorted.length.toLocaleString()} OF ${summary.count.toLocaleString()} REQUESTS MATCH — SELECT A ROW FOR HEADERS, QUERY STRING, BODY AND TIMINGS`}
+                    ? `Showing ${ROW_LIMIT} of ${sorted.length.toLocaleString()} matching requests — narrow the filter to see the rest`
+                    : `${sorted.length.toLocaleString()} of ${summary.count.toLocaleString()} requests match — select a row for headers, query string, body and timings`}
                 </CanvasFootnote>
 
                 {detail && (
@@ -482,17 +482,17 @@ export function HarViewerUI() {
                     )}
                   >
                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <span className="font-mono text-[11px] leading-none font-medium text-accent-300">
+                      <span className="font-mono text-[12px] leading-none font-medium text-accent-300">
                         {detail.method} {detail.status === 0 ? "(no response)" : detail.status}{" "}
                         {detail.statusText}
                       </span>
-                      <span className="font-mono text-[10.5px] leading-none text-text-muted">
+                      <span className="font-mono text-[12px] leading-none text-text-muted">
                         {detail.httpVersion || "http version not recorded"}
                         {detail.serverIPAddress ? ` · ${detail.serverIPAddress}` : ""}
                         {detail.startedDateTime ? ` · ${detail.startedDateTime}` : ""}
                       </span>
                     </div>
-                    <p className="m-0 font-mono text-[11px] leading-[1.6] break-all text-neutral-300">
+                    <p className="m-0 font-mono text-[12px] leading-[1.6] break-all text-neutral-300">
                       {detail.url}
                     </p>
 
@@ -501,7 +501,7 @@ export function HarViewerUI() {
                         <div className="flex flex-col gap-1">
                           {detail.timings.map((t) => (
                             <div key={t.label} className="flex items-center gap-2.5">
-                              <span className="w-[62px] flex-none font-mono text-[10.5px] text-text-muted">
+                              <span className="w-[62px] flex-none font-mono text-[12px] text-text-muted">
                                 {t.label}
                               </span>
                               <span className="h-[3px] flex-1 overflow-hidden rounded-[2px] bg-neutral-800">
@@ -512,7 +512,7 @@ export function HarViewerUI() {
                                   }}
                                 />
                               </span>
-                              <span className="w-[64px] flex-none text-right font-mono text-[10.5px] text-neutral-300">
+                              <span className="w-[64px] flex-none text-right font-mono text-[12px] text-neutral-300">
                                 {formatMs(t.ms)}
                               </span>
                             </div>
@@ -533,7 +533,7 @@ export function HarViewerUI() {
 
                     {detail.postData && (
                       <DetailSection label={`REQUEST BODY · ${detail.postData.mimeType || "unknown type"}`}>
-                        <pre className="m-0 max-h-40 overflow-auto font-mono text-[11px] leading-[1.6] break-words whitespace-pre-wrap text-neutral-300">
+                        <pre className="m-0 max-h-40 overflow-auto font-mono text-[12px] leading-[1.6] break-words whitespace-pre-wrap text-neutral-300">
                           {redact ? REDACTED_MARKER : detail.postData.text || "(empty)"}
                         </pre>
                       </DetailSection>
@@ -563,10 +563,10 @@ export function HarViewerUI() {
               primaryLabel={redact ? "Download redacted copy" : "Download this file unchanged"}
               onPrimary={handleDownload}
               onReset={handleReset}
-              resetLabel="CHANGE FILE"
+              resetLabel="Start over"
             />
           ) : file ? (
-            <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+            <ToolResetLink onClick={handleReset} label="Start over" />
           ) : null
         }
       >
@@ -612,7 +612,7 @@ export function HarViewerUI() {
                     </option>
                   ))}
                 </select>
-                <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+                <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                   Chrome and Edge record the type themselves. Firefox and curl-converted HARs do
                   not, and the type is read off the response MIME type instead.
                 </span>
@@ -631,7 +631,7 @@ export function HarViewerUI() {
             </ToolControlGroup>
 
             <ToolAsideSection label="REDACT BEFORE SHARING">
-              <label className="flex cursor-pointer items-center gap-2.5 font-body text-[12.5px] text-neutral-300">
+              <label className="flex cursor-pointer items-center gap-2.5 font-body text-[13px] text-neutral-300">
                 <input
                   type="checkbox"
                   checked={redact}
@@ -650,17 +650,17 @@ export function HarViewerUI() {
                   ["Request bodies", redaction ? redaction.bodies.toLocaleString() : "—"],
                 ]}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 Removed by name: {REDACT_HEADER_NAMES.join(", ")} — plus any header whose name
                 contains token, secret, api-key or session, every value in the request and
                 response{" "}
-                <code className="font-mono text-[10.5px] text-neutral-300">cookies</code> arrays,
+                <code className="font-mono text-[12px] text-neutral-300">cookies</code> arrays,
                 and the whole request body.
               </span>
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 This is not the same as safe. URLs and query strings are left exactly as recorded,
                 and so are response bodies — a token in{" "}
-                <code className="font-mono text-[10.5px] text-neutral-300">?access_token=</code>{" "}
+                <code className="font-mono text-[12px] text-neutral-300">?access_token=</code>{" "}
                 or in a JSON login response survives redaction untouched. Read the file before you
                 send it.
               </span>
@@ -684,7 +684,7 @@ export function HarViewerUI() {
                   ],
                 ]}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 {summary.unsizedEntries > 0
                   ? `${summary.unsizedEntries} ${summary.unsizedEntries === 1 ? "request reports" : "requests report"} no transfer size (the HAR writes -1 for unknown), so the total above is the sum of the ${summary.sizedEntries} that do. Cached and blocked requests are the usual reason.`
                   : "Every request in this file reported its transfer size, so the total is the whole recording."}{" "}
@@ -694,10 +694,10 @@ export function HarViewerUI() {
           </>
         ) : (
           <ToolAsideSection label="WHY LOCALLY">
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               A HAR is a verbatim recording of a browsing session:{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">Cookie</code> and{" "}
-              <code className="font-mono text-[10.5px] text-neutral-300">Authorization</code>{" "}
+              <code className="font-mono text-[12px] text-neutral-300">Cookie</code> and{" "}
+              <code className="font-mono text-[12px] text-neutral-300">Authorization</code>{" "}
               headers, session tokens, API keys and the body of every POST, including the one from
               the login form. Uploading one to a hosted viewer hands all of that to a stranger.
               This page parses it in the tab; the filters, the table and the redacted export are

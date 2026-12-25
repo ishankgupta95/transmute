@@ -68,8 +68,6 @@ export function rat(n: bigint, d: bigint): Rat {
   return { n: n / g, d: d / g };
 }
 
-export const isZero = (r: Rat): boolean => r.n === BigInt(0);
-
 const POW10 = (e: number): bigint => BigInt(10) ** BigInt(e);
 
 /* ── Units ────────────────────────────────────────────────────────────────── */

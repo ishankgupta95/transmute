@@ -102,9 +102,6 @@ export const FALLBACK_ENCODING = "windows-1252";
 /** What the drop zone takes. Mirrors the registry's `acceptFormats`. */
 export const CHARSET_ACCEPT = ".txt,.csv,.log,.srt,.md";
 
-/** The Unicode replacement character — one per byte the decoder could not use. */
-export const REPLACEMENT_CHAR = "�";
-
 /* ── Report ───────────────────────────────────────────────────────────────── */
 
 /** How the encoding label was arrived at. Only `guess` is uncertain. */

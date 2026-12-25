@@ -10,7 +10,7 @@ import {
   type ProcessedResult,
 } from "@/hooks/useFileProcessor";
 import { audioMeta } from "@/lib/utils/canvas-meta";
-import { formatDelta, formatFileSize } from "@/lib/utils/file-helpers";
+import { formatClock, formatDelta, formatFileSize } from "@/lib/utils/file-helpers";
 import {
   ToolActions,
   ToolAside,
@@ -81,9 +81,9 @@ const FORMAT_OPTIONS: readonly { value: AudioOutputFormat; label: string }[] = [
  * the copy names the one it has; the copy names it.
  */
 const QUALITY_NOTE: Record<AudioOutputFormat, string> = {
-  mp3: "MP3 is a lossy format. This run decodes your file and encodes it again, and the encoder throws part of the sound away to make it small — a higher bitrate throws away less, but no bitrate makes it lossless.",
-  wav: "WAV stores the decoded samples uncompressed, so nothing is thrown away to make the file small. It is written at 16 bits per sample, though: a 24-bit or 32-bit-float source is reduced to 16-bit here, and that resolution does not come back. Nothing is compressed either — expect a file several times the size of a compressed source, and a smaller one than a 24-bit master.",
-  flac: "FLAC compresses the decoded samples without discarding any of them, so this step is lossless — decode the FLAC and the same samples come back, at roughly half the size of WAV.",
+  mp3: "MP3 is lossy: a higher bitrate keeps more of the sound and makes a bigger file.",
+  wav: "WAV is uncompressed, so expect a much bigger file than an MP3. It is written at 16 bits per sample; a 24-bit or 32-bit source is reduced to that.",
+  flac: "FLAC is lossless, at roughly half the size of WAV.",
 };
 
 /**
@@ -97,9 +97,9 @@ const QUALITY_NOTE: Record<AudioOutputFormat, string> = {
  * not claimed here either way.
  */
 const METADATA_NOTE: Record<AudioOutputFormat, string> = {
-  mp3: "Only the sound comes across. The decode reduces your file to raw samples, so tags, cover art and chapter marks are not in the download.",
-  wav: "Only the sound comes across. The decode reduces your file to raw samples, so tags, cover art and chapter marks are not in the download.",
-  flac: "Cover art does not come across — the encoder is told to drop attached pictures. Tags are handed to FFmpeg along with the file and may survive; nothing here promises they will.",
+  mp3: "Tags, cover art and chapter marks are not copied.",
+  wav: "Tags, cover art and chapter marks are not copied.",
+  flac: "Cover art is not copied. Tags may be.",
 };
 
 /**
@@ -129,8 +129,8 @@ function generationalLossNote(fileName: string, format: AudioOutputFormat): stri
   if (!KNOWN_LOSSY_SOURCE_EXTS.includes(ext)) return null;
   const upper = ext.toUpperCase();
   return format === "mp3"
-    ? `Your source is ${upper}, which is already lossy. What it dropped when it was made is gone, and encoding it to MP3 is a second lossy pass over what is left — it cannot come out sounding better than the file you started with.`
-    : `Your source is ${upper}, which is already lossy. ${format.toUpperCase()} keeps exactly what is left of it, which is not the same as keeping the original recording — nothing here can bring back what the ${upper} encoder discarded.`;
+    ? `Your source is ${upper}, which is already lossy. Encoding it again can only lose more.`
+    : `Your source is ${upper}, which is already lossy. ${format.toUpperCase()} keeps what is left; it cannot bring back what ${upper} discarded.`;
 }
 
 interface AudioConverterUIProps {
@@ -326,16 +326,16 @@ export function AudioConverterUI({
           {peaks ? (
             <Waveform peaks={peaks} startPct={0} endPct={100} />
           ) : waveState === "failed" ? (
-            <div className="flex h-full min-h-[170px] items-center justify-center px-3.5 text-center font-mono text-[10.5px] leading-none text-text-muted">
-              PREVIEW UNAVAILABLE — CONVERSION STILL RUNS
+            <div className="flex h-full min-h-[170px] items-center justify-center px-3.5 text-center font-mono text-[12px] leading-none text-text-muted">
+              Preview unavailable — conversion still runs
             </div>
           ) : (
             <WaveformSkeleton />
           )}
-          <span className="absolute bottom-2.5 left-3.5 font-mono text-[9.5px] leading-none text-text-muted">
+          <span className="absolute bottom-2 left-2 rounded-sm bg-[rgba(12,14,23,.72)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300">
             0:00
           </span>
-          <span className="absolute right-3.5 bottom-2.5 font-mono text-[9.5px] leading-none text-text-muted">
+          <span className="absolute right-2 bottom-2 rounded-sm bg-[rgba(12,14,23,.72)] px-1.5 py-1 font-mono text-[11px] leading-none text-neutral-300">
             {duration ? formatClock(duration) : "—"}
           </span>
         </CanvasStage>
@@ -393,7 +393,7 @@ export function AudioConverterUI({
             {status !== "processing" && (
               <ToolResetLink
                 onClick={handleReset}
-                label={result ? "CONVERT ANOTHER" : "START OVER"}
+                label="Start over"
               />
             )}
           </>
@@ -428,7 +428,7 @@ export function AudioConverterUI({
                 disabled={status === "processing"}
                 options={BITRATE_OPTIONS.map((b) => ({ value: b, label: String(b) }))}
               />
-              <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+              <span className="font-body text-[12px] leading-[1.5] text-text-muted">
                 kbps. 192 is transparent for most music; 320 is the MP3 ceiling.
               </span>
             </ToolControl>
@@ -441,15 +441,15 @@ export function AudioConverterUI({
           file's own extension says so — that the SOURCE was already lossy.
         */}
         <ToolAsideSection label="QUALITY">
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {QUALITY_NOTE[format]}
           </span>
           {generationalLoss && (
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {generationalLoss}
             </span>
           )}
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {METADATA_NOTE[format]}
           </span>
         </ToolAsideSection>
@@ -462,7 +462,7 @@ export function AudioConverterUI({
               ["Out", result ? formatFileSize(result.newSize) : "—"],
             ]}
           />
-          <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+          <span className="font-body text-[12px] leading-[1.5] text-text-muted">
             {result
               ? `${formatSizeComparison(file.size, result.newSize)}. Decoded and re-encoded in this tab — the audio never leaves your device.`
               : "Decoded and re-encoded in this tab — the audio never leaves your device."}
@@ -471,13 +471,6 @@ export function AudioConverterUI({
       </ToolAside>
     </>
   );
-}
-
-/** `m:ss`, matching the doc's waveform end-caps. */
-function formatClock(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins}:${String(secs).padStart(2, "0")}`;
 }
 
 /** The same quantity as a sentence, for the aside — where prose belongs. */

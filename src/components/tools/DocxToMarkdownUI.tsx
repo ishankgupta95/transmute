@@ -18,6 +18,7 @@ import {
   CanvasHeader,
   lineCount,
   StatStrip,
+  PANE_FOCUS,
   TEXT_PANE_BODY,
   TextPane,
   TextPanes,
@@ -37,16 +38,6 @@ import {
   type ImageMode,
   type TableMode,
 } from "@/lib/tools/docx-to-markdown";
-
-/**
- * Focus ring for the keyboard-focusable text panes below. It cannot live in
- * `TEXT_PANE_BODY` today, and it needs `outline-solid` of its own:
- * `TEXT_PANE_BODY` ends in `focus:outline-none`, which sets
- * `--tw-outline-style: none`, and a bare `focus-visible:outline-2` resolves
- * its style from that same variable — so the ring would compile to nothing.
- */
-const PANE_FOCUS =
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
 /**
  * How much of the Markdown is drawn.
@@ -70,7 +61,7 @@ const TABLE_OPTIONS = [
 
 const plural = (n: number, one: string, many = `${one}s`) => (n === 1 ? one : many);
 
-const RAIL_NOTE = "font-body text-[10.5px] leading-[1.5] text-text-muted";
+const RAIL_NOTE = "font-body text-[12px] leading-[1.5] text-text-muted";
 
 /** A rail section behind a summary row — `ToolAdvanced`'s shape in ToolAside.tsx. */
 function RailDrawer({
@@ -91,7 +82,7 @@ function RailDrawer({
         )}
       >
         <span className={cn(MONO_LABEL, "flex-none text-text-muted")}>{label}</span>
-        <span className="truncate font-mono text-[10px] leading-none text-text-muted opacity-60">
+        <span className="truncate font-mono text-[11px] leading-[1.4] text-text-muted">
           {hint}
         </span>
         <span
@@ -511,7 +502,7 @@ export function DocxToMarkdownUI() {
                     <button
                       onClick={handleCopy}
                       aria-label={copied ? "Copied Markdown" : "Copy Markdown"}
-                      className="cursor-pointer text-accent transition-colors hover:text-accent-hover"
+                      className="min-h-6 cursor-pointer text-accent transition-colors hover:text-accent-hover"
                     >
                       {copied ? "Copied!" : "Copy"}
                     </button>
@@ -534,11 +525,11 @@ export function DocxToMarkdownUI() {
 
             {markdown.length > PREVIEW_LIMIT && (
               <CanvasFootnote>
-                PREVIEWING THE FIRST{" "}
+                Previewing the first{" "}
                 {PREVIEW_LIMIT.toLocaleString()}{" "}
-                OF{" "}
+                of{" "}
                 {markdown.length.toLocaleString()}{" "}
-                CHARACTERS — COPY AND DOWNLOAD CARRY ALL OF THEM
+                characters — copy and download carry all of them
               </CanvasFootnote>
             )}
           </>
@@ -568,7 +559,7 @@ export function DocxToMarkdownUI() {
                     className="w-full justify-center"
                   />
                 ))}
-              <ToolResetLink onClick={handleReset} label="CHANGE FILE" />
+              <ToolResetLink onClick={handleReset} label="Start over" />
             </>
           ) : undefined
         }

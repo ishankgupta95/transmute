@@ -225,7 +225,7 @@ export function Base64ToImageUI() {
                 className={STAGE_MEDIA}
               />
             ) : (
-              <span className="px-6 text-center font-mono text-[10.5px] leading-[1.6] text-text-muted">
+              <span className="px-6 text-center font-mono text-[12px] leading-[1.6] text-text-muted">
                 {previewFailed ? "NOTHING TO PREVIEW" : "DECODING…"}
               </span>
             )}
@@ -266,7 +266,7 @@ export function Base64ToImageUI() {
                 className="w-full justify-center"
               />
             )}
-            {input && <ToolResetLink onClick={handleClear} label="CLEAR" />}
+            {input && <ToolResetLink onClick={handleClear} label="Start over" />}
           </>
         }
       >
@@ -283,7 +283,7 @@ export function Base64ToImageUI() {
                 .{image?.ext ?? "…"}
               </span>
             </div>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               The extension is not yours to pick — it comes from the decoded
               bytes, so a payload labelled one format and encoded as another
               still saves as the format it really is.
@@ -319,10 +319,10 @@ export function Base64ToImageUI() {
           rows={[
             ["URL-safe - and _", "TRANSLATED"],
             ["Line wraps and missing padding", "REPAIRED"],
-            ["A whole data: URI", "SPLIT AT THE FIRST COMMA"],
+            ["A whole data: URI", "Split at the first comma"],
             ["A pasted img tag", "SRC EXTRACTED"],
             ["Percent-encoded data URI", "REFUSED"],
-            ["Format", "READ FROM THE BYTES"],
+            ["Format", "Read from the bytes"],
             ["SVG payload", "DRAWN IN AN img, NEVER INLINED"],
           ]}
         />

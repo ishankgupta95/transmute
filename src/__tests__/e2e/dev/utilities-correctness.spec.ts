@@ -412,7 +412,7 @@ test.describe("text-diff", () => {
     await page.getByPlaceholder("Paste original text...").fill("the quick brown fox");
     await page.getByPlaceholder("Paste modified text...").fill("the quick red fox");
     const added = page.locator("span.bg-success\\/20");
-    const removed = page.locator("span.bg-error\\/20");
+    const removed = page.locator("span.bg-error\\/10");
     await expect(added).toHaveCount(1);
     await expect(removed).toHaveCount(1);
     await expect(added).toContainText("red");
@@ -426,7 +426,7 @@ test.describe("text-diff", () => {
     await page.getByPlaceholder("Paste original text...").fill("alpha\nbeta\ngamma\n");
     await page.getByPlaceholder("Paste modified text...").fill("alpha\nBETA\ngamma\ndelta\n");
     const added = page.locator("span.bg-success\\/20");
-    const removed = page.locator("span.bg-error\\/20");
+    const removed = page.locator("span.bg-error\\/10");
     await expect(removed).toHaveCount(1);
     await expect(removed).toContainText("beta");
     await expect(removed).not.toContainText("gamma");
@@ -446,7 +446,7 @@ test.describe("text-diff", () => {
     await page.getByPlaceholder("Paste modified text...").fill("alpha\nBETA\ngamma\ndelta");
     // Every highlighted span, not just one: the correct diff has TWO added
     // spans (BETA, delta), and a single-element assertion cannot read both.
-    const removed = page.locator("span.bg-error\\/20");
+    const removed = page.locator("span.bg-error\\/10");
     const added = page.locator("span.bg-success\\/20");
     await expect(removed).toHaveCount(1);
     expect((await removed.allInnerTexts()).map((t) => t.trim())).toEqual(["beta"]);
@@ -457,7 +457,7 @@ test.describe("text-diff", () => {
     await page.goto("/text-diff");
     await page.getByPlaceholder("Paste original text...").fill("same text");
     await page.getByPlaceholder("Paste modified text...").fill("same text");
-    await expect(page.locator("span.bg-success\\/20, span.bg-error\\/20")).toHaveCount(0);
+    await expect(page.locator("span.bg-success\\/20, span.bg-error\\/10")).toHaveCount(0);
   });
 });
 

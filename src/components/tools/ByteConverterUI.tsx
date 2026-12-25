@@ -61,7 +61,7 @@ const DEFAULT_AMOUNT = "1";
  * — it is prose about arithmetic the page has already done — and it was
  * rendering roughly 500px of itself above the fold.
  *
- * That is not free: tool UIs mount with `ssr: false`, so `ToolPageLayout`
+ * That is not free: tool UIs mount only in the browser, so `ToolPageLayout`
  * reserves each page's MEASURED initial height up front to stop the layout
  * shifting (see `src/data/tool-surface-heights.ts`). Tall opening copy is
  * therefore literal blank space the reader scrolls past before the tool
@@ -86,7 +86,7 @@ function ReferenceNotes({
         )}
       >
         <span className={cn(MONO_LABEL, "text-text-muted")}>HOW THESE NUMBERS WORK</span>
-        <span className="font-mono text-[10px] leading-none text-text-muted opacity-60">
+        <span className="font-mono text-[11px] leading-none text-text-muted">
           {notes.length} NOTES
         </span>
         <span
@@ -100,7 +100,7 @@ function ReferenceNotes({
         {notes.map((note) => (
           <div key={note.label} className="flex flex-col gap-1.5">
             <span className={cn(MONO_LABEL, "text-text-muted")}>{note.label}</span>
-            <span className="font-body text-[10.5px] leading-[1.5] text-text-muted">
+            <span className="font-body text-[12px] leading-[1.5] text-text-muted">
               {note.body}
             </span>
           </div>
@@ -209,7 +209,7 @@ export function ByteConverterUI() {
       body: (
         <>
           Display only. A row whose value has more digits than are shown is marked{" "}
-          <span className="font-mono text-[10px] text-warning">ROUNDED</span> — every conversion is
+          <span className="font-mono text-[11px] text-warning">ROUNDED</span> — every conversion is
           computed exactly in whole-number arithmetic first, and the rounding happens on the way to
           the screen.
         </>
@@ -259,7 +259,7 @@ export function ByteConverterUI() {
           <TextPane
             label="The same size in every unit"
             action={
-              <span className="font-mono text-[11px] text-accent-300">
+              <span className="font-mono text-[12px] text-accent-300">
                 {exactLine ?? "not a whole byte"}
               </span>
             }
@@ -268,7 +268,7 @@ export function ByteConverterUI() {
               {FAMILY_HEADINGS.map((group) => (
                 <div key={group.family} className="flex flex-col">
                   <div className="border-y border-border bg-text-primary/3 px-3.5 py-2 first:border-t-0">
-                    <span className="font-mono text-[9.5px] leading-none tracking-[0.12em] text-text-muted">
+                    <span className="font-mono text-[11px] leading-none tracking-[0.06em] text-text-muted">
                       {group.label}
                     </span>
                   </div>
@@ -290,7 +290,7 @@ export function ByteConverterUI() {
                       >
                         <label
                           htmlFor={`byte-${u.id}`}
-                          className="w-14 shrink-0 font-mono text-[11.5px] leading-none text-text-muted"
+                          className="w-14 shrink-0 font-mono text-[12.5px] leading-none text-text-muted"
                         >
                           {u.label}
                         </label>
@@ -303,12 +303,12 @@ export function ByteConverterUI() {
                           onChange={(e) => handleRowChange(u.id, e.target.value)}
                           onBlur={() => setDraft(null)}
                           aria-label={u.name}
-                          className="min-w-0 flex-1 bg-transparent font-mono text-[12.5px] leading-none text-neutral-200 placeholder:text-text-muted focus:outline-none"
+                          className="min-w-0 flex-1 bg-transparent font-mono text-[13px] leading-none text-neutral-200 placeholder:text-text-muted focus:outline-none"
                         />
                         {row && !row.formatted.exact && u.id !== unitId && (
                           <span
                             title="Rounded for display — the value has more digits than are shown"
-                            className="flex-none font-mono text-[10px] leading-none text-warning"
+                            className="flex-none font-mono text-[11px] leading-none text-warning"
                           >
                             ROUNDED
                           </span>
@@ -318,7 +318,7 @@ export function ByteConverterUI() {
                           aria-label={
                             copied === u.id ? `Copied the ${u.name} value` : `Copy the ${u.name} value`
                           }
-                          className="flex-none cursor-pointer font-body text-[10.5px] leading-none text-accent transition-colors hover:text-accent-hover"
+                          className="flex-none cursor-pointer font-body text-[12px] leading-none text-accent transition-colors hover:text-accent-hover"
                         >
                           {copied === u.id ? "Copied!" : "Copy"}
                         </button>
@@ -373,7 +373,7 @@ export function ByteConverterUI() {
             onPrimary={handleCopyExact}
             primaryDisabled={bytes === null || draftInvalid}
             onReset={handleReset}
-            resetLabel="RESET"
+            resetLabel="Start over"
           />
         }
       >
